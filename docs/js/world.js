@@ -120,7 +120,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
    *  before its first frame. The choreography gets it once it is ready. */
   let cleanupP = null;
   function ensureCleanup() {
-    if (cleanupP || !W || !W.paper.raw || !W.paper.raw.createCleanup) return cleanupP;
+    if (cleanupP || !FEATURES.cleanup || !W || !W.paper.raw || !W.paper.raw.createCleanup) return cleanupP;
     const w = W;
     cleanupP = (async () => {
       const c = w.paper.raw.createCleanup();

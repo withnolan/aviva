@@ -436,6 +436,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   /* ------------------------------------------------------------------ per-frame: claim → resolve */
   /* s13/s13b (T37): the cleanup's shot at weight w; drip: the debris may start landing */
   function cleanClaim(S, w, drip) {
+    if (!cleanup) return;                           // no cleanup (FEATURES.cleanup off, or not built yet): the stage camera
     S.many('shot.', { w, x: SHOT13B.x, y: SHOT13B.y, z: SHOT13B.z, dist: SHOT13B.dist, pitch: SHOT13B.pitch, yaw: SHOT13B.yaw, sx: SHOT13B.sx, sy: SHOT13B.sy });
     const C = ctx.clean, Pq = E.pointer, on = !!cleanup && w > 0.02;
     C.on = C.on || on;                              // s13 and s13b may both claim it in their blend window
