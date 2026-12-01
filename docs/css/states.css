@@ -71,6 +71,8 @@ html.is-drawing .stage, html.is-drawing .gl { touch-action: none; }
 }
 @media (min-width: 768px) { .ruler__lab { display: block; } }
 .ruler.is-message .ruler__lab { opacity: 0.35; }
+/* T38: once the flock flies, the head clears the sky for it (the credit and the status lines carry the ending) */
+.js .s14__head.is-gone { opacity: 0 !important; transition: opacity 900ms var(--ease-out); }
 .s14__tools.is-gone { opacity: 0 !important; pointer-events: none !important; visibility: hidden; transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base); }
 .cmp__t thead th.is-sel { box-shadow: inset 0 1px 0 var(--text); }
 .seg__opt[aria-pressed="true"] { background: var(--button-bg); color: var(--button-fg); }

@@ -26,11 +26,13 @@ function inkTexture(img) {
   const c = document.createElement('canvas'); c.width = 620; c.height = 877; const x = c.getContext('2d', { willReadFrequently: true });
   x.drawImage(img, 0, 0, c.width, c.height);
   const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  // colour-to-alpha against the white paper (a0 keeps every hue exactly), then neutral type prints a little denser than
+  // the render (alpha x1.5, so thin strokes stay legible at a distance); coloured figure pixels keep their own alpha
   for (let i = 0; i < p.length; i += 4) {
-    const l = (0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2]) / 255, a = Math.min(1, Math.max(0, (1 - l) * 1.75));   // a little denser than the render: small type stays legible on paper
-    // un-mix from the white paper: C = (1 - a) * 255 + a * ink, so ink = (C - (1 - a) * 255) / a
-    for (let ch = 0; ch < 3; ch++) p[i + ch] = a > 0.001 ? Math.min(255, Math.max(0, Math.round((p[i + ch] - (1 - a) * 255) / a))) : 0;
-    p[i + 3] = Math.round(a * 255);
+    const mn = Math.min(p[i], p[i + 1], p[i + 2]), mx = Math.max(p[i], p[i + 1], p[i + 2]), a0 = (255 - mn) / 255;
+    const grey = 1 - Math.min(1, Math.max(0, ((mx - mn) / 255 - 0.06) / 0.14));
+    for (let ch = 0; ch < 3; ch++) p[i + ch] = a0 > 0.001 ? Math.min(255, Math.max(0, Math.round((p[i + ch] - (1 - a0) * 255) / a0))) : 0;
+    p[i + 3] = Math.round(Math.min(1, a0 * (1 + 0.5 * grey)) * 255);
   }
   x.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
@@ -50,7 +52,7 @@ export class Printout {
     }
     const load = (n) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = base + 'page-' + n + '.webp'; });
     this.ready = Promise.all(this.pages.map(async (p) => {
-      const img = await load(p.n); if (img) { p.texture = inkTexture(img); p.sheet.set({ overlay: { texture: p.texture, opacity: 1, face: 1 } }); }
+      const img = await load(p.n); if (img) { p.texture = inkTexture(img); p.sheet.set({ overlay: { texture: p.texture, opacity: 1, face: 1, ink: 0.6 } }); }
     }));
   }
   /** the cursor on the floor (printout space x, z): the page under it lifts the corner nearest to it */

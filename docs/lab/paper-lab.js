@@ -48,6 +48,8 @@ const STATES = {
   tearback: 'cam=0,0,1.22&pos=0,0.5,0&tear=1,0,0&sep=0.3&light=backlit&trans=0.3',
   backlit: 'cam=0,0,1.22&pos=0,0.5,0&rot=0,-10,0&bend=1.2&light=card1',
   watermark: 'cam=0,0,1.22&pos=0,0.5,0&light=s06v2&wm=1',
+  // s06 torch (T28): the cursor lamp behind the sheet at x, y (rest m), radius, amount
+  torch: 'cam=-8,4,0.78&target=0,0.47,0&pos=0,0.5,0&light=s06&ground=grey&torch=0.008,-0.034,0.08,1',
   dot: 'cam=0,0,0.32&target=0.06,0.38,0&pos=0,0.5,0&dot=1&light=studio',
   inkglow: 'cam=0,0,1.25&pos=0,0.5,0&dot=1&light=s08&ground=ink',
   macro: 'cam=0,8,0.022&target=0,0.5,0&pos=0,0.5,0&fov=22&light=s07&macro=1',
@@ -215,7 +217,7 @@ async function apply(search) {
     fan: num('fan', 0), crumple: num('crumple', 0), boat: num('boat', 0), thickness: num('thick', 0.1) / 1000,
     translucency: num('trans', 0.24), watermark: num('wm', 0), showThrough: num('show', 0), inkDot: num('dot', 0),
     bleed: bleedT > 0 || num('grade', 0) > 0 ? { t: bleedT, at: [0, 0], radiusMM: num('bleedr', 6), amount: bleedT > 0 ? 1 : 0, grade: num('grade', 0) } : null,
-    macro: num('macro', 0), gain: num('gain', 1), tear, folds: num('bar', 0) > 0 ? barFolds(num('bar')) : null,
+    macro: num('macro', 0), gain: num('gain', 1), tear, torch: P.has('torch') ? (() => { const [x, y, r, k] = vec('torch'); return { at: [x, y], r: r || 0.07, k: k ?? 1 }; })() : null, folds: num('bar', 0) > 0 ? barFolds(num('bar')) : null,
     creases: num('crease', 0) > 0 ? [{ n: [0, 1], d: 0, strength: num('crease', 1) }] : null,
   });
   // torn pieces apart

@@ -12,18 +12,25 @@ const FLOOR_ANCHOR = new THREE.Vector3(0, 0, 0);
 export const SIZE_SCALE = { A5: Math.SQRT1_2, A4: 1, A3: Math.SQRT2 };
 const STUDIO = new THREE.Color('#ECEBE7'), INK = new THREE.Color('#1F1B6E');
 const LOOPED = new Set(['s04', 's08']);           // sections with time-based motion (sway, breathing)
+// s14 (T38): the flock's path in screen terms at launch (x % from x0 to x1, level at y %: yA with the stage pinned, the
+// sky above the credit; yB at the end of the page, the sky above the credit once the footer covers the lower half),
+// its depth (m from the camera, in front of the studio's sweep) and its scale: the module flies real-size darts with
+// boid distances in metres, so the whole group is scaled (with world.js's size 1.2: ~120 mm darts, 60-90 px at
+// 1440 x 900, the flock ~170 px tall). avoidR: the cursor's keep-out radius in world metres
+const FLOCK = { x0: -16, x1: 118, yA: 27, yB: 17.5, depth: 2.9, scale: 0.32, avoidR: 0.22 };
 
 /** horizontal pitch of the drying-line outputs, in % of the viewport width (brief 2B, design system §10) */
 export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, board = null, portrait = null, lineup = null, gens = null } = sheets;  // the product, second instance, falling output 1, outputs 2–8, the letters (letters.js)
+  const { A, B, F, O, hero = null, bench = null, rim = null, board = null, portrait = null, lineup = null, gens = null, flock = null } = sheets;  // the product, second instance, falling output 1, outputs 2–8, the letters (letters.js)
   const ctx = {
     M: false, reduce: false, time: 0, hero: null, loop: false,
     tear: { p1: 0, s1: 0, p2: 0, s2: 0, live: false, fall: 0 }, rel: { plane: 0, fly: 0, fade: 1 },
     out: { off: 0, lineY: 118, spacing: 26, drop: 0, on: false }, s07: 0, sizeChoice: 'A4', heroOn: false,
     ground: null,                                  // THREE.Color set every frame by the world from grounds.js
+    flock: { on: false, launched: false, flying: false, lift: 0, aim: new THREE.Vector3() },   // s14 (T38)
   };
 
 
@@ -381,8 +388,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     },
     s14(S, p) {
       const M = ctx.M, Rl = E.release, R = ctx.reduce;
-      const plane = Math.max(Rl.plane, R ? (p > 2.0 ? 7 : p > 1.85 ? 3.5 : 0) : 7 * seg(p, 1.8, 2.15, ease.linear));
-      const fly = R ? 0 : Math.max(Rl.fly, seg(p, 2.15, 2.5, ease.in));
+      // scroll-scrubbed release (brief 10.3 E4): the fold 1.8 -> 2.12, the glide 2.12 -> 2.46; the page ends at 2.5 with the
+      // footer over the lower half (it rises from 2.0), and the plane climbs out of the top right above its edge (#75)
+      const plane = Math.max(Rl.plane, R ? (p > 2.0 ? 7 : p > 1.85 ? 3.5 : 0) : 7 * seg(p, 1.8, 2.12, ease.linear));
+      const fly = R ? 0 : Math.max(Rl.fly, seg(p, 2.12, 2.46, ease.in));
       const fade = R ? Math.min(Rl.fade, 1 - seg(p, 2.2, 2.45)) : 1;
       Object.assign(ctx.rel, { plane, fly, fade });
       S.many('A.', { on: fly < 0.995 && fade > 0.01 ? 1 : 0, op: fade,
@@ -392,16 +401,25 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.setEnum('A.paintFace', -1);
       S.set('P.fly', fly);
       S.set('cam.panY', -3 * fly);
+      ctx.flock.lift = clamp((p - 2) / 0.5);           // how far the footer has come up (the stage scrolls out from 2.0)
+      flockClaim();
       S.light('s14', 1);
       S.setEnum('A.gen', 's14');
     },
-    s15(S) { S.set('A.on', 0); S.light('s14', 1); S.setEnum('A.gen', 's15'); },
+    s15(S) { S.set('A.on', 0); S.light('s14', 1); S.setEnum('A.gen', 's15'); flockClaim(); },
   };
 
   /* ------------------------------------------------------------------ per-frame: claim → resolve */
+  /* s14 (T38): after your plane leaves, the flock crosses the far sky (none in reduced motion: brief 12) */
+  function flockClaim() {
+    const Fk = ctx.flock;
+    Fk.on = !!flock && !ctx.reduce && E.release.done;
+    if (Fk.on && (Fk.flying || !Fk.launched)) ctx.loop = true;
+  }
+
   function claim(secs, frame) {
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.bench.on = false; ctx.dofK = 0; ctx.rimOn = 0; ctx.boardOn = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false;
+    ctx.heroLetters = false; ctx.bench.on = false; ctx.dofK = 0; ctx.rimOn = 0; ctx.boardOn = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -421,6 +439,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const _pos = new THREE.Vector3(), _q = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _wp = new THREE.Vector3();
   const _e = new THREE.Euler(), _m = new THREE.Matrix4(), _mi = new THREE.Matrix4(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
   const g = (n) => springs.get(n);
+  const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3(), _fp = new THREE.Vector3(), _fm = new THREE.Matrix4();
 
   function placeScreen(obj, pre, scale = 1) {
     const k = stage.screenPlace(g(pre + 'x'), g(pre + 'y'), g(pre + 'size'), A4.h, g(pre + 'dz'), _pos);
@@ -879,7 +898,51 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       } else if (G.was && back) back.angle = 0.75;
       G.was = G.on;
     }
+    /* s14 (T38): the flock. It leaves from beyond the left edge and crosses the far sky toward the upper right (where
+       the plane went), at ~2.9 m: in front of the studio's sweep, above the footer's edge at the end of the page. The
+       golden key follows its centre (damped), and the planes steer around the cursor, projected onto the plane through
+       the flock's centre that faces the camera. Hidden once every plane has passed the far side */
+    if (flock) {
+      const Fk = ctx.flock, o = flock.object;
+      if (Fk.on && !Fk.launched) {
+        Fk.launched = true; Fk.flying = true;
+        // the group sits on the path's centre, scaled; launch() and avoid() take its local coordinates
+        const y = lerp(FLOCK.yA, FLOCK.yB, Fk.lift || 0), d = FLOCK.depth, k = FLOCK.scale;
+        camPoint(50, y, d, _fc); o.position.copy(_fc); o.scale.setScalar(k); o.updateMatrixWorld(true);
+        const local = (x, out) => camPoint(x, y, d, out).sub(_fc).divideScalar(k).toArray();
+        flock.launch(local(FLOCK.x0, _fa), local(FLOCK.x1, _fb));
+        Fk.aim.copy(paper.lights.raw && paper.lights.raw.focus ? paper.lights.raw.focus : _v.set(0, STAGE.anchor.y, 0));
+      }
+      o.visible = Fk.on && Fk.flying;
+      if (o.visible) {
+        const Pt = E.pointer, kd = Math.min(dt, 0.1), k = FLOCK.scale;
+        flockCentre(_fc);                                                 // world
+        if (Pt.on) {
+          const dc = Math.max(0.5, _fa.copy(_fc).sub(camera.position).dot(camera.getWorldDirection(_fb)));
+          camPoint((Pt.x / size.w) * 100, (Pt.y / size.h) * 100, dc, _fa).sub(o.position).divideScalar(k);
+          flock.avoid(_fa.x, _fa.y, _fa.z, FLOCK.avoidR / k);
+        } else flock.avoid(0, 0, 0, 0);
+        flock.update(kd);
+        Fk.aim.lerp(_fc, 1 - Math.exp(-2.5 * kd));
+        paper.lights.aim(Fk.aim);
+        if (flock.done) { Fk.flying = false; o.visible = false; }
+      }
+    }
     paper.setUV(E.uv.k);                                             // s03 dark mode (T10): after setGround and lights.set
+  }
+
+  /** the world point shown at (x %, y %) at distance d along the camera's axis (screenPlace without the DMAX clamp) */
+  function camPoint(x, y, d, out) {
+    const t = Math.tan(camera.fov * DEG / 2);
+    return out.set(((x - 50) / 50) * t * size.aspect * d, ((50 - y) / 50) * t * d, -d).applyMatrix4(camera.matrixWorld);
+  }
+  /** the flock's centre in world space: the mean of its instances' positions (group-local), through the group */
+  function flockCentre(out) {
+    const m = flock.mesh, n = m ? m.count : 0;
+    if (!n) return out.copy(flock.object.position);
+    out.set(0, 0, 0);
+    for (let i = 0; i < n; i++) { m.getMatrixAt(i, _fm); out.add(_fp.setFromMatrixPosition(_fm)); }
+    return out.divideScalar(n).applyMatrix4(flock.object.matrixWorld);
   }
 
   /** before the precompile: every output takes its form once, so a mesh the module builds on demand (the boat) exists

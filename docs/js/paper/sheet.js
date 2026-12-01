@@ -15,7 +15,10 @@
 //   fan 0..1 | { period, gamma, open, pivot }        crumple 0..1 (baked; swaps in the crumple mesh)
 //   thickness (m, 0.0001 real)   translucency 0..1   watermark 0..1   showThrough 0..1
 //   inkDot 0..1 (+ inkDotAt [x,y] m, inkDotRadius m)   bleed { t, at:[x,y], radiusMM, amount, grade }
-//   macro 0..1   paint true|false (+ paintFace 1|-1|0)   overlay { texture, opacity, face }
+//   torch { at:[x,y] (m, rest), r (m, 0.07), k (0..1) } | null: the s06 cursor lamp behind the sheet. Inside r the sheet
+//   reads back-lit (a warm glow with a hot spot, the formation's clouds, the crop-mark watermark at (0, -0.04) m);
+//   outside it nothing changes. Colour: sheet.uniforms.uTorchC. Cost: 2 texture reads inside the circle, 4 over the watermark.
+//   macro 0..1   paint true|false (+ paintFace 1|-1|0)   overlay { texture, opacity, face, ink (0..1: thin type denser at a distance) }
 //   creases [{ n:[nx,ny], d, strength }] (<= 4, remembered folds)   gain   shadowRecv (0..1, received key shadow)   contactK (0..1, its contact + mid shadow lobes)   visible
 //   tear { p1: 0..1, p2: 0..1 | [top, bottom], gap (m), jag (m) }   -> pieces: sheet.piece('T'|'B'|'TL'|'TR'|'BL'|'BR')
 import * as THREE from 'three';
@@ -31,6 +34,7 @@ const DEFAULT_STATE = () => ({
   folds: null, plane: 0, halving: 0, sixfold: 0, dogEar: 0, dogEarCorner: 'tr', peel: 0, curl: null, fan: 0, crumple: 0,
   boat: 0, thickness: 0.0001, translucency: 0.24, watermark: 0, showThrough: 0, inkDot: 0, inkDotAt: [0.072, -0.118], inkDotRadius: 0.0015,
   bleed: null, macro: 0, paint: false, paintFace: 1, overlay: null, creases: null, gain: 1, shadowRecv: 1, contactK: 1, visible: true, tear: null,
+  torch: null,
 });
 
 let SEED = 1;
@@ -115,6 +119,7 @@ export class Sheet {
       if (f) U.uPleat.value.set(f.period ?? 0.015, f.gamma ?? 0.6, f.open ?? 0, f.pivot ?? 0.05); else U.uPleat.value.y = 0;
     }
     U.uTransP.value.x = S.translucency; U.uTransP.value.w = S.watermark;
+    const T = S.torch; U.uTorch.value.set(T ? T.at[0] : 0, T ? T.at[1] : 0, T ? T.r ?? 0.07 : 0.07, T ? T.k ?? 1 : 0);
     U.uShow.value.x = S.showThrough;
     U.uInkDot.value.set(S.inkDotAt[0], S.inkDotAt[1], S.inkDotRadius, S.inkDot);
     const b = S.bleed;
@@ -123,7 +128,7 @@ export class Sheet {
     U.uMacroP.value.z = S.macro;
     U.uPaintP.value.x = S.paint && this.paint ? 1 : 0; U.uPaintP.value.y = S.paintFace;
     if (this.paint) U.uPaint.value = this.paint.texture;
-    if (S.overlay && S.overlay.texture) { U.uOverlay.value = S.overlay.texture; U.uOverlayP.value.set(S.overlay.opacity ?? 1, S.overlay.face ?? 1, 0, 0); } else U.uOverlayP.value.x = 0;
+    if (S.overlay && S.overlay.texture) { U.uOverlay.value = S.overlay.texture; U.uOverlayP.value.set(S.overlay.opacity ?? 1, S.overlay.face ?? 1, S.overlay.ink ?? 0, 0); } else U.uOverlayP.value.x = 0;
     for (let i = 0; i < MAX_CREASES; i++) {
       const c = S.creases && S.creases[i];
       if (c) { const n = new THREE.Vector2(...c.n).normalize(); U.uCrease.value[i].set(n.x, n.y, c.d ?? 0, c.strength ?? 1); } else U.uCrease.value[i].w = 0;

@@ -373,6 +373,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     b.addEventListener('pointerenter', on); b.addEventListener('pointerleave', off); b.addEventListener('focus', on); b.addEventListener('blur', off);
   });
   const near = (s) => s && s.raw > -1.05 && s.raw < s.h + 0.05;
+  const s14 = S.byKey('s14'), stage14 = $('#s14-stage');
   function sections() {
     const vw = innerWidth, vh = S.vh;
     if (near(s04)) {
@@ -422,6 +423,9 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       claimsCtl.frame(track);
       setVar(plate, '--plate', (1 - seg(s11.p, 0.06, 0.45)).toFixed(3));
     }
+    // T38: the s14 stage scrolls out over its last viewport while the footer rises; the credit and the status lines
+    // counter-scroll so they stay centred in the sky that is left above the footer
+    if (near(s14) && stage14) setVar(stage14, '--lift', (Math.max(0, s14.raw - (s14.len - 1)) * vh).toFixed(1));
     if (near(s12)) {
       const p = s12.p;
       setVar(s12col, '--colY', (-seg(p, 2.3, 2.9) * vh * 0.22).toFixed(1));

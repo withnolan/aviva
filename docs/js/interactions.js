@@ -403,7 +403,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   });
 
   /* ================================================================== s14: release it */
-  const relBtn = $('#s14-release-btn'), credit = $('#s14-credit'), tools14 = $('.s14__tools');
+  const relBtn = $('#s14-release-btn'), credit = $('#s14-credit'), tools14 = $('.s14__tools'), ga14 = $('#s14-ga'), head14 = $('.s14__head');
   function released() {
     if (E.release.done) return;
     E.release.done = true; E.release.plane = 7; E.release.fly = 1; E.release.fade = 0;
@@ -483,6 +483,13 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     if (s14 && s14.w > 0) {
       const r = world.ctx.rel;
       if (!E.release.done && ((reduce && r.fade < 0.05) || (!reduce && r.fly > 0.95))) { E.release.started = true; released(); }
+      // T38: "Now generally available." under the status as the flock crosses (reduced motion: no flock, the line alone)
+      const Fk = world.ctx.flock;
+      if (E.release.done && ga14 && ga14.hidden && (reduce || (Fk && Fk.launched))) {
+        setHidden(ga14, false);
+        if (!reduce && head14) head14.classList.add('is-gone');
+        if (!reduce && sr14) setTimeout(() => { sr14.textContent = copy('s14.flock.sr'); }, 1600);
+      }
       const drawn = !!(paint() && paint().hasInk);
       if (drawn !== D.drawnVariant) {
         D.drawnVariant = drawn;

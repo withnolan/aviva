@@ -25,7 +25,7 @@ export const SECTIONS = [
   { id: 's11-claims', key: 's11', len: 7, pin: true },
   { id: 's12-sizes', key: 's12', len: 4, pin: true },
   { id: 's13-paper', key: 's13', len: 2, pin: false },
-  { id: 's14-release', key: 's14', len: 2.5, pin: true },
+  { id: 's14-release', key: 's14', len: 3, pin: true },   // T38: 2.5 + 0.5 so the scroll-scrubbed release (1.8 → 2.5) ends above the footer (10.1 #75)
   { id: 's15-footer', key: 's15', len: 0.5, pin: false },
 ];
 

@@ -186,6 +186,7 @@ uniform vec4 uEdgeP;                               // x bevel width (px), y beve
 uniform vec4 uTransP;                              // x amount, y forward glow, z environment share, w watermark amount
 uniform vec3 uTransTint;
 uniform sampler2D uWatermark; uniform vec4 uWatermarkRect;   // xy centre (m, rest), zw size (m)
+uniform vec4 uTorch; uniform vec3 uTorchC;                  // the cursor lamp behind the sheet (s06): xy centre (m, rest), z radius (m), w amount; its colour
 uniform sampler2D uPaint; uniform vec4 uPaintP;    // x on, y face (+1 / -1 / 0 both), z ghost (0.12), w darkness
 uniform vec3 uGraphite;
 uniform vec4 uInkDot; uniform vec3 uInkColor; uniform vec3 uInkDeep;  // dot: xy (m), z radius (m), w amount

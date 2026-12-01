@@ -386,7 +386,7 @@
 .gen-l.is-lit, .gen-l:hover { color: var(--text); }
 .gen-l:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; color: var(--text); }
 /* one callout at a time, over the row (brief 11.1): the value, its label, one line */
-.s08__call { top: 23%; left: 50%; width: min(560px, calc(100% - 2 * var(--gutter))); transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; text-align: center; }
+.s08__call { top: 23%; left: 50%; width: min(760px, calc(100% - 2 * var(--gutter))); transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; text-align: center; }
 .call__v { font-size: clamp(2rem, 1.2rem + 2vw, 3rem); font-weight: var(--fw-light); line-height: 1; letter-spacing: -0.02em; margin: 0; }
 .call__l { color: var(--text-muted); margin: 0; }
 .call__b { margin: 0; color: var(--text); }
@@ -671,11 +671,25 @@
 }
 .s14__tools .tools__row { justify-content: center; }
 .s14__tools .kb-line { width: min(420px, 100%); }
-.s14__status { top: 72%; left: 0; right: 0; text-align: center; }
+/* T38: --lift (px, ui.js) is how far the stage has scrolled out under the rising footer (0 to 50 % of the viewport at
+   the end of the page). The credit and the status lines counter-scroll, so at the end they sit in the sky left above
+   the footer (the credit's centre at 33 % of the viewport, the status at 41 %), under the flock's band (choreo FLOCK.yB) */
+.s14__status { top: 72%; left: 0; right: 0; text-align: center; transform: translateY(calc(var(--lift, 0) * 0.39px)); }
+.s14__ga {
+  top: calc(72% + 1.9em);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  color: var(--text-muted);
+  transform: translateY(calc(var(--lift, 0) * 0.39px));
+}
+.s14__ga:not([hidden]) { animation: s14-ga 1200ms var(--ease-out) 400ms both; }
+@keyframes s14-ga { from { opacity: 0; } to { opacity: 1; } }
 .s14__credit {
   top: 48%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, calc(-50% + var(--lift, 0) * 0.7px));
   display: grid;
   justify-items: center;
   gap: var(--space-5);

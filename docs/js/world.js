@@ -68,6 +68,11 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     let gens = null;                                       // s08 (T34): the generations stage, on a lit ink floor
     try { gens = paper.raw && paper.raw.createGenerations ? paper.raw.createGenerations({ spacing: 0.26, curve: 0.12, balanceAt: [1.02, 0, 0.18] }) : null; } catch (e) { console.warn('[aviva] generations:', e && e.message); }
     if (gens) { gens.object.add(createInkFloor()); gens.object.visible = false; stage.scene.add(gens.object); }
+    // s14 (T38): the flock that follows the released plane across the far sky (one instanced mesh, boids on the CPU).
+    // choreo.js scales its group by 0.32 (FLOCK.scale): size and speed here are in that group's units
+    let flock = null;
+    try { flock = paper.raw && paper.raw.createFlock ? paper.raw.createFlock({ count: 24, size: 1.2, speed: 2.3 }) : null; } catch (e) { console.warn('[aviva] flock:', e && e.message); }
+    if (flock) { flock.object.visible = false; stage.scene.add(flock.object); }
     const rim = new THREE.PointLight('#eef3ff', 0, 0.3, 2); rim.name = 's02.rim'; stage.scene.add(rim);
     const numerals = createTypePlane('4.99 g');
     const line = createDryingLine(8), drop = createDrop(), pipette = createPipette();   // s07 (T14): the glass dropper
@@ -84,7 +89,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const springs = new Springs(state);
     springs.direct = reduced;
     const props = { numerals, line, drop, bleed, pipette };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, board, portrait, lineup, gens } });
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, board, portrait, lineup, gens, flock } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
     return { paper, A, B, F, O, hero, bench, props, paint, state, springs, choreo };
   }
