@@ -187,7 +187,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     if (R.busy || !world) return;
     R.busy = true; clearTimers();
     ui.say(st03, copy('s03.status.regen.1'));
-    ui.consume(world.heroAnchor());
+    ui.consume(world.heroAnchor(), ['crumple']);
     const swap = () => { R.gen = (R.gen || 0) + 1; paint() && paint().clear(); if (echo03) echo03.hidden = true; world.markDirty(); };
     if (reduce) {
       timeline({ onComplete() { R.busy = false; ui.say(st03, copy('s03.status.regen.2')); } })
@@ -317,7 +317,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       return;
     }
     V.busy = true; V.loser = v === 'a' ? 'B' : 'A'; V.winner = v === 'a' ? 'A' : 'B';
-    ui.consume(world.sheetAnchor(V.loser, 0.9));        // low beside the sheet: the leaderboard sits high on the right
+    ui.consume(world.sheetAnchor(V.loser, 0.9), ['crumple']);   // low beside the sheet: the leaderboard sits high on the right
     const genKey = V.loser === 'A' ? 'genA' : 'genB';
     const swap = () => { V[genKey] = (V[genKey] || 0) + 1; world.markDirty(); };
     if (reduce) {
@@ -473,7 +473,10 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       setHidden(r1, !(inBeat && t.s1 > 0.9 && t.s2 <= 0.9));
       setHidden(r2, !(inBeat && t.s2 > 0.9 && !T.refused));
       setHidden(refuse, !(inBeat && T.refused));
-      if (s05.p >= 4.75 && s05.w > 0.5 && t.p1 > 0 && !E.tear.counted) { E.tear.counted = true; ui.consume(world.heroAnchor()); }
+      if (s05.p >= 4.75 && s05.w > 0.5 && t.p1 > 0 && !E.tear.counted) {
+        E.tear.counted = true;
+        ui.consume(world.heroAnchor(), t.s2 > 0.9 ? ['quarter', 'quarter', 'quarter', 'quarter'] : ['quarter', 'quarter']);   // T37: its pieces
+      }
     }
     // s07: the magnifier follows its value across the content width
     if (loupe && s07 && s07.w > 0) setVar(loupe, '--lx', (40 + E.loupe.x * (innerWidth - 80)).toFixed(1));

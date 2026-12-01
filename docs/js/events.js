@@ -18,6 +18,9 @@ export const E = {
   arena: { loser: null, crumple: 0, roll: 0, drop: 1, hidden: 0, bow: 0, fade: 1, winner: 'A', voted: null, busy: false },
   size: { choice: 'A4', model: 'base' },               // s12: the sheet is always A4; model 'base' | 'pro' | 'max'
   release: { plane: 0, fly: 0, fade: 1, started: false, done: false },
+  // T37: the session's debris for s13b, in order: { kind: 'crumple' | 'quarter', sheet } (sheet = 1-based count of the
+  // sheets used up: a torn sheet is one sheet in two or four pieces). ui.consume() appends; choreo drops them in the bin
+  session: { debris: [] },
   hover: { x: 0, y: 0, on: 0 },
   pointer: { nx: 0, ny: 0, x: 0, y: 0, on: false },
   uv: { k: 0, on: false, user: null },               // s03 dark mode: k is the blacklight crossfade (0..1), user the switch     // the mouse anywhere on the page (interactions.js)                       // s04: pointer position (−1..1) for the outputs' sway

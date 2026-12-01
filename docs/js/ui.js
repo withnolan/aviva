@@ -167,8 +167,10 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   /* ---------------------------------------------------------------- ream counter */
   const ream = $('#ream-status'), footReam = $('#s15-ream');
   let destroyed = 0, reamTimer = 0;
-  function consume(at) {
+  /** a sheet used up (crumpled, torn, regenerated); kinds: its debris for the s13b bin (T37) */
+  function consume(at, kinds = ['crumple']) {
     destroyed++;
+    for (const kind of kinds) E.session.debris.push({ kind, sheet: destroyed });
     const n = Math.max(0, REAM_SIZE - destroyed);
     if (ream) {
       ream.textContent = copy('ream.status', { n });
@@ -326,7 +328,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       if (k !== marker.__g) { marker.__g = k; if (k) marker.setAttribute('data-ground', k); else marker.removeAttribute('data-ground'); }
     }
     // hint: hidden in s13–s15, dimmed while moving fast or during a hand-over
-    const late = cur.key === 's13' || cur.key === 's14' || cur.key === 's15' || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12);
+    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12);
     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
     setHint(late || root.classList.contains('is-loading') ? 'off' : moving ? 'dim' : 'on');
     hero();
@@ -374,6 +376,22 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   });
   const near = (s) => s && s.raw > -1.05 && s.raw < s.h + 0.05;
   const s14 = S.byKey('s14'), stage14 = $('#s14-stage');
+  // T37: s13b, the session count. The h3 ticks as the debris lands (choreo's ctx.clean.n; the final value at once on
+  // the static page and in reduced motion); the body line follows the final count; the total is announced once
+  const s13b = S.byKey('s13b'), count13b = $('#s13b-h3'), sr13b = $('#s13b-sr');
+  const body13b = [...document.querySelectorAll('#s13b-session [data-variant]')];
+  let shown13b = -1, many13b = null, said13b = '';
+  function session13b() {
+    const final = destroyed + 1, C = world && world.ctx && world.ctx.clean;
+    const n = C && C.live ? Math.min(final, C.n) : final;
+    if (n !== shown13b && count13b) { shown13b = n; count13b.textContent = copy('s13b.h3', { n }); }
+    const many = final > 1;
+    if (many !== many13b) { many13b = many; for (const el of body13b) el.hidden = (el.dataset.variant === 'many') !== many; }
+    // once the count has landed (or there is nothing to land), say it once
+    const settled = !C || !C.live || C.n >= final;
+    const msg = copy('s13b.h3', { n: final }) + ' ' + copy(many ? 's13b.sr' : 's13b.sr.one');
+    if (settled && s13b.w > 0.5 && s13b.p > 0.15 && msg !== said13b && sr13b) { said13b = msg; sr13b.textContent = msg; }
+  }
   function sections() {
     const vw = innerWidth, vh = S.vh;
     if (near(s04)) {
@@ -426,6 +444,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     // T38: the s14 stage scrolls out over its last viewport while the footer rises; the credit and the status lines
     // counter-scroll so they stay centred in the sky that is left above the footer
     if (near(s14) && stage14) setVar(stage14, '--lift', (Math.max(0, s14.raw - (s14.len - 1)) * vh).toFixed(1));
+    if (near(s13b)) session13b();
     if (near(s12)) {
       const p = s12.p;
       setVar(s12col, '--colY', (-seg(p, 2.3, 2.9) * vh * 0.22).toFixed(1));

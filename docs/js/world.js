@@ -98,6 +98,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // after a context loss every GL object of the old world died with the context: drop them, never dispose them
     // (deleting them in the new context only produces "object does not belong to this context" warnings)
     if (W) stage.scene.clear();
+    cleanupP = null;
     W = await build();
     await prepare();
   }
@@ -113,6 +114,25 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   W = await build();
   await prepare();
   onProgress(0.94);
+
+  /** s13b (T37): the cleanup (the bin and the session's debris) is built when the visitor nears s13, not at boot: its
+   *  constructor fetches the baked crumple (usually already there from warm()), and its bin's materials are compiled
+   *  before its first frame. The choreography gets it once it is ready. */
+  let cleanupP = null;
+  function ensureCleanup() {
+    if (cleanupP || !W || !W.paper.raw || !W.paper.raw.createCleanup) return cleanupP;
+    const w = W;
+    cleanupP = (async () => {
+      const c = w.paper.raw.createCleanup();
+      c.object.visible = false;
+      stage.scene.add(c.object);
+      await c.ready;
+      try { if (stage.renderer.compileAsync) await stage.renderer.compileAsync(c.object, stage.camera, stage.scene); } catch { /* compiles on first use */ }
+      if (W === w) { w.choreo.setCleanup(c); dirty = Math.max(dirty, 1); }
+      return c;
+    })().catch((e) => { console.warn('[aviva] cleanup:', e && e.message); return null; });
+    return cleanupP;
+  }
 
   /** once the page is idle after the reveal: the baked crumple (Regenerate, the Arena) is fetched and compiled ahead
    *  of the first gesture. Reduced motion never crumples (a fade-swap instead), so it skips the download. */
@@ -194,6 +214,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       const c = ground.canvas, key = c[0].toFixed(4) + c[1].toFixed(4) + c[2].toFixed(4);
       if (key !== lastGround) { lastGround = key; _gc.setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); choreo.ctx.ground.copy(_gc); dirty = Math.max(dirty, 1); }
     }
+    if (!cleanupP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -1.5) ensureCleanup(); }
     choreo.claim(scroll.secs, { reduce: reduced });
     const moving = springs.step(dt);
     if (reduced && choreo.ctx.s07 !== lastS07) { if (lastS07 >= 0) veil(); lastS07 = choreo.ctx.s07; }

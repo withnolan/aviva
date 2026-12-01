@@ -14,6 +14,11 @@ const CHANNELS = [
   // camera rig
   ['cam.pitch', 0, 5], ['cam.yaw', 0, 5], ['cam.roll', 0, 5], ['cam.floor', 0, 4.5], ['cam.push', 0, 5],
   ['cam.fov', 30, 5], ['cam.panX', 0, 6], ['cam.panY', 0, 6], ['cam.hero', 0, 5],
+  // a world-space shot (T37: the cleanup on the floor): the rig blends to "keep this world point at (sx, sy) %, this far,
+  // at this pitch and yaw" by shot.w. Only shot.w is sprung (a presence channel, so it cross-fades at the section
+  // edges); the framing follows its target directly, so a section that claims it never swings in from a stale shot
+  ['shot.w', 0, 3.2], ['shot.x', 0, 0], ['shot.y', 0, 0], ['shot.z', 0, 0], ['shot.dist', 1.2, 0], ['shot.pitch', 0, 0],
+  ['shot.yaw', 0, 0], ['shot.sx', 50, 0], ['shot.sy', 50, 0],
   ['hero.lx', 0, 4.5], ['hero.lon', 0, 3], ['hero.glint', 0, 7],
   // ground, studio
   ['bg.ink', 0, 0], ['bg.dark', 0, 4], ['bg.warm', 0, 3], ['world.print', 0, 6], ['world.shadow', 1, 6],
@@ -55,7 +60,7 @@ const ENUMS = [
 
 // Presence channels: a section that does not claim one implicitly claims its default, so a sheet owned by one
 // section (the drying line, the twin, the tear pieces) hands over at the exact midpoint of the blend window.
-const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'N.on', 'ink.dropOn']);
+const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'N.on', 'ink.dropOn', 'shot.w']);
 
 export class SceneState {
   constructor() {

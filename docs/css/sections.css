@@ -651,6 +651,18 @@
 }
 .paper__dist { margin-top: var(--space-5); }
 
+/* ======================= s13b · Your session. (T37) ======================= */
+/* the copy holds on the left (sticky) while the debris lands in the bin on the right of the canvas, then leaves with
+   the section as the camera lifts to the s14 sheet */
+.s13b {
+  min-height: calc(1.5 * var(--vh100));
+  padding-top: calc(var(--nav-h) + 24vh);
+  box-sizing: border-box;
+}
+.s13b__copy { position: sticky; top: calc(var(--nav-h) + 24vh); width: min(440px, 34vw); }
+.s13b__count { font-variant-numeric: tabular-nums; }
+.s13b__body { margin-top: var(--space-4); color: var(--text-muted); }
+
 /* ======================= s14 · Fine-tuned on you. / Release it. ======================= */
 .s14__head {
   top: calc(var(--nav-h) + 2%);

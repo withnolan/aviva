@@ -16,21 +16,32 @@ const LOOPED = new Set(['s04', 's08']);           // sections with time-based mo
 // sky above the credit; yB at the end of the page, the sky above the credit once the footer covers the lower half),
 // its depth (m from the camera, in front of the studio's sweep) and its scale: the module flies real-size darts with
 // boid distances in metres, so the whole group is scaled (with world.js's size 1.2: ~120 mm darts, 60-90 px at
-// 1440 x 900, the flock ~170 px tall). avoidR: the cursor's keep-out radius in world metres
-const FLOCK = { x0: -16, x1: 118, yA: 27, yB: 17.5, depth: 2.9, scale: 0.32, avoidR: 0.22 };
+// 1440 x 900, the flock ~170 px tall). roll: the formation is banked 35 deg about its course (the screen's x), tops
+// toward the camera, so the darts read as lit triangles rather than edge-on slivers. avoidR: the cursor's keep-out
+// radius in world metres
+const FLOCK = { x0: -16, x1: 118, yA: 27, yB: 17.5, depth: 2.9, scale: 0.32, roll: 35, avoidR: 0.16 };
+// s13b (T37): the cleanup sits at the world origin on the studio floor (its group's frame is the world's: the module's
+// push() takes world points). SHOT13B frames it from the front left at a low angle (pitch -20 deg, brief 2B), the bin
+// right of centre and the copy on the left; drip: seconds between two items landing
+const CLEAN = { bin: new THREE.Vector3(0.2, 0.12, -0.06), drip: 0.32, extent: 0.95 };
+const SHOT13B = { x: 0.1, y: 0.1, z: 0.02, dist: 1.22, pitch: -20, yaw: -16, sx: 63, sy: 57 };
 
 /** horizontal pitch of the drying-line outputs, in % of the viewport width (brief 2B, design system §10) */
 export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, board = null, portrait = null, lineup = null, gens = null, flock = null } = sheets;  // the product, second instance, falling output 1, outputs 2–8, the letters (letters.js)
+  const { A, B, F, O, hero = null, bench = null, rim = null, board = null, portrait = null, lineup = null, gens = null, flock = null } = sheets;
+  let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)  // the product, second instance, falling output 1, outputs 2–8, the letters (letters.js)
   const ctx = {
     M: false, reduce: false, time: 0, hero: null, loop: false,
     tear: { p1: 0, s1: 0, p2: 0, s2: 0, live: false, fall: 0 }, rel: { plane: 0, fly: 0, fade: 1 },
     out: { off: 0, lineY: 118, spacing: 26, drop: 0, on: false }, s07: 0, sizeChoice: 'A4', heroOn: false,
     ground: null,                                  // THREE.Color set every frame by the world from grounds.js
-    flock: { on: false, launched: false, flying: false, lift: 0, aim: new THREE.Vector3() },   // s14 (T38)
+    flock: { on: false, launched: false, flying: false, lift: 0, rate: 1, aim: new THREE.Vector3() },   // s14 (T38)
+    // s13b (T37): live once the cleanup exists; n = the count so far (1 + the sheets whose debris has landed); i = the
+    // next debris item; t = time to the next drop; busy = seconds of physics still to run; q* = the last pointer
+    clean: { on: false, live: false, drip: false, n: 1, i: 0, t: 0, busy: 0, plane: false, moved: false, qx: -1, qy: -1, hit: null },
   };
 
 
@@ -381,10 +392,23 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
       S.light('s12', 1);
     },
-    s13(S) {
+    s13(S, p) {
       S.many('A.', { on: 0, y: -40 });
-      S.light('s12', 1);
+      // 1.7 -> 2 vh: the camera lowers toward the floor for s13b (brief 2B), into the cleanup's shot
+      const k = seg(p, 1.7, 2.0);
+      if (k > 0) cleanClaim(S, smooth(k), false);
+      S.light('s12', 1 - k); if (k > 0) S.light('card6', k);
       S.setEnum('A.gen', 's13');
+    },
+    s13b(S, p) {
+      // the debris lands from 0.1 vh; 1.2 -> 1.5 vh the camera lifts back to the stage, where the s14 sheet is already
+      // coming down (it waits above the frame in its first pose, so the hand-over is seamless)
+      const lift = seg(p, 1.2, 1.5);
+      cleanClaim(S, 1 - smooth(lift), p >= 0.1);
+      S.many('A.', { on: lift > 0.02 ? 1 : 0, op: 1, x: 50, y: -32, size: ctx.M ? 32 : 42, rx: 0, ry: 180, rz: 0, plane: 0, paint: 1, dot: 1 });
+      S.setEnum('A.paintFace', -1);
+      S.light('card6', 1 - lift); if (lift > 0) S.light('s14', lift);
+      S.setEnum('A.gen', 's14');
     },
     s14(S, p) {
       const M = ctx.M, Rl = E.release, R = ctx.reduce;
@@ -410,6 +434,18 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   };
 
   /* ------------------------------------------------------------------ per-frame: claim → resolve */
+  /* s13/s13b (T37): the cleanup's shot at weight w; drip: the debris may start landing */
+  function cleanClaim(S, w, drip) {
+    S.many('shot.', { w, x: SHOT13B.x, y: SHOT13B.y, z: SHOT13B.z, dist: SHOT13B.dist, pitch: SHOT13B.pitch, yaw: SHOT13B.yaw, sx: SHOT13B.sx, sy: SHOT13B.sy });
+    const C = ctx.clean, Pq = E.pointer, on = !!cleanup && w > 0.02;
+    C.on = C.on || on;                              // s13 and s13b may both claim it in their blend window
+    if (!on) return;
+    if (drip) C.drip = true;
+    C.moved = Pq.on && (Pq.x !== C.qx || Pq.y !== C.qy); C.qx = Pq.x; C.qy = Pq.y;
+    const pending = C.drip && (C.i < E.session.debris.length || (!C.plane && E.release.done));
+    if (pending || C.busy > 0 || C.moved) ctx.loop = true;
+  }
+
   /* s14 (T38): after your plane leaves, the flock crosses the far sky (none in reduced motion: brief 12) */
   function flockClaim() {
     const Fk = ctx.flock;
@@ -419,7 +455,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   function claim(secs, frame) {
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.bench.on = false; ctx.dofK = 0; ctx.rimOn = 0; ctx.boardOn = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false;
+    ctx.heroLetters = false; ctx.bench.on = false; ctx.dofK = 0; ctx.rimOn = 0; ctx.boardOn = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -439,7 +475,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const _pos = new THREE.Vector3(), _q = new THREE.Quaternion(), _wq = new THREE.Quaternion(), _wp = new THREE.Vector3();
   const _e = new THREE.Euler(), _m = new THREE.Matrix4(), _mi = new THREE.Matrix4(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
   const g = (n) => springs.get(n);
-  const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3(), _fp = new THREE.Vector3(), _fm = new THREE.Matrix4();
+  const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3(), _fp = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion();
+  const _shot = new THREE.Vector3(), _ca = new THREE.Vector3(), _cd = new THREE.Vector3();
 
   function placeScreen(obj, pre, scale = 1) {
     const k = stage.screenPlace(g(pre + 'x'), g(pre + 'y'), g(pre + 'size'), A4.h, g(pre + 'dz'), _pos);
@@ -630,6 +667,13 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const H = ctx.heroCam;
       rig.anchor.lerp(H.target, hw); rig.sx = lerp(rig.sx, 50, hw); rig.sy = lerp(rig.sy, 50, hw);
       rig.dist = lerp(rig.dist, H.dist, hw); rig.pitch = lerp(rig.pitch, H.pitch, hw); rig.fov = lerp(rig.fov, H.fov, hw);
+    }
+    const sw = clamp(g('shot.w'));                                     // T37: a world-space shot (s13b, the cleanup)
+    rig.yaw = 0;
+    if (sw > 0.0005) {
+      rig.anchor.lerp(_shot.set(g('shot.x'), g('shot.y'), g('shot.z')), sw);
+      rig.sx = lerp(rig.sx, g('shot.sx'), sw); rig.sy = lerp(rig.sy, g('shot.sy'), sw);
+      rig.dist = lerp(rig.dist, g('shot.dist'), sw); rig.pitch = lerp(rig.pitch, g('shot.pitch'), sw); rig.yaw = g('shot.yaw') * sw;
     }
     stage.applyRig();
 
@@ -898,6 +942,46 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       } else if (G.was && back) back.angle = 0.75;
       G.was = G.on;
     }
+    /* s13b (T37): the cleanup. The session's debris lands in (or beside) the bin one item at a time, the count ticking
+       per sheet (ui.js reads ctx.clean.n); the released plane, if any, lands beside it last (it is the sheet still in
+       use, so it is not counted). Reduced motion: everything is already in the bin. The cursor pushes the debris: its
+       ray meets the floor, and the push is as strong as the pointer is fast. The warm key aims at the bin */
+    if (cleanup) {
+      const C = ctx.clean, o = cleanup.object, sw = clamp(g('shot.w')), kd = Math.min(dt, 0.1), D = E.session.debris;
+      o.visible = C.on && sw > 0.04;
+      if (o.visible) {
+        if (C.drip) {
+          const drop = (it) => { cleanup.drop(it.kind); C.n = Math.max(C.n, it.sheet + 1); C.busy = 3.5; };
+          if (ctx.reduce) {
+            let any = false;
+            while (C.i < D.length) { drop(D[C.i++]); any = true; }
+            if (!C.plane && E.release.done) { C.plane = true; cleanup.drop('plane'); any = true; }
+            if (any) { for (let k = 0; k < 300; k++) cleanup.update(1 / 60); C.busy = 0; }
+          } else {
+            C.t -= kd;
+            if (C.t <= 0 && C.i < D.length) { drop(D[C.i++]); C.t = CLEAN.drip; }
+            else if (C.t <= 0 && !C.plane && E.release.done) { C.plane = true; cleanup.drop('plane'); C.busy = 3.5; C.t = CLEAN.drip; }
+          }
+        }
+        if (C.moved && !ctx.reduce) {
+          // the pointer's ray on the floor (at a crumple's rest height); the push follows the pointer's speed
+          _ca.set((E.pointer.x / size.w) * 2 - 1, -(E.pointer.y / size.h) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
+          if (_ca.y < -0.05) {
+            const t = (0.034 - camera.position.y) / _ca.y;
+            _cd.copy(camera.position).addScaledVector(_ca, t);
+            if (C.hit) {
+              const v = C.hit.distanceTo(_cd) / Math.max(kd, 1 / 120);
+              if (v > 0.05) { cleanup.push(_cd.x, _cd.y, _cd.z, 0.11, Math.min(1.1, 0.25 * v)); C.busy = Math.max(C.busy, 2.5); }
+              C.hit.copy(_cd);
+            } else C.hit = _cd.clone();
+          }
+        } else if (!E.pointer.on) C.hit = null;
+        if (C.busy > 0 || C.moved) { cleanup.update(kd); C.busy = Math.max(0, C.busy - kd); }
+        // the key on the bin (blended in with the shot), its shadow window over the debris field
+        paper.lights.aim(_v.copy(paper.lights.raw && paper.lights.raw.focus ? paper.lights.raw.focus : CLEAN.bin).lerp(CLEAN.bin, sw));
+        if (paper.lights.raw) paper.lights.raw.shadowExtent = lerp(EXTENT0, CLEAN.extent, sw);
+      }
+    }
     /* s14 (T38): the flock. It leaves from beyond the left edge and crosses the far sky toward the upper right (where
        the plane went), at ~2.9 m: in front of the studio's sweep, above the footer's edge at the end of the page. The
        golden key follows its centre (damped), and the planes steer around the cursor, projected onto the plane through
@@ -908,8 +992,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         Fk.launched = true; Fk.flying = true;
         // the group sits on the path's centre, scaled; launch() and avoid() take its local coordinates
         const y = lerp(FLOCK.yA, FLOCK.yB, Fk.lift || 0), d = FLOCK.depth, k = FLOCK.scale;
-        camPoint(50, y, d, _fc); o.position.copy(_fc); o.scale.setScalar(k); o.updateMatrixWorld(true);
-        const local = (x, out) => camPoint(x, y, d, out).sub(_fc).divideScalar(k).toArray();
+        camPoint(50, y, d, _fc); o.position.copy(_fc); o.scale.setScalar(k);
+        o.quaternion.copy(camera.quaternion).multiply(_fq.setFromAxisAngle(_fp.set(1, 0, 0), FLOCK.roll * DEG)); o.updateMatrixWorld(true);
+        const local = (x, out) => o.worldToLocal(camPoint(x, y, d, out)).toArray();
         flock.launch(local(FLOCK.x0, _fa), local(FLOCK.x1, _fb));
         Fk.aim.copy(paper.lights.raw && paper.lights.raw.focus ? paper.lights.raw.focus : _v.set(0, STAGE.anchor.y, 0));
       }
@@ -919,10 +1004,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         flockCentre(_fc);                                                 // world
         if (Pt.on) {
           const dc = Math.max(0.5, _fa.copy(_fc).sub(camera.position).dot(camera.getWorldDirection(_fb)));
-          camPoint((Pt.x / size.w) * 100, (Pt.y / size.h) * 100, dc, _fa).sub(o.position).divideScalar(k);
+          o.worldToLocal(camPoint((Pt.x / size.w) * 100, (Pt.y / size.h) * 100, dc, _fa));
           flock.avoid(_fa.x, _fa.y, _fa.z, FLOCK.avoidR / k);
         } else flock.avoid(0, 0, 0, 0);
-        flock.update(kd);
+        flock.update(kd * Fk.rate);                                       // rate: 1 (a test script may slow it)
         Fk.aim.lerp(_fc, 1 - Math.exp(-2.5 * kd));
         paper.lights.aim(Fk.aim);
         if (flock.done) { Fk.flying = false; o.visible = false; }
@@ -951,5 +1036,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     for (let i = 1; i < 8; i++) { const f = OUT_FORMS[i]; push(O[i - 1], { plane: f.plane || 0, boat: f.boat || 0, fan: f.fan || 0, curl: f.curl || null }); }
   }
 
-  return { claim, apply, prime, ctx };
+  /** world.js hands over the cleanup once its crumple has loaded and its materials are compiled (T37) */
+  function setCleanup(c) { cleanup = c; ctx.clean.live = !!c; }
+
+  return { claim, apply, prime, ctx, setCleanup };
 }
