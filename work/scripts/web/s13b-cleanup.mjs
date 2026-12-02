@@ -23,7 +23,8 @@ const state = (page) => page.evaluate(() => {
   return { on: C.on, live: C.live, n: C.n, i: C.i, busy: +C.busy.toFixed(2), vis: obj ? obj.visible : 'none', h3: document.getElementById('s13b-h3').textContent,
     body: b, sr: document.getElementById('s13b-sr').textContent, debris: window.__aviva.E.session.debris.length };
 });
-const shot = async (page, name) => { await page.screenshot({ path: `${out}/${name}.jpg`, quality: 80 }); console.log(name, JSON.stringify(await state(page))); };
+const SHOTS = new Set(['s13b-settled', 's13b-p1.3']);   // lean: only these are saved; the rest log their state
+const shot = async (page, name) => { if (SHOTS.has(name)) await page.screenshot({ path: `${out}/${name}.jpg`, quality: 80 }); console.log(name, JSON.stringify(await state(page))); };
 
 // 1) a session with debris
 let page = await open();
