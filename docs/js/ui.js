@@ -210,6 +210,11 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   createDeckle(document.getElementById('s15-footer'), { reduce });   // T39: the page ends on a paper edge
   const s12col = $('#s12-col'), s12cmp = $('#s12-cmp'), pdims = [...document.querySelectorAll('#s12-dims .pdim')], riffleHint = $('#s12-riffle');
   const cues = $$('#changelog [data-cue]').map((el) => ({ el, cue: el.dataset.cue, y: 0 }));
+  // T27/T28: the entries' centres (the one at the viewport's centre is the one at the print head), the head's label, the
+  // lamp hint; with the printer live, the strip carries the list (the DOM list stays for screen readers)
+  const entries06 = $$('#changelog .log__e'), entryY = entries06.map(() => 0), sec06 = $('#s06-release-notes');
+  const head06 = $('#s06-print'), headV06 = $('#s06-print-v'), headN06 = $('#s06-print-n'), lamp06 = $('#s06-lamp');
+  E.print = { f: 0 };
   const dogCue = $('.review[data-cue="dogear"]');
   const issue = $('#s06-issue');
   let claimsMax = 0, dogY = 0;
@@ -230,6 +235,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     claimsMax = claims ? claimsCtl.measure() || Math.max(0, claims.scrollWidth - innerWidth) : 0;   // T23: last print centred
     const sy = window.scrollY;
     for (const c of cues) { const r = c.el.getBoundingClientRect(); c.y = r.top + sy + r.height / 2; }
+    entries06.forEach((el, i) => { const r = el.getBoundingClientRect(); entryY[i] = r.top + sy + r.height / 2; });
     if (dogCue) { const r = dogCue.getBoundingClientRect(); dogY = r.top + sy + r.height / 2; }
     // the Arena's sheets stay below its header (choreo s10): the header's bottom edge, in % of its stage's height
     if (head10 && head10.offsetHeight) { const H = (head10.offsetParent || document.documentElement).clientHeight || innerHeight; E.layout.s10Top = ((head10.offsetTop + head10.offsetHeight) / H) * 100; }
@@ -413,6 +419,28 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     }
     if (near(s06)) {
       const yc = window.scrollY + vh / 2;
+      // T27: the fractional entry at the viewport's centre drives the feed; its version and note label the head
+      let f = 0;
+      for (let i = 0; i < entryY.length - 1; i++) { if (yc >= entryY[i]) f = i + Math.min(1, (yc - entryY[i]) / Math.max(1, entryY[i + 1] - entryY[i])); }
+      E.print.f = f;
+      const Pr = world && world.ctx && world.ctx.print, live = !!(Pr && Pr.live && Pr.on);
+      if (live !== sec06.__live) { sec06.__live = live; sec06.classList.toggle('has-printer', live); }
+      if (head06) {
+        const i = Math.round(f), on = live && s06.p > 0.25 && s06.p < 3.6;
+        if (on && i !== head06.__i && entries06[i]) {
+          head06.__i = i;
+          const v = entries06[i].querySelector('.log__v'), n = entries06[i].querySelector('.log__n');
+          headV06.textContent = copy('s06.head', { version: (v && v.textContent.trim()) || entries06[i].querySelector('.log__d').textContent.trim() });
+          headN06.textContent = n ? n.textContent.trim() : '';
+        }
+        if (on) { setVar(head06, '--x', Pr.head.x.toFixed(1)); setVar(head06, '--y', Pr.head.y.toFixed(1)); }
+        if (on !== head06.__on) { head06.__on = on; head06.classList.toggle('is-in', on); }
+      }
+      // T28: the lamp hint beside the sheet, from v2.0 while the visitor has not tried it
+      if (lamp06) {
+        const T = world && world.ctx && world.ctx.torch, on = !reduce && E.pointer.on && f >= 3.5 && f < 8.5 && s06.p < 3.3 && !(T && T.used && T.k < 0.05 && f > 5.5);
+        if (on !== lamp06.__on) { lamp06.__on = on; lamp06.classList.toggle('is-in', on); }
+      }
       let map = 0, wm = 0, drift = 0, dimsOn = 0, dbl = 0;
       for (const c of cues) {
         const d = (c.y - yc) / vh, bump = 1 - smoothstep(0.1, 0.42, Math.abs(d));

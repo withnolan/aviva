@@ -109,7 +109,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // after a context loss every GL object of the old world died with the context: drop them, never dispose them
     // (deleting them in the new context only produces "object does not belong to this context" warnings)
     if (W) stage.scene.clear();
-    cleanupP = null; reviewsP = null;
+    cleanupP = null; reviewsP = null; printerP = null;
     W = await build();
     await prepare();
   }
@@ -129,7 +129,26 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   /** s13b (T37): the cleanup (the bin and the session's debris) is built when the visitor nears s13, not at boot: its
    *  constructor fetches the baked crumple (usually already there from warm()), and its bin's materials are compiled
    *  before its first frame. The choreography gets it once it is ready. */
-  let cleanupP = null, reviewsP = null;
+  let cleanupP = null, reviewsP = null, printerP = null;
+  /** s06 (T27): the dot-matrix printer and its fanfold strip (an 802 x 4096 canvas), built when the visitor nears s05.
+   *  It prints the changelog as the DOM has it (version, date, title per entry); reduced motion keeps the DOM list. */
+  function ensurePrinter() {
+    if (printerP || reduced || !W || !W.paper.raw || !W.paper.raw.createPrinter) return printerP;
+    const w = W;
+    printerP = (async () => {
+      try { await document.fonts.load('bold 9px "DM Mono"'); } catch { /* the mono fallback */ }
+      const pr = w.paper.raw.createPrinter();
+      const entries = [...document.querySelectorAll('#changelog .log__e')].map((el) => ({
+        text: ['.log__v', '.log__d', '.log__t'].map((q) => { const n = el.querySelector(q); return n ? n.textContent.trim() : ''; }).filter(Boolean).join('  '),
+      }));
+      pr.setContent({ entries, spacing: 0.07 });
+      pr.object.visible = false; stage.scene.add(pr.object);
+      await precompile(pr.object);
+      if (W === w) { w.choreo.setPrinter(pr, entries.length); dirty = Math.max(dirty, 1); }
+      return pr;
+    })().catch((e) => { console.warn('[aviva] printer:', e && e.message); return null; });
+    return printerP;
+  }
   /** compile an object's materials before its first frame (in parallel where the browser can; else three warns) */
   async function precompile(obj) {
     try {
@@ -252,6 +271,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     }
     if (!cleanupP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -1.5) ensureCleanup(); }
     if (!reviewsP && scroll.byKey) { const s08 = scroll.byKey('s08'); if (s08 && s08.raw > -1.5) ensureReviews(); }
+    if (!printerP && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -1.5) ensurePrinter(); }
     choreo.claim(scroll.secs, { reduce: reduced });
     const moving = springs.step(dt);
     if (reduced && choreo.ctx.s07 !== lastS07) { if (lastS07 >= 0) veil(); lastS07 = choreo.ctx.s07; }

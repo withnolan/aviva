@@ -297,6 +297,21 @@
 .s06__head { margin-bottom: var(--space-7); }
 .s06__head .h2 { margin-bottom: var(--space-3); }
 .log { counter-reset: none; }
+/* T27: with the printer live the strip carries the changelog: the list keeps its place (it paces the feed and the cues)
+   and stays readable to screen readers, but is not drawn; the entry at the print head is labelled on the printer's cover */
+.has-printer .log { opacity: 0; }
+.s06__print {
+  position: fixed; left: calc(var(--x, 0) * 1px); top: calc(var(--y, 0) * 1px); transform: translate(-50%, 0);
+  width: min(480px, 34vw); text-align: center; color: #2a2926; display: grid; gap: 2px;
+  opacity: 0; transition: opacity 300ms var(--ease-out); pointer-events: none; z-index: 2;
+}
+.s06__print.is-in { opacity: 1; }
+.s06__print .small { color: rgba(42, 41, 38, 0.72); }
+.s06__lamp {
+  position: fixed; left: 80.5%; top: 74%; color: var(--text-muted);
+  opacity: 0; transition: opacity 400ms var(--ease-out); pointer-events: none; z-index: 2;
+}
+.s06__lamp.is-in { opacity: 1; }
 .log__e {
   display: grid;
   grid-template-columns: 7.5rem 8.5rem minmax(0, 1fr);

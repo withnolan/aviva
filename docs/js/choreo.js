@@ -34,6 +34,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { A, B, F, O, hero = null, bench = null, rim = null, board = null, portrait = null, lineup = null, gens = null, flock = null, arena = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let reviews = null;                              // s09 (T19): built on approach by world.js (setReviews)
+  let printer = null, printN = 0;                  // s06 (T27): built on approach by world.js (setPrinter)
   const crowd = arena && arena.crowdSet;           // s10 (T16): the cranes, in the arena's frame  // the product, second instance, falling output 1, outputs 2–8, the letters (letters.js)
   const ctx = {
     M: false, reduce: false, time: 0, hero: null, loop: false,
@@ -47,6 +48,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     revs: { on: false, enter: 0, exit: 0, cur: -1, hover: -1, show: -2, busy: 0, moved: false, qx: -1, qy: -1, look: false },
     // s10 (T16): the arena; easel poses on screen (claim), the board window and the label points (px, apply), spots
     arena: { on: false, votes: 0, kA: 1, kB: 1, win: { x: 0, y: 0, w: 0, h: 0 }, lab: { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } }, qx: -1, qy: -1 },
+    // s06 (T27/T28): the printer (f = the entry at the print head, from ui.js; head/edge = the DOM label's anchor, px)
+    // and the torch (k eased 0..1, at = the cursor on the sheet, rest metres)
+    print: { on: false, live: false, f: 0, head: { x: 0, y: 0 } },
+    torch: { want: false, k: 0, at: [0, 0], used: false },
     clean: { on: false, live: false, drip: false, n: 1, i: 0, t: 0, busy: 0, plane: false, moved: false, qx: -1, qy: -1, hit: null },
   };
 
@@ -254,15 +259,23 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     },
     s06(S, p) {
       const M = ctx.M, c = E.cues, end = seg(p, 3.3, 4);
+      // T28: from v2.0 (Watermarks, the fifth entry) the cursor is a lamp behind the sheet; the old global watermark blend
+      // stays only for visitors without a pointer and in reduced motion (mouse effects off, brief 12)
+      const Pr = ctx.print, Tq = ctx.torch, lamp = !ctx.reduce && E.pointer.on;
+      Pr.on = !M && !!printer && p < 3.95;
+      Pr.f = E.print ? E.print.f : 0;
+      Tq.want = lamp && (E.print ? E.print.f : 0) >= 3.5 && end < 0.5;
+      if (Tq.want || Tq.k > 0.002) ctx.loop = true;
+      const wm = lamp ? 0 : (c.wm || 0);
       S.many('A.', { on: 1, op: 1,
         x: lerp(M ? 50 : 70 + 3 * (c.drift || 0), 50, end), y: lerp(M ? 17 : 50, 50, end), size: lerp(M ? 19 : 40, 60, end),
         ry: kf(p, [[0, -18], [3.3, 18, ease.linear], [4, 0]]), rx: 0, rz: 0,
-        bend: 1.5 * (1 - end), map: c.map || 0, wm: c.wm || 0 });
+        bend: 1.5 * (1 - end), map: c.map || 0, wm });
       const dbl = c.double || 0;
       S.many('B.', { on: dbl > 0.02 ? 1 : 0, op: 1, x: (M ? 50 : 70) + 15 * dbl + (M ? 0 : 3 * (c.drift || 0)), y: M ? 17 : 50,
         size: M ? 19 : 40, ry: kf(p, [[0, -18], [3.3, 18, ease.linear]]), dz: -0.03, rx: 0, rz: 0, bend: 1.5 });
       S.setEnum('D.mode', (c.dims || 0) > 0.5 && end < 0.5 ? 'a4' : 'none');
-      S.light('s06', 1 - (c.wm || 0)); if (c.wm) S.light('s06v2', c.wm);
+      S.light('s06', 1 - wm); if (wm) S.light('s06v2', wm);
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0)); S.setEnum('B.gen', 'b');
     },
     s07(S, p) {
@@ -500,7 +513,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   function claim(secs, frame) {
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.bench.on = false; ctx.dofK = 0; ctx.rimOn = 0; ctx.boardOn = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.revs.on = false; ctx.arena.on = false;
+    ctx.heroLetters = false; ctx.bench.on = false; ctx.dofK = 0; ctx.rimOn = 0; ctx.boardOn = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -523,6 +536,12 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3(), _fp = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion();
   const _shot = new THREE.Vector3(), _ca = new THREE.Vector3(), _cd = new THREE.Vector3();
   const _rv = new THREE.Vector3(), _rl = new THREE.Vector3(), _rd = new THREE.Vector3(), _rn = new THREE.Vector2(), _ray = new THREE.Raycaster();
+  const _tv = new THREE.Vector3(), _tw = new THREE.Vector3(), _tq = new THREE.Quaternion(), _te = new THREE.Euler();   // s06 printer / torch
+  /** the world point at (x %, y %) of the screen, d m along the camera's axis (no DMAX clamp) */
+  function camPointAt(x, y, d, out) {
+    const t = Math.tan(camera.fov * DEG / 2);
+    return out.set(((x - 50) / 50) * t * size.aspect * d, ((50 - y) / 50) * t * d, -d).applyMatrix4(camera.matrixWorld);
+  }
 
   function placeScreen(obj, pre, scale = 1) {
     const k = stage.screenPlace(g(pre + 'x'), g(pre + 'y'), g(pre + 'size'), A4.h, g(pre + 'dz'), _pos);
@@ -988,6 +1007,38 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       } else if (G.was && back) back.angle = 0.75;
       G.was = G.on;
     }
+    /* s06 (T27): the printer, close and camera-relative so its print reads: the print head at (29 %, 76 %) of the screen,
+       0.6 m away (the strip ~ 640 px wide at 1440 x 900), tipped 10 deg toward the camera (the strip, leaning back 8 deg,
+       faces it square) and turned 8 deg. The feed follows the DOM entry crossing the viewport's centre (ui.js), so the
+       line at the head is the entry the sheet's cues are playing; the DOM label sits on the cover under the head */
+    if (printer) {
+      const Pr = ctx.print, o = printer.object;
+      o.visible = Pr.on;
+      if (Pr.on) {
+        o.quaternion.copy(camera.quaternion).multiply(_tq.setFromEuler(_te.set(10 * DEG, -8 * DEG, 0, 'YXZ')));
+        camPointAt(29, 76, 0.6, _tv);
+        o.position.copy(_tv).sub(_tw.copy(printer.head.position).applyQuaternion(o.quaternion)); o.updateMatrixWorld(true);
+        const f = clamp(Pr.f, 0, Math.max(0, printN - 1));
+        printer.feed((printer.lead + f * printer.spacing) / printer.length);
+        stage.toScreen(o.localToWorld(_tw.copy(printer.head.position).add(_tv.set(0, -0.012, 0.03))), _sc); Pr.head.x = _sc.x; Pr.head.y = _sc.y;
+      }
+    }
+    /* s06 (T28): the torch. The cursor's ray on the sheet (its first piece's mesh, in its rest frame) lights it from behind
+       inside 7 cm; k eases in and out over ~300 ms */
+    {
+      const Tq = ctx.torch, kd = Math.min(dt, 0.1);
+      let hitOn = false;
+      if (Tq.want && aOn && A.raw && A.raw.pieces && A.raw.pieces[0]) {
+        const mesh = A.raw.pieces[0].mesh;
+        _rn.set((E.pointer.x / size.w) * 2 - 1, -(E.pointer.y / size.h) * 2 + 1); _ray.setFromCamera(_rn, camera);
+        const h = _ray.intersectObject(mesh, false)[0];
+        if (h) { mesh.worldToLocal(_tw.copy(h.point)); Tq.at[0] = _tw.x; Tq.at[1] = _tw.y; hitOn = true; Tq.used = true; }
+      }
+      Tq.k += ((hitOn ? 1 : 0) - Tq.k) * (1 - Math.exp(-kd / 0.1));
+      if (Tq.k < 0.002 && !hitOn) Tq.k = 0;
+      if (aOn && (Tq.k > 0 || Tq.was)) push(A, { torch: Tq.k > 0 ? { at: Tq.at, r: 0.07, k: Tq.k } : null });
+      Tq.was = Tq.k > 0;
+    }
     /* s09 (T19) / s10 (T16): the rooms bring their own grounds: the ink gradient (s09; under the arena's own backdrop in
        s10), and the studio's sweep steps aside while a set is up (its floor would cut through them) */
     const ib = props.inkBack, gk = clamp(g('bg.grad'));
@@ -1147,6 +1198,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   function setCleanup(c) { cleanup = c; ctx.clean.live = !!c; }
   /** world.js hands over the review set once its illustrations have loaded (T19) */
   function setReviews(r) { reviews = r; }
+  /** world.js hands over the printer once its content is set and compiled (T27) */
+  function setPrinter(pr, n) { printer = pr; printN = n; ctx.print.live = !!pr; }
 
-  return { claim, apply, prime, ctx, setCleanup, setReviews };
+  return { claim, apply, prime, ctx, setCleanup, setReviews, setPrinter };
 }
