@@ -52,7 +52,7 @@ export const FEATURES = {
   fallbackStills: false,   // docs/assets/fallback/f1–f6.webp (brief 5.10). Until then: CSS-drawn sheet slots.
   claimRenders: 9,         // how many of docs/assets/claims/c1–c9.webp have landed (T20–T22): set 9 when c7–c9 do. The rest stay blank, undeveloped prints.
   floorPrint: false,       // the old hero's floor wordmark decal: removed with the folded-letter hero (brief 10.3)
-  cleanup: false,          // T37 s13b: the 3D bin and debris (paper/cleanup.js). Wired, not yet verified: off = the copy alone, final count.
+  cleanup: true,           // T37 s13b: the 3D bin and debris (paper/cleanup.js). Off: the copy alone, with the final count.
 };
 
 export const REAM_SIZE = 500;

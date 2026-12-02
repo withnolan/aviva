@@ -127,7 +127,11 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       c.object.visible = false;
       stage.scene.add(c.object);
       await c.ready;
-      try { if (stage.renderer.compileAsync) await stage.renderer.compileAsync(c.object, stage.camera, stage.scene); } catch { /* compiles on first use */ }
+      try {                                            // compileAsync only where it can run in parallel (else three warns)
+        const r = stage.renderer;
+        if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) await r.compileAsync(c.object, stage.camera, stage.scene);
+        else r.compile(c.object, stage.camera, stage.scene);
+      } catch { /* compiles on first use */ }
       if (W === w) { w.choreo.setCleanup(c); dirty = Math.max(dirty, 1); }
       return c;
     })().catch((e) => { console.warn('[aviva] cleanup:', e && e.message); return null; });
