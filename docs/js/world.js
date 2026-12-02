@@ -11,7 +11,7 @@ import { createStage, A4 } from './scene.js';
 import { createPaper } from './sheet-adapter.js';
 import { SceneState, Springs } from './state.js';
 import { createChoreo } from './choreo.js';
-import { createTypePlane, createDryingLine, createDrop, createBleed, createPipette, createInkFloor } from './props.js';
+import { createTypePlane, createDryingLine, createDrop, createBleed, createPipette, createInkFloor, createInkBackdrop } from './props.js';
 import { createPortrait, createLineup } from './portrait.js';
 import { E, isAnimating } from './events.js';
 import { FEATURES, FLAGS } from './config.js';
@@ -73,6 +73,17 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     let flock = null;
     try { flock = paper.raw && paper.raw.createFlock ? paper.raw.createFlock({ count: 24, size: 1.2, speed: 2.3 }) : null; } catch (e) { console.warn('[aviva] flock:', e && e.message); }
     if (flock) { flock.object.visible = false; stage.scene.add(flock.object); }
+    // s10 (T15/T16): the arena and its audience of cranes (no downloads: built here, compiled behind the loader)
+    let arena = null;
+    try {
+      if (paper.raw && paper.raw.createArena) {
+        arena = paper.raw.createArena({ demoSheets: false });
+        if (paper.raw.createCraneCrowd) { arena.crowdSet = paper.raw.createCraneCrowd(arena.crowd, { count: 300 }); arena.object.add(arena.crowdSet.object); }
+        arena.object.visible = false; stage.scene.add(arena.object);
+      }
+    } catch (e) { console.warn('[aviva] arena:', e && e.message); arena = null; }
+    const inkBack = createInkBackdrop();                    // s09 (T19): the ink room's gradient
+    stage.scene.add(inkBack);
     const rim = new THREE.PointLight('#eef3ff', 0, 0.3, 2); rim.name = 's02.rim'; stage.scene.add(rim);
     const numerals = createTypePlane('4.99 g');
     const line = createDryingLine(8), drop = createDrop(), pipette = createPipette();   // s07 (T14): the glass dropper
@@ -88,8 +99,8 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const state = new SceneState();
     const springs = new Springs(state);
     springs.direct = reduced;
-    const props = { numerals, line, drop, bleed, pipette };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, board, portrait, lineup, gens, flock } });
+    const props = { numerals, line, drop, bleed, pipette, inkBack };
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, board, portrait, lineup, gens, flock, arena } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
     return { paper, A, B, F, O, hero, bench, props, paint, state, springs, choreo };
   }
@@ -98,7 +109,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // after a context loss every GL object of the old world died with the context: drop them, never dispose them
     // (deleting them in the new context only produces "object does not belong to this context" warnings)
     if (W) stage.scene.clear();
-    cleanupP = null;
+    cleanupP = null; reviewsP = null;
     W = await build();
     await prepare();
   }
@@ -118,7 +129,28 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   /** s13b (T37): the cleanup (the bin and the session's debris) is built when the visitor nears s13, not at boot: its
    *  constructor fetches the baked crumple (usually already there from warm()), and its bin's materials are compiled
    *  before its first frame. The choreography gets it once it is ready. */
-  let cleanupP = null;
+  let cleanupP = null, reviewsP = null;
+  /** compile an object's materials before its first frame (in parallel where the browser can; else three warns) */
+  async function precompile(obj) {
+    try {
+      const r = stage.renderer;
+      if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) await r.compileAsync(obj, stage.camera, stage.scene);
+      else r.compile(obj, stage.camera, stage.scene);
+    } catch { /* compiles on first use */ }
+  }
+  /** s09 (T19): the six standees (~0.7 MB of illustrations) are built when the visitor nears s08, not at boot */
+  function ensureReviews() {
+    if (reviewsP || !W || !W.paper.raw || !W.paper.raw.createReviewSet) return reviewsP;
+    const w = W;
+    reviewsP = (async () => {
+      const r = w.paper.raw.createReviewSet();
+      r.object.visible = false; stage.scene.add(r.object);
+      await r.ready; await precompile(r.object);
+      if (W === w) { w.choreo.setReviews(r); dirty = Math.max(dirty, 1); }
+      return r;
+    })().catch((e) => { console.warn('[aviva] reviews:', e && e.message); return null; });
+    return reviewsP;
+  }
   function ensureCleanup() {
     if (cleanupP || !FEATURES.cleanup || !W || !W.paper.raw || !W.paper.raw.createCleanup) return cleanupP;
     const w = W;
@@ -219,6 +251,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       if (key !== lastGround) { lastGround = key; _gc.setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); choreo.ctx.ground.copy(_gc); dirty = Math.max(dirty, 1); }
     }
     if (!cleanupP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -1.5) ensureCleanup(); }
+    if (!reviewsP && scroll.byKey) { const s08 = scroll.byKey('s08'); if (s08 && s08.raw > -1.5) ensureReviews(); }
     choreo.claim(scroll.secs, { reduce: reduced });
     const moving = springs.step(dt);
     if (reduced && choreo.ctx.s07 !== lastS07) { if (lastS07 >= 0) veil(); lastS07 = choreo.ctx.s07; }

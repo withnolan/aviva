@@ -21,7 +21,7 @@ const CHANNELS = [
   ['shot.yaw', 0, 0], ['shot.sx', 50, 0], ['shot.sy', 50, 0],
   ['hero.lx', 0, 4.5], ['hero.lon', 0, 3], ['hero.glint', 0, 7],
   // ground, studio
-  ['bg.ink', 0, 0], ['bg.dark', 0, 4], ['bg.warm', 0, 3], ['world.print', 0, 6], ['world.shadow', 1, 6],
+  ['bg.ink', 0, 0], ['bg.dark', 0, 4], ['bg.warm', 0, 3], ['world.print', 0, 6], ['world.shadow', 1, 6], ['bg.grad', 0, 4],
   // ink: drop, absorption front, the screen-space bleed, grade
   ['ink.dropOn', 0, 0], ['ink.drop', 0, 0], ['ink.front', 0, 0], ['ink.grade', 0, 8], ['ink.bleed', 0, 0],
   // the hero sheet A (screen-space pose: x/y in % of the viewport, size = long side of an A4 at that depth in % of

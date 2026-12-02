@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { kf, seg, clamp, lerp, smooth, smoothstep, ease } from './util.js';
 import { E, INTRO } from './events.js';
-import { DEG, A4, STAGE, heroFraming } from './scene.js';
+import { DEG, A4, STAGE, DMAX, heroFraming } from './scene.js';
 import { PORTRAIT } from './portrait.js';
 
 const FLOOR_ANCHOR = new THREE.Vector3(0, 0, 0);
@@ -31,8 +31,10 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, board = null, portrait = null, lineup = null, gens = null, flock = null } = sheets;
-  let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)  // the product, second instance, falling output 1, outputs 2–8, the letters (letters.js)
+  const { A, B, F, O, hero = null, bench = null, rim = null, board = null, portrait = null, lineup = null, gens = null, flock = null, arena = null } = sheets;
+  let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
+  let reviews = null;                              // s09 (T19): built on approach by world.js (setReviews)
+  const crowd = arena && arena.crowdSet;           // s10 (T16): the cranes, in the arena's frame  // the product, second instance, falling output 1, outputs 2–8, the letters (letters.js)
   const ctx = {
     M: false, reduce: false, time: 0, hero: null, loop: false,
     tear: { p1: 0, s1: 0, p2: 0, s2: 0, live: false, fall: 0 }, rel: { plane: 0, fly: 0, fade: 1 },
@@ -41,6 +43,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     flock: { on: false, launched: false, flying: false, lift: 0, rate: 1, aim: new THREE.Vector3() },   // s14 (T38)
     // s13b (T37): live once the cleanup exists; n = the count so far (1 + the sheets whose debris has landed); i = the
     // next debris item; t = time to the next drop; busy = seconds of physics still to run; q* = the last pointer
+    // s09 (T19): the review set; cur = the quote the scroll is on, hover = the standee under the pointer, show = in focus
+    revs: { on: false, enter: 0, exit: 0, cur: -1, hover: -1, show: -2, busy: 0, moved: false, qx: -1, qy: -1, look: false },
+    // s10 (T16): the arena; easel poses on screen (claim), the board window and the label points (px, apply), spots
+    arena: { on: false, votes: 0, kA: 1, kB: 1, win: { x: 0, y: 0, w: 0, h: 0 }, lab: { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } }, qx: -1, qy: -1 },
     clean: { on: false, live: false, drip: false, n: 1, i: 0, t: 0, busy: 0, plane: false, moved: false, qx: -1, qy: -1, hit: null },
   };
 
@@ -329,10 +335,23 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     s09(S, p) {
       const M = ctx.M, mv = seg(p, 3.6, 4);
       const yM = kf(p, [[0, 52], [0.35, 52], [0.8, -30], [3.4, -30], [4, 46]]);
-      S.many('A.', { on: 1, op: 1, x: lerp(50, M ? 28 : 35, mv), y: M ? yM : 50, size: M ? kf(p, [[0, 18], [3.4, 18], [4, 24]]) : lerp(34, 40, mv),
+      const eA = !M && arena ? easelPose('A', _eA) : null;           // T16: it lands on lectern A's easel for s10
+      S.many('A.', { on: 1, op: 1, x: lerp(50, eA ? eA.x : M ? 28 : 35, mv), y: M ? yM : lerp(50, eA ? eA.y : 50, mv),
+        size: M ? kf(p, [[0, 18], [3.4, 18], [4, 24]]) : lerp(34, eA ? eA.size : 40, mv),
         ry: 15 * Math.sin(p * 1.7) * (1 - mv), rx: 0, rz: 0, dot: 1, dogEar: (E.cues.dogEar || 0) * (1 - mv),
         creaseDog: E.cues.dogEarSeen && p > 3.7 ? 1 : 0 });
       S.setEnum('A.curlCorner', 'tr');
+      // T19: the office after hours. The six standees rise into the room below the sheet (0-0.6 vh) and leave at the
+      // end; one quote at a time from 0.55 vh, one per 0.55 vh (brief: without a pointer they play in order); the
+      // pointer's standee takes the focus (apply)
+      const Rv = ctx.revs;
+      Rv.on = !M && !!reviews && p < 3.98;
+      Rv.enter = smooth(seg(p, 0, 0.6)); Rv.exit = smooth(seg(p, 3.5, 3.95));
+      Rv.cur = p < 0.55 ? -1 : Math.min(5, Math.floor((p - 0.55) / 0.55));
+      Rv.show = Rv.on && Rv.hover >= 0 ? Rv.hover : Rv.cur;
+      Rv.moved = E.pointer.on && (E.pointer.x !== Rv.qx || E.pointer.y !== Rv.qy); Rv.qx = E.pointer.x; Rv.qy = E.pointer.y;
+      if (Rv.on && (Rv.moved || Rv.busy > 0)) ctx.loop = true;
+      S.set('bg.grad', 1);
       S.set('bg.ink', 1); S.setEnum('ground', 'ink');
       S.light('s09', 1);
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
@@ -342,14 +361,23 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       // brief: (35 | 65, 50), 40 vh%; on a short screen the pair shrinks and drops just enough to clear the header
       // (its bottom edge, measured by ui.js) and keep above the RESPONSE labels at 72 %
       const top = (E.layout.s10Top || 0) + 2;
-      const ax = M ? 28 : 35, bx = M ? 72 : 65, sz = M ? 24 : clamp(70 - top, 28, 40), sy = M ? 46 : Math.max(50, top + sz / 2);
+      let ax = M ? 28 : 35, bx = M ? 72 : 65, sz = M ? 24 : clamp(70 - top, 28, 40), sy = M ? 46 : Math.max(50, top + sz / 2), ay = sy, by = sy;
+      let lean = 0, ryA = 0, ryB = 0;
+      // T16: with the arena, each sheet stands on its lectern's easel (leaning back 12 deg, turned toward centre)
+      const Ar = ctx.arena;
+      Ar.on = !M && !!arena && p < 2.9;
+      if (!M && arena) {
+        const eA = easelPose('A', _eA), eB = easelPose('B', _eB);
+        ax = eA.x; ay = eA.y; bx = eB.x; by = eB.y; sz = eA.size; lean = 12 - AV.tilt; ryA = eA.ry; ryB = eB.ry;
+        if (Ar.on && !ctx.reduce) ctx.loop = true;                    // the cranes breathe and follow the cursor
+      }
       const win = V.winner || 'A';
       const pose = (who) => {
         const isLoser = V.loser === who, base = who === 'A' ? ax : bx;
-        let x = who === 'B' ? lerp(125, bx, seg(p, 0, 0.5)) : base, y = sy;
+        let x = who === 'B' ? lerp(125, bx, seg(p, 0, 0.5)) : base, y = who === 'A' ? ay : by;
         if (isLoser) { y += 70 * V.roll - 75 * (1 - V.drop); x += 6 * V.roll; }
         if (who === win) y = lerp(y, -32, exit); else x = lerp(x, 135, exit);
-        return { x, y, size: sz, rx: 10 * V.bow + (isLoser ? 50 * V.roll : 0), ry: 0, rz: isLoser ? 120 * V.roll : 0,
+        return { x, y, size: sz, rx: lean + 10 * V.bow + (isLoser ? 50 * V.roll : 0), ry: who === 'A' ? ryA : ryB, rz: isLoser ? 120 * V.roll : 0,
           crumple: isLoser ? V.crumple : 0, op: isLoser ? V.fade : 1 };
       };
       const a = pose('A'), b = pose('B');
@@ -357,6 +385,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.many('B.', { on: (V.loser === 'B' && V.hidden) || p < 0.02 ? 0 : 1, ...b });
       S.setEnum('A.gen', 'f' + (V.genA || 0)); S.setEnum('B.gen', 'b' + (V.genB || 0));
       S.set('bg.ink', p < 2.96 ? 1 : 0);
+      S.set('bg.grad', p < 2.9 ? 1 : 0);
       S.setEnum('ground', p < 2.9 ? 'ink' : 'paper');
       S.light('s10', 1);
     },
@@ -434,6 +463,21 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   };
 
   /* ------------------------------------------------------------------ per-frame: claim → resolve */
+  /* s10 (T16): the arena held camera-relative as in the paper lab's reference view (camera 3.1 m from (0, 0.6, 0),
+     7 deg above): AV.t is the arena's origin in camera space at scale 1, AV.q its tilt toward the camera. The sheets'
+     screen poses come from the easels (claim); apply scales the arena by the same factor screenPlace gives the sheets
+     (DMAX / their depth), so each stands exactly on its easel */
+  const AV = { t: new THREE.Vector3(0, -0.596, -3.173), tilt: 7, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 7 * DEG) };
+  const _eA = {}, _eB = {}, _ae = new THREE.Vector3();
+  function easelPose(key, out) {
+    const Es = arena.easels[key], t = Math.tan(camera.fov * DEG / 2);
+    _ae.set(0, A4.h / 2, 0).applyQuaternion(Es.quaternion).add(Es.position).applyQuaternion(AV.q).add(AV.t);   // the sheet's centre, camera space
+    const d = -_ae.z;
+    out.x = 50 + 50 * (_ae.x / d) / (t * size.aspect); out.y = 50 - 50 * (_ae.y / d) / t; out.size = (A4.h / (2 * t * d)) * 100; out.d = d;
+    out.ry = key === 'A' ? 6.9 : -6.9;                                 // turned toward centre (arena.js: 0.12 rad)
+    return out;
+  }
+
   /* s13/s13b (T37): the cleanup's shot at weight w; drip: the debris may start landing */
   function cleanClaim(S, w, drip) {
     if (!cleanup) return;                           // no cleanup (FEATURES.cleanup off, or not built yet): the stage camera
@@ -456,7 +500,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   function claim(secs, frame) {
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.bench.on = false; ctx.dofK = 0; ctx.rimOn = 0; ctx.boardOn = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false;
+    ctx.heroLetters = false; ctx.bench.on = false; ctx.dofK = 0; ctx.rimOn = 0; ctx.boardOn = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.revs.on = false; ctx.arena.on = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -478,6 +522,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const g = (n) => springs.get(n);
   const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3(), _fp = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion();
   const _shot = new THREE.Vector3(), _ca = new THREE.Vector3(), _cd = new THREE.Vector3();
+  const _rv = new THREE.Vector3(), _rl = new THREE.Vector3(), _rd = new THREE.Vector3(), _rn = new THREE.Vector2(), _ray = new THREE.Raycaster();
 
   function placeScreen(obj, pre, scale = 1) {
     const k = stage.screenPlace(g(pre + 'x'), g(pre + 'y'), g(pre + 'size'), A4.h, g(pre + 'dz'), _pos);
@@ -943,6 +988,67 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       } else if (G.was && back) back.angle = 0.75;
       G.was = G.on;
     }
+    /* s09 (T19) / s10 (T16): the rooms bring their own grounds: the ink gradient (s09; under the arena's own backdrop in
+       s10), and the studio's sweep steps aside while a set is up (its floor would cut through them) */
+    const ib = props.inkBack, gk = clamp(g('bg.grad'));
+    if (ib) { ib.visible = gk > 0.002; ib.material.uniforms.uK.value = gk; ib.material.uniforms.uGround.value.copy(bg); ib.material.uniforms.uAspect.value = size.aspect; }
+    const Rv = ctx.revs, Ar = ctx.arena;
+    if (reviews) {
+      const o = reviews.object;
+      o.visible = Rv.on && Rv.enter > 0.01 && Rv.exit < 0.99;
+      if (o.visible) {
+        // the floor 0.36 m under the floating sheet's centre (the reference set), rising in and sinking out with the scroll
+        stage.screenPlace(50, 50, 34, A4.h, 0, _rv);
+        o.position.set(_rv.x, _rv.y - 0.36 - 0.5 * (1 - Rv.enter) - 0.5 * Rv.exit, _rv.z - 0.08); o.quaternion.identity(); o.updateMatrixWorld(true);
+        let hov = -1;
+        if (E.pointer.on) {
+          _rn.set((E.pointer.x / size.w) * 2 - 1, -(E.pointer.y / size.h) * 2 + 1); _ray.setFromCamera(_rn, camera);
+          hov = reviews.hit(_ray);
+          if (Rv.moved && !ctx.reduce) {                                // the standees face the cursor on the floor
+            const d = _ray.ray.direction, o0 = _ray.ray.origin;
+            if (d.y < -1e-4) { _rl.copy(o0).addScaledVector(d, (o.position.y - o0.y) / d.y); o.worldToLocal(_rl); reviews.lookAt(_rl.x, 0, _rl.z); Rv.look = true; Rv.busy = Math.max(Rv.busy, 1.5); }
+          }
+        } else if (Rv.look) { reviews.lookAt(null); Rv.look = false; Rv.busy = Math.max(Rv.busy, 1.5); }
+        if (hov !== Rv.hover) { Rv.hover = hov; Rv.busy = Math.max(Rv.busy, 1.5); }
+        const show = hov >= 0 ? hov : Rv.cur;
+        if (show !== Rv.focused) { Rv.focused = show; reviews.focus(show); Rv.busy = Math.max(Rv.busy, 2); }
+        for (let t = Math.min(dt, 0.25); t > 1e-4; t -= 1 / 60) reviews.update(Math.min(t, 1 / 60));   // its springs need small steps
+        Rv.busy = Math.max(0, Rv.busy - dt);
+      } else Rv.hover = -1;
+    }
+    if (arena) {
+      const o = arena.object;
+      o.visible = Ar.on;
+      if (Ar.on) {
+        const k = Math.min(1, DMAX / Math.max(0.1, easelPose('A', _eA).d));
+        o.position.copy(AV.t).multiplyScalar(k).applyMatrix4(camera.matrixWorld);
+        o.quaternion.copy(camera.quaternion).multiply(AV.q); o.scale.setScalar(k); o.updateMatrixWorld(true);
+        // the spots: both up for a fair fight; after a win the loser's dims
+        const V = E.arena, kd = Math.min(dt, 0.1), won = V.voted && V.voted !== 'tie' && V.loser;
+        Ar.kA += ((won && V.loser === 'A' ? 0.25 : 1) - Ar.kA) * (1 - Math.exp(-4 * kd));
+        Ar.kB += ((won && V.loser === 'B' ? 0.25 : 1) - Ar.kB) * (1 - Math.exp(-4 * kd));
+        arena.setSpot('A', Ar.kA); arena.setSpot('B', Ar.kB);
+        if (crowd) {
+          if ((V.votes || 0) !== Ar.votes) { Ar.votes = V.votes || 0; if (!ctx.reduce) crowd.applaud(); }
+          const Pt = E.pointer;
+          if (Pt.on && !ctx.reduce && (Pt.x !== Ar.qx || Pt.y !== Ar.qy)) {   // the heads follow the cursor on the stage (0.4 m up)
+            _rn.set((Pt.x / size.w) * 2 - 1, -(Pt.y / size.h) * 2 + 1); _ray.setFromCamera(_rn, camera);
+            _rl.copy(_ray.ray.origin); o.worldToLocal(_rl); _rd.copy(_ray.ray.origin).add(_ray.ray.direction); o.worldToLocal(_rd); _rd.sub(_rl);
+            if (Math.abs(_rd.y) > 1e-5) { const t = (0.4 - _rl.y) / _rd.y; if (t > 0) { _rl.addScaledVector(_rd, t); crowd.lookAt(_rl.x, 0.4, _rl.z); } }
+          }
+          Ar.qx = Pt.x; Ar.qy = Pt.y;
+          crowd.update(kd);
+        }
+        // the board's window and the labels' points, for the DOM (px)
+        const bw = arena.boardWindow;
+        stage.toScreen(o.localToWorld(_rl.copy(bw.center).add(_rd.set(-bw.width / 2, bw.height / 2, 0))), _sc); const x0 = _sc.x, y0 = _sc.y;
+        stage.toScreen(o.localToWorld(_rl.copy(bw.center).add(_rd.set(bw.width / 2, -bw.height / 2, 0))), _sc);
+        Ar.win.x = (x0 + _sc.x) / 2; Ar.win.y = (y0 + _sc.y) / 2; Ar.win.w = _sc.x - x0; Ar.win.h = _sc.y - y0;
+        for (const [key, e] of [['A', _eA], ['B', easelPose('B', _eB)]]) { Ar.lab[key].x = (e.x / 100) * size.w; Ar.lab[key].y = ((e.y - e.size / 2) / 100) * size.h; }
+      }
+    }
+    if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !((reviews && reviews.object.visible) || (arena && arena.object.visible));
+
     /* s13b (T37): the cleanup. The session's debris lands in (or beside) the bin one item at a time, the count ticking
        per sheet (ui.js reads ctx.clean.n); the released plane, if any, lands beside it last (it is the sheet still in
        use, so it is not counted). Reduced motion: everything is already in the bin. The cursor pushes the debris: its
@@ -1039,6 +1145,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   /** world.js hands over the cleanup once its crumple has loaded and its materials are compiled (T37) */
   function setCleanup(c) { cleanup = c; ctx.clean.live = !!c; }
+  /** world.js hands over the review set once its illustrations have loaded (T19) */
+  function setReviews(r) { reviews = r; }
 
-  return { claim, apply, prime, ctx, setCleanup };
+  return { claim, apply, prime, ctx, setCleanup, setReviews };
 }

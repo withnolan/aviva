@@ -328,7 +328,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       if (k !== marker.__g) { marker.__g = k; if (k) marker.setAttribute('data-ground', k); else marker.removeAttribute('data-ground'); }
     }
     // hint: hidden in s13–s15, dimmed while moving fast or during a hand-over
-    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12);
+    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || (cur.key === 's10' && !!E.arena.voted) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12);
     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
     setHint(late || root.classList.contains('is-loading') ? 'off' : moving ? 'dim' : 'on');
     hero();
@@ -376,6 +376,9 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   });
   const near = (s) => s && s.raw > -1.05 && s.raw < s.h + 0.05;
   const s14 = S.byKey('s14'), stage14 = $('#s14-stage');
+  const revItems = [...document.querySelectorAll('.reviews .review')];   // T19
+  let revShown = -2;
+  const s10 = S.byKey('s10'), lb10 = $('#s10-lb'), labs10 = [$('.s10__label--a'), $('.s10__label--b')].filter(Boolean);   // T16
   // T37: s13b, the session count. The h3 ticks as the debris lands (choreo's ctx.clean.n; the final value at once on
   // the static page and in reduced motion); the body line follows the final count; the total is announced once
   const s13b = S.byKey('s13b'), count13b = $('#s13b-h3'), sr13b = $('#s13b-sr');
@@ -422,11 +425,26 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       Object.assign(E.cues, { map, wm, drift, dims: dimsOn, double: reduce ? 0 : dbl });
       if (issue && dbl > 0.3 && !issue.classList.contains('is-drawn')) issue.classList.add('is-drawn');
     }
-    if (near(s09) && dogCue) {
-      const d = (dogY - (window.scrollY + vh / 2)) / vh;
-      const v = smoothstep(0.3, 0.02, d);
-      E.cues.dogEar = reduce ? (v > 0.5 ? 1 : 0) : v;
-      if (v > 0.9) E.cues.dogEarSeen = true;
+    if (near(s09)) {
+      // T19: one quote at a time: the reviewer in focus (choreo: the pointer's standee, else the scroll's quote, one per
+      // 0.55 vh from 0.55 vh); the static page follows the scroll alone. The shredder's quote (the fourth) dog-ears the sheet
+      const Rv = world && world.ctx && world.ctx.revs, p = s09.p;
+      const cur = Rv && Rv.on ? Rv.show : (p < 0.55 ? -1 : Math.min(5, Math.floor((p - 0.55) / 0.55)));
+      if (cur !== revShown) { revShown = cur; revItems.forEach((el, i) => el.classList.toggle('is-cur', i === cur)); }
+      if (dogCue) {
+        const v = seg(p, 2.2, 2.5);
+        E.cues.dogEar = reduce ? (v > 0.5 ? 1 : 0) : v;
+        if (v > 0.9) E.cues.dogEarSeen = true;
+      }
+    }
+    // T16: the arena's leaderboard fills the board's window; the response labels stand over their sheets
+    if (near(s10) && lb10) {
+      const Ar = world && world.ctx && world.ctx.arena, on = !!(Ar && Ar.on);
+      if (on !== lb10.__arena) { lb10.__arena = on; lb10.classList.toggle('is-arena', on); for (const l of labs10) l.classList.toggle('is-arena', on); }
+      if (on) {
+        setVar(lb10, '--bx', Ar.win.x.toFixed(1) + 'px'); setVar(lb10, '--by', Ar.win.y.toFixed(1) + 'px');
+        labs10.forEach((l, i) => { const P = Ar.lab[i ? 'B' : 'A']; setVar(l, '--lx', P.x.toFixed(1) + 'px'); setVar(l, '--ly', P.y.toFixed(1) + 'px'); });
+      }
     }
     if (near(s08) && genLabels.length && world && world.ctx && world.ctx.gens) {
       const G = world.ctx.gens;

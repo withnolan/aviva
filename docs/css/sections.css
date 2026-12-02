@@ -398,7 +398,7 @@
 .s09__head { max-width: 620px; margin: 0 auto; text-align: center; }
 .s09__head .h2 { margin-bottom: var(--space-4); }
 .s09__scale { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: var(--space-5); color: var(--text-muted); }
-.reviews { position: absolute; inset: 0; pointer-events: none; }
+.reviews { position: sticky; top: calc(var(--nav-h) + 4vh); height: 0; margin-top: 14vh; pointer-events: none; }
 .review {
   position: absolute;
   top: calc(var(--vh100) * (0.92 + var(--row) * 0.52));
@@ -413,6 +413,11 @@
 }
 .review:nth-child(odd) { left: var(--gutter); }
 .review:nth-child(even) { right: calc(var(--gutter) + 44px); }
+/* T19: one quote at a time, held under the nav above the floating sheet while the six standees stand in the room
+   below; the reviewer in focus shows (ui.js .is-cur). The list stays a list for screen readers */
+.reviews .review { top: 0; left: 50%; right: auto; transform: translateX(-50%); width: min(560px, 42vw); }
+.js .reviews .review:not(.is-cur) { opacity: 0 !important; pointer-events: none; }
+.js .reviews .review { transition: opacity 450ms var(--ease-out); }
 .review:nth-child(1) { --row: 0; } .review:nth-child(2) { --row: 1; } .review:nth-child(3) { --row: 2; }
 .review:nth-child(4) { --row: 3; } .review:nth-child(5) { --row: 4; } .review:nth-child(6) { --row: 5; }
 .review > * { grid-column: 2; }
@@ -433,10 +438,9 @@
 /* ======================= s10 · The Arena (ink → white) ======================= */
 .s10__head {
   top: calc(var(--nav-h) + 1.5%);
-  left: 50%;
-  width: min(640px, calc(100% - 2 * var(--gutter)));
-  transform: translateX(-50%);
-  text-align: center;
+  left: var(--gutter);
+  width: min(440px, 31vw);
+  text-align: left;
 }
 .s10__head .eyebrow { margin-bottom: var(--space-3); }
 .s10__head .h2 { margin-bottom: var(--space-3); }
@@ -447,7 +451,7 @@
 .s10__label--a { left: 35%; }
 .s10__label--b { left: 65%; }
 .s10__vote {
-  top: 77.5%;
+  top: 85.5%;
   left: 50%;
   transform: translateX(-50%);
   display: grid;
@@ -457,7 +461,13 @@
   text-align: center;
 }
 .s10__res { min-height: 1.4em; }
+/* T16: on the arena the result stands between the lecterns, under the sheets, above the vote (no room below it) */
+.s10__vote:has(~ .lb.is-arena) .s10__res { position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); width: min(270px, 19vw); }
 .s10__out { display: grid; gap: 4px; }
+/* T16: on the arena set the head moves to the top left (clear of the board and the spots), the labels stand over their
+   sheets (ui.js --lx/--ly), the vote waits under the lecterns, and the leaderboard fills the board's window (--bx/--by) */
+.s10__label.is-arena { left: var(--lx) !important; top: var(--ly); transform: translate(-50%, calc(-100% - 10px)); }
+.lb.is-arena { left: var(--bx); top: var(--by); right: auto; transform: translate(-50%, -50%); }
 .lb {
   position: absolute;               /* a stage child: fixed inside a transformed block would land on the result text */
   top: 40%;

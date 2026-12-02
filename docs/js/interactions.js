@@ -296,7 +296,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   }
 
   /* ================================================================== s10: the Arena */
-  const votes = $$('#s10-votes [data-vote]'), lb = $('#s10-lb');
+  const votes = $$('#s10-votes [data-vote]'), lb = $('#s10-lb'), crowdSr = $('#s10-crowd-sr');
   const res = { win: $('.s10__out[data-res="win"]'), tie: $('.s10__out[data-res="tie"]'), none: $('.s10__out[data-res="none"]') };
   const showRes = (k) => { for (const n in res) if (res[n]) res[n].hidden = n !== k; };
   const board = lb ? createSplitFlap(lb, { reduce: () => reduce }) : null;
@@ -306,6 +306,8 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     if (V.busy) return;
     const v = b.dataset.vote;
     V.voted = v;
+    V.votes = (V.votes || 0) + 1;                                  // T16: the crane audience applauds every vote
+    if (crowdSr && world && !reduce) { clearTimeout(crowdSr.__t); crowdSr.__t = setTimeout(() => { crowdSr.textContent = ''; crowdSr.textContent = copy('s10.crowd.sr'); }, 1400); }
     for (const o of votes) o.setAttribute('aria-pressed', String(o === b));
     showRes(v === 'tie' ? 'tie' : 'win');
     showBoard();
