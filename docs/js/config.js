@@ -52,6 +52,8 @@ export const FEATURES = {
   fallbackStills: false,   // docs/assets/fallback/f1–f6.webp (brief 5.10). Until then: CSS-drawn sheet slots.
   claimRenders: 9,         // how many of docs/assets/claims/c1–c9.webp have landed (T20–T22): set 9 when c7–c9 do. The rest stay blank, undeveloped prints.
   floorPrint: false,       // the old hero's floor wordmark decal: removed with the folded-letter hero (brief 10.3)
+  printer: false,          // T27 s06: the dot-matrix printer printing the changelog. Wired, not yet looked at: off = the DOM list.
+  torch: false,            // T28 s06: the cursor lamp behind the sheet. Wired, not yet looked at: off = the old watermark cue.
   cleanup: true,           // T37 s13b: the 3D bin and debris (paper/cleanup.js). Off: the copy alone, with the final count.
 };
 

@@ -3,7 +3,7 @@
 // nav's active section, the mm ruler, the scroll hint, the ream counter, status lines, the section-driven DOM
 // (drying-line captions, the claims track, the s12 table, the s06/s09 cues, the s14 variants) and the dimension
 // overlay registered to the projected sheet. Works with or without WebGL (world may be null).
-import { CREDIT, NAV_GROUP, REAM_SIZE } from './config.js';
+import { CREDIT, NAV_GROUP, REAM_SIZE, FEATURES } from './config.js';
 import { copy } from './copy.js';
 import { E } from './events.js';
 import { clamp, seg, smoothstep, ease } from './util.js';
@@ -438,7 +438,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       }
       // T28: the lamp hint beside the sheet, from v2.0 while the visitor has not tried it
       if (lamp06) {
-        const T = world && world.ctx && world.ctx.torch, on = !reduce && E.pointer.on && f >= 3.5 && f < 8.5 && s06.p < 3.3 && !(T && T.used && T.k < 0.05 && f > 5.5);
+        const T = world && world.ctx && world.ctx.torch, on = !!FEATURES.torch && !reduce && E.pointer.on && f >= 3.5 && f < 8.5 && s06.p < 3.3 && !(T && T.used && T.k < 0.05 && f > 5.5);
         if (on !== lamp06.__on) { lamp06.__on = on; lamp06.classList.toggle('is-in', on); }
       }
       let map = 0, wm = 0, drift = 0, dimsOn = 0, dbl = 0;

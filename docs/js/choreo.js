@@ -7,6 +7,7 @@ import { kf, seg, clamp, lerp, smooth, smoothstep, ease } from './util.js';
 import { E, INTRO } from './events.js';
 import { DEG, A4, STAGE, DMAX, heroFraming } from './scene.js';
 import { PORTRAIT } from './portrait.js';
+import { FEATURES } from './config.js';
 
 const FLOOR_ANCHOR = new THREE.Vector3(0, 0, 0);
 export const SIZE_SCALE = { A5: Math.SQRT1_2, A4: 1, A3: Math.SQRT2 };
@@ -261,7 +262,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const M = ctx.M, c = E.cues, end = seg(p, 3.3, 4);
       // T28: from v2.0 (Watermarks, the fifth entry) the cursor is a lamp behind the sheet; the old global watermark blend
       // stays only for visitors without a pointer and in reduced motion (mouse effects off, brief 12)
-      const Pr = ctx.print, Tq = ctx.torch, lamp = !ctx.reduce && E.pointer.on;
+      const Pr = ctx.print, Tq = ctx.torch, lamp = !!FEATURES.torch && !ctx.reduce && E.pointer.on;
       Pr.on = !M && !!printer && p < 3.95;
       Pr.f = E.print ? E.print.f : 0;
       Tq.want = lamp && (E.print ? E.print.f : 0) >= 3.5 && end < 0.5;

@@ -133,7 +133,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   /** s06 (T27): the dot-matrix printer and its fanfold strip (an 802 x 4096 canvas), built when the visitor nears s05.
    *  It prints the changelog as the DOM has it (version, date, title per entry); reduced motion keeps the DOM list. */
   function ensurePrinter() {
-    if (printerP || reduced || !W || !W.paper.raw || !W.paper.raw.createPrinter) return printerP;
+    if (printerP || !FEATURES.printer || reduced || !W || !W.paper.raw || !W.paper.raw.createPrinter) return printerP;
     const w = W;
     printerP = (async () => {
       try { await document.fonts.load('bold 9px "DM Mono"'); } catch { /* the mono fallback */ }
