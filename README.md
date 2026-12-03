@@ -1,1 +1,65 @@
-# aviva
+# AVIVA
+
+**AVIVA A4. Now with AI.** A parody "AI product launch" website for one plain white sheet of A4 paper, 80 g/m².
+
+**Live site:** https://withnolan.github.io/aviva/ (best on a desktop computer)
+
+AVIVA treats a sheet of paper the way tech companies treat a new AI model: a cinematic launch page, a "multimodal foundation model at 80 g/m²", a context window of 210 × 297 mm, Pro and Pro Max tiers (80 and 500 sheets), a leaderboard, a research paper and a BibTeX entry. The jokes are absurd; the facts about paper are real and sourced.
+
+It is a sibling of [ORYZO](https://oryzo.ai), the parody launch site that [Lusion](https://lusion.co) made for a cork coaster. AVIVA uses the same kind of technique and format (scroll-driven 3D storytelling, deadpan premium copy) but its own concept, look, jokes, code and assets.
+
+> **AVIVA is a fictional parody project.** It is inspired by ORYZO by Lusion and is not affiliated with, endorsed by or connected to Lusion. Nothing is for sale. The reviewers and authors are fictional characters.
+
+The whole project was planned, written, designed and built by a team of Claude agents in Claude Code, directed by one person, as an experiment in what AI can make.
+
+## Status
+
+Work in progress. The site runs end to end; some scenes are still being placed and polished. Progress and decisions are logged in [`work/PROGRESS.md`](work/PROGRESS.md) and [`work/decisions.md`](work/decisions.md).
+
+## What's on the page
+
+One sheet of paper, rendered live in WebGL, scrolled through about 60 screens:
+
+- **Opening:** a blueprint construction drawing; five sheets fall and fold themselves into the letters AVIVA in mid-air, then unfold and merge into one A4 sheet.
+- **Thickness:** a micrometer on a granite bench closes on the 0.1 mm edge.
+- **Intelligence:** draw on the sheet with a pencil; "Dark mode" switches to a blacklight under which the sheet fluoresces.
+- **Outputs, weights and distillation:** a drying line, a case of calibration weights adding up to 4.99 g, and tearing the sheet into A5 and A6.
+- **Release notes:** printed on a dot-matrix printer; your cursor becomes a lamp that reveals the watermark.
+- **The Bleed:** a drop of ink spreads through the fibres and follows your cursor.
+- **Afterlife, reviews and the arena:** recycling generations, paper reviewers, and a vote in front of 300 origami cranes.
+- **Claims, lineup and paper:** darkroom claim cards, the AVIVA / Notebook Pro / Ream Pro Max lineup, and the research paper.
+- **Ending:** the sheet you used, the bin, and a flock of paper planes.
+
+Mouse effects run through the whole page. There is a calmer version for `prefers-reduced-motion` and a static fallback when WebGL is unavailable.
+
+## Tech
+
+- Static site, no build step. Everything the site needs is in [`docs/`](docs/), published by GitHub Pages.
+- [three.js](https://threejs.org) 0.186.1, [GSAP](https://gsap.com) 3.15.0 with ScrollTrigger, [Lenis](https://lenis.darkroom.engineering) 1.3.26, self-hosted in `docs/vendor/` (with their licence files) and loaded through an import map.
+- The paper is a custom shader material with GPU folds, bends, tears, a baked crumple, a pencil paint layer, an ink-bleed shader and back-light translucency (`docs/js/paper/`).
+- Fonts: Hanken Grotesk and DM Mono, self-hosted in `docs/assets/fonts/` (SIL Open Font License); STIX Two is used in the research paper PDF.
+
+## Folders
+
+```
+docs/         the website (index.html, css/, js/, assets/, vendor/, research/, lab/)
+docs/js/paper/  the 3D paper module
+docs/lab/     look-development sandbox pages
+docs/research/  the parody research paper (PDF, BibTeX, .obj)
+tools/        headless screenshot and frame-rate checker
+work/         plans, the creative brief, decisions, reviews and helper scripts
+```
+
+## Run it locally
+
+```bash
+npm install          # tooling only (Playwright, and the libraries copied into docs/vendor)
+npm run serve        # serves docs/ at http://localhost:8080
+node tools/shoot.mjs --url http://localhost:8080 --out work/screenshots/check --label aviva
+```
+
+## Credits
+
+- Made by [withnolan](https://github.com/withnolan) with Claude (Anthropic).
+- Inspired by ORYZO by Lusion. Not affiliated with Lusion.
+- Third-party libraries and fonts keep their own licences (see `docs/vendor/` and `docs/assets/fonts/`).
