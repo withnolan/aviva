@@ -265,8 +265,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const Pr = ctx.print, Tq = ctx.torch, lamp = !!FEATURES.torch && !ctx.reduce && E.pointer.on;
       Pr.on = !M && !!printer && p < 3.95;
       Pr.f = E.print ? E.print.f : 0;
-      // it rises into frame from below as the section opens and sinks away as the last entry clears (no pop-in)
-      Pr.rise = 1 - seg(p, 0, 0.7, ease.out) + seg(p, 3.3, 3.95, ease.in);
+      // it rises into frame from below once the heading has moved up (its strip would run through it) and sinks away as
+      // the section ends (no pop-in); the first entries are already on the strip when it arrives
+      Pr.rise = 1 - seg(p, 0.15, 0.75, ease.inOut) + seg(p, 3.3, 3.95, ease.in);
       Tq.want = lamp && (E.print ? E.print.f : 0) >= 3.5 && end < 0.5;
       if (Tq.want || Tq.k > 0.002) ctx.loop = true;
       const wm = lamp ? 0 : (c.wm || 0);

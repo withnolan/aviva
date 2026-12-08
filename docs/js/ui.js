@@ -334,7 +334,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       if (k !== marker.__g) { marker.__g = k; if (k) marker.setAttribute('data-ground', k); else marker.removeAttribute('data-ground'); }
     }
     // hint: hidden in s13–s15, dimmed while moving fast or during a hand-over
-    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || (cur.key === 's10' && !!E.arena.voted) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12);
+    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || (cur.key === 's10' && !!E.arena.voted) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
     setHint(late || root.classList.contains('is-loading') ? 'off' : moving ? 'dim' : 'on');
     hero();
@@ -424,6 +424,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       for (let i = 0; i < entryY.length - 1; i++) { if (yc >= entryY[i]) f = i + Math.min(1, (yc - entryY[i]) / Math.max(1, entryY[i + 1] - entryY[i])); }
       E.print.f = f;
       const Pr = world && world.ctx && world.ctx.print, live = !!(Pr && Pr.live && Pr.on);
+      E.print.live = live;
       if (live !== sec06.__live) { sec06.__live = live; sec06.classList.toggle('has-printer', live); }
       if (head06) {
         const i = Math.round(f), on = live && s06.p > 0.25 && s06.p < 3.6;
@@ -438,7 +439,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       }
       // T28: the lamp hint beside the sheet, from v2.0 while the visitor has not tried it
       if (lamp06) {
-        const T = world && world.ctx && world.ctx.torch, on = !!FEATURES.torch && !reduce && E.pointer.on && f >= 3.5 && f < 8.5 && s06.p < 3.3 && !(T && T.used && T.k < 0.05 && f > 5.5);
+        const T = world && world.ctx && world.ctx.torch, on = !!T && !!FEATURES.torch && !reduce && E.pointer.on && f >= 3.5 && f < 8.5 && s06.p < 3.3 && !(T && T.used && T.k < 0.05 && f > 5.5);
         if (on !== lamp06.__on) { lamp06.__on = on; lamp06.classList.toggle('is-in', on); }
       }
       let map = 0, wm = 0, drift = 0, dimsOn = 0, dbl = 0;

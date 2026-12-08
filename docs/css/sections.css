@@ -302,13 +302,16 @@
 .has-printer .log { opacity: 0; }
 .s06__print {
   position: fixed; left: calc(var(--x, 0) * 1px); top: calc(var(--y, 0) * 1px); transform: translate(-50%, 0);
-  width: min(480px, 34vw); text-align: center; color: #2a2926; display: grid; gap: 2px;
+  width: max-content; max-width: min(480px, 34vw); text-align: center; color: #2a2926; display: grid; gap: 3px;
+  /* a paper label stuck on the cover: the printer's body is a mid taupe, too dark for the type to read on it directly */
+  padding: 9px 16px 10px; background: rgba(245, 243, 238, 0.95); border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(20, 18, 14, 0.22), inset 0 0 0 1px rgba(42, 41, 38, 0.06);
   opacity: 0; transition: opacity 300ms var(--ease-out); pointer-events: none; z-index: 2;
 }
 .s06__print.is-in { opacity: 1; }
-.s06__print .small { color: rgba(42, 41, 38, 0.72); }
+.s06__print .small { color: rgba(42, 41, 38, 0.72); text-wrap: balance; }
 .s06__lamp {
-  position: fixed; left: 80.5%; top: 74%; color: var(--text-muted);
+  position: fixed; left: 70%; top: 74%; transform: translateX(-50%); white-space: nowrap; color: var(--text-muted);   /* centred under the sheet */
   opacity: 0; transition: opacity 400ms var(--ease-out); pointer-events: none; z-index: 2;
 }
 .s06__lamp.is-in { opacity: 1; }
