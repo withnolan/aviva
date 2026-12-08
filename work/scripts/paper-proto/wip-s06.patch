@@ -1,0 +1,148 @@
+--- a/docs/js/paper/printer.js
++++ b/docs/js/paper/printer.js
+@@ -4,7 +4,7 @@
+ // and down into a zig-zag pile behind it. The print is true 1-bit dot-matrix: each line is rasterised to pins and
+ // stamped as round dots; images (the margin doodles) get an ordered Bayer dither at the same pin pitch.
+ //
+-//   const printer = system.createPrinter();       // { object, feed(p), setContent({ entries, spacing }), head, dispose() }
++//   const printer = system.createPrinter();       // { object, feed(p), setContent({ entries, spacing }), setLift(k), head, dispose() }
+ //   scene.add(printer.object);                    // origin: the floor under the printer's centre; +z = its front
+ //   printer.setContent({ entries: [{ text: 'v0.1  179-141 BCE  Initial release.', image: svgImg }, ...], spacing: 0.07 });
+ //   printer.feed(p);                              // 0..1: how much of the content has come out (the last line at the head at 1)
+@@ -12,12 +12,17 @@
+ //
+ // Cost: the case 1 draw + details 4, the strip 1, the pile 1 (instanced). The strip texture is a ~1 m window of paper at
+ // 3.4 px/mm (802 x 4096), redrawn only when the feed moves 0.2 m past its last draw; between redraws the texture slides.
++// The paper (strip and pile) carries a shadowless lift, emissive = its own texture x LIFT (the sheet's macro-fill idea): in
++// s06's soft, cool key the strip faces the camera at a grazing angle to the light and read mid-grey (#a8a7a3) beside the
++// lit sheet; lifted it reads as the same white paper, and the ink (1/24 of the paper's albedo) stays dark. setLift(k) tunes it.
+ import * as THREE from 'three';
+ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+ 
+ const W = 0.236, P = 0.297, MARGIN = 0.013, HOLE_PITCH = 0.0127;   // continuous A4: 210 mm + two 13 mm tractor strips
+ const PXMM = 3.4, CW = Math.round(W * 1000 * PXMM), WIN = 4096, WIN_M = WIN / (PXMM * 1000), STEP = 0.2;
+ const PITCH = 0.62;                                                 // pin pitch (mm) for the printed glyphs
++const LIFT = 0.65;                                                  // the paper's shadowless lift (emissive x its texture)
++const PILE_Y = -0.36;                                               // the pile's floor: 36 cm under the printer's base (T27b)
+ 
+ function roundedBox(w, h, d, r) {
+   const s = new THREE.Shape(), x0 = -w / 2, y0 = -h / 2, c = r;
+@@ -61,10 +66,10 @@
+       const p2y = p1y - R * Math.sin(lean), p2z = p1z + R * (-1 - Math.cos(lean));
+       return new THREE.Vector3(0, p2y - (d - L1 - arc), p2z);
+     };
+-    const pileTop = 0.012, dLand = L1 + R * (Math.PI - lean) + (head.y + L1 * Math.cos(lean) - R * Math.sin(lean) - pileTop);
++    const pileTop = PILE_Y + 0.012, dLand = L1 + R * (Math.PI - lean) + (head.y + L1 * Math.cos(lean) - R * Math.sin(lean) - pileTop);
+     this._dLand = dLand;
+     // ---- the strip mesh: fixed rows along the path, their v = path distance; the feed slides the texture
+-    const rows = 260, pos = [], uv = [], idx = [], d0 = -0.03;
++    const rows = 340, pos = [], uv = [], idx = [], d0 = -0.03;
+     for (let i = 0; i <= rows; i++) {
+       const d = d0 + (dLand - d0) * (i / rows), p = d < 0 ? new THREE.Vector3(0, head.y + d, head.z) : pathAt(d);
+       pos.push(-W / 2, p.y, p.z, W / 2, p.y, p.z); uv.push(0, d, 1, d);
+@@ -74,14 +79,16 @@
+     this._canvas = document.createElement('canvas'); this._canvas.width = CW; this._canvas.height = WIN;
+     this.texture = new THREE.CanvasTexture(this._canvas); this.texture.colorSpace = THREE.SRGBColorSpace; this.texture.anisotropy = 8;
+     this.texture.matrixAutoUpdate = false;    // v (metres along the path) -> canvas rows, set in feed()
+-    const paperMat = new THREE.MeshStandardMaterial({ map: this.texture, alphaTest: 0.5, roughness: 0.92, side: THREE.DoubleSide });
++    const paperMat = new THREE.MeshStandardMaterial({ map: this.texture, emissive: 0xffffff, emissiveMap: this.texture, emissiveIntensity: LIFT, alphaTest: 0.5, roughness: 0.92, side: THREE.DoubleSide });
+     this.strip = new THREE.Mesh(sg, paperMat); this.strip.castShadow = this.strip.receiveShadow = true; this.strip.name = 'printer.strip';
+-    // ---- the zig-zag pile behind: folded pages (instanced), each page a little askew; the count grows with the feed
++    // ---- the zig-zag pile behind and below: the printout falls behind the desk (PILE_Y), so the camera's view over the
++    // printer's back never catches its far edge (T27b: a sliver showed above the case). Folded pages (instanced), each a
++    // little askew; the count grows with the feed
+     const pageTex = this._pageTexture();
+-    const page = new THREE.BoxGeometry(W, 0.0011, P), pileMat = new THREE.MeshStandardMaterial({ map: pageTex, roughness: 0.92 });
++    const page = new THREE.BoxGeometry(W, 0.0011, P), pileMat = new THREE.MeshStandardMaterial({ map: pageTex, emissive: 0xffffff, emissiveMap: pageTex, emissiveIntensity: LIFT, roughness: 0.92 });
+     this.pile = new THREE.InstancedMesh(page, pileMat, 40); this.pile.count = 0; this.pile.castShadow = this.pile.receiveShadow = true;
+     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let a = 5; const rnd = () => { a = (a * 16807) % 2147483647; return (a - 1) / 2147483646; };
+-    for (let i = 0; i < 40; i++) { e.set((rnd() - 0.5) * 0.02, (rnd() - 0.5) * 0.03, (rnd() - 0.5) * 0.02); q.setFromEuler(e); m.compose(new THREE.Vector3((rnd() - 0.5) * 0.004, 0.0008 + i * 0.0017, pileZ - P / 2 + 0.01 + (i % 2 ? 0.004 : -0.004)), q, new THREE.Vector3(1, 1, 1)); this.pile.setMatrixAt(i, m); }
++    for (let i = 0; i < 40; i++) { e.set((rnd() - 0.5) * 0.02, (rnd() - 0.5) * 0.03, (rnd() - 0.5) * 0.02); q.setFromEuler(e); m.compose(new THREE.Vector3((rnd() - 0.5) * 0.004, PILE_Y + 0.0008 + i * 0.0017, pileZ - P / 2 + 0.01 + (i % 2 ? 0.004 : -0.004)), q, new THREE.Vector3(1, 1, 1)); this.pile.setMatrixAt(i, m); }
+     this.object.add(this.strip, this.pile);
+     this._F = null; this._origin = null;
+     this.setContent({ entries: entries || [], spacing });
+@@ -107,12 +114,14 @@
+     this.pile.count = Math.max(1, Math.min(40, Math.floor(passed / P) + 2));
+     return this;
+   }
++  /** the paper's shadowless lift (emissive = its own texture x k; default LIFT): 0 = lit by the scene only */
++  setLift(k = LIFT) { this.strip.material.emissiveIntensity = k; this.pile.material.emissiveIntensity = k; return this; }
+   _draw(F) {
+     // the canvas window: paper u in [top - WIN_M, top], the canvas top row = the larger u (nearer the head)
+     this._origin = F; this._top = F + STEP + 0.04;   // the visible strip spans u in [F - 0.88, F + 0.03] until the next redraw
+     const x = this._canvas.getContext('2d'), k = PXMM * 1000, top = this._top, bottom = top - WIN_M;
+     const Y = (u) => (u - bottom) * k;   // older paper (smaller u) nearer the canvas top = higher on the strip: upright glyphs
+-    x.clearRect(0, 0, CW, WIN); x.fillStyle = '#f5f3ee'; x.fillRect(0, 0, CW, WIN);
++    x.clearRect(0, 0, CW, WIN); x.fillStyle = '#f4f4f0'; x.fillRect(0, 0, CW, WIN);   // the sheet's white (TOKENS.sheet #F3F4F1), a hair warmer
+     // tractor holes (cut out), the margin perforations, a cross perforation every page
+     x.globalCompositeOperation = 'destination-out';
+     for (let u = Math.ceil(bottom / HOLE_PITCH) * HOLE_PITCH; u < top; u += HOLE_PITCH) for (const cx of [MARGIN / 2, W - MARGIN / 2]) { x.beginPath(); x.arc(cx * k, Y(u), 0.002 * k, 0, Math.PI * 2); x.fill(); }
+@@ -129,21 +138,22 @@
+     this.texture.needsUpdate = true;
+   }
+   _pins(x, text, px, py) {
+-    // rasterise the line at 9 px (a 9-pin head), threshold it to 1 bit, and stamp each pin as a round dot
++    // rasterise the line at 9 px (a 9-pin head), threshold it to 1 bit, and stamp each pin as a round dot, twice, half a pin
++    // apart (the head's emphasized mode: a fresh ribbon, double strikes), so the strokes stay dark at the camera's distance
+     const c = this._rc || (this._rc = document.createElement('canvas')); c.width = 640; c.height = 12;
+-    const r = c.getContext('2d'); r.clearRect(0, 0, 640, 12); r.fillStyle = '#000'; r.font = 'bold 9px "DM Mono", ui-monospace, monospace'; r.textBaseline = 'top'; r.fillText(text, 0, 1);
++    const r = c.getContext('2d', { willReadFrequently: true }); r.clearRect(0, 0, 640, 12); r.fillStyle = '#000'; r.font = 'bold 9px "DM Mono", ui-monospace, monospace'; r.textBaseline = 'top'; r.fillText(text, 0, 1);
+     const d = r.getImageData(0, 0, 640, 12).data, s = PITCH / 1000 * PXMM * 1000;
+-    x.fillStyle = 'rgba(34,33,31,0.9)';
++    x.fillStyle = 'rgb(26,25,24)';
+     for (let j = 0; j < 12; j++) for (let i = 0; i < 640; i++) if (d[(j * 640 + i) * 4 + 3] > 110) {
+-      const ink = 0.78 + 0.22 * Math.random(); x.globalAlpha = ink;
+-      x.beginPath(); x.arc(px + i * s, py - 6 * s + j * s, s * 0.52, 0, Math.PI * 2); x.fill();
++      const ink = 0.86 + 0.14 * Math.random(); x.globalAlpha = ink;
++      x.beginPath(); x.arc(px + i * s, py - 6 * s + j * s, s * 0.54, 0, Math.PI * 2); x.arc(px + (i + 0.45) * s, py - 6 * s + j * s, s * 0.54, 0, Math.PI * 2); x.fill();
+     }
+     x.globalAlpha = 1;
+   }
+   _dither(x, img, px, py, w, h) {
+     // an ordered (Bayer 4x4) 1-bit dither of the image at the pin pitch
+     const s = PITCH / 1000 * PXMM * 1000, cols = Math.round(w / s), rowsN = Math.round(h / s);
+-    const c = document.createElement('canvas'); c.width = cols; c.height = rowsN; const r = c.getContext('2d'); r.fillStyle = '#fff'; r.fillRect(0, 0, cols, rowsN); r.drawImage(img, 0, 0, cols, rowsN);
++    const c = document.createElement('canvas'); c.width = cols; c.height = rowsN; const r = c.getContext('2d', { willReadFrequently: true }); r.fillStyle = '#fff'; r.fillRect(0, 0, cols, rowsN); r.drawImage(img, 0, 0, cols, rowsN);
+     const d = r.getImageData(0, 0, cols, rowsN).data, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+     x.fillStyle = 'rgba(34,33,31,0.85)';
+     for (let j = 0; j < rowsN; j++) for (let i = 0; i < cols; i++) {
+@@ -154,7 +164,7 @@
+   _pageTexture() {
+     // the pile's pages: paper with the tractor holes and margin perforations (no print; you see their edges)
+     const c = document.createElement('canvas'); c.width = 236; c.height = 297; const x = c.getContext('2d');
+-    x.fillStyle = '#f2f0eb'; x.fillRect(0, 0, 236, 297); x.fillStyle = '#9a978f';
++    x.fillStyle = '#f1f1ed'; x.fillRect(0, 0, 236, 297); x.fillStyle = '#9a978f';
+     for (let y = 6; y < 297; y += 12.7) for (const cx of [6.5, 229.5]) { x.beginPath(); x.arc(cx, y, 2, 0, Math.PI * 2); x.fill(); }
+     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+   }
+--- a/docs/js/paper/material.js
++++ b/docs/js/paper/material.js
+@@ -59,7 +59,7 @@
+     uFormP: { value: v4(0, 0, 0.12, 0.37) },
+     uEdgeP: { value: v4(1.4, 0.18, 0.1, 0.85) },
+     uTransP: { value: v4(0.22, 0.35, 0.3, 0) },
+-    uWatermarkRect: { value: v4(0, -0.04, 0.075, 0.075) },   // square: the logomark canvas is square (1 : sqrt2 trim box, ~52 x 66 mm)
++    uWatermarkRect: { value: v4(0, -0.04, 0.095, 0.095) },   // square: the logomark canvas is square (1 : sqrt2 trim box 42 x 59 mm, ~66 x 83 mm with its marks; T28b: was 0.075)
+     uTorch: { value: v4(0, 0, 0.07, 0) }, uTorchC: { value: new THREE.Color(1.0, 0.84, 0.62).multiplyScalar(0.62) },
+     uPaint: { value: shared.uBlank.value }, uPaintP: { value: v4(0, 1, 0.12, 0.92) },
+     uOverlay: { value: shared.uBlank.value }, uOverlayP: { value: v4(0, 1, 0, 0) },
+@@ -258,7 +258,7 @@
+     reflectedLight.indirectDiffuse += tr * (uTransP.x / thick) * uTransTint * material.diffuseColor * block * RECIPROCAL_PI;
+   }
+   if (torchM > 0.0) {
+-    float adapt = 1.0 - 0.42 * torchM;
++    float adapt = 1.0 - 0.55 * torchM;   // T28b: 0.42 -> 0.55, so the warm pool sits lower and the watermark's lines stand out
+     reflectedLight.directDiffuse *= adapt; reflectedLight.indirectDiffuse *= adapt;
+     reflectedLight.directSpecular *= adapt; reflectedLight.indirectSpecular *= adapt;
+     // optical thickness under the lamp (1 = mean): the flocs (softened), a gentle larger cloud, and the watermark:
+--- a/docs/js/paper/index.js
++++ b/docs/js/paper/index.js
+@@ -118,7 +118,7 @@
+   tex.tooth = makeFibreTile(renderer, { size: tier.tooth });
+   tex.formation = makeFormationMap(renderer, { width: tier.formation[0], height: tier.formation[1] });
+   tex.macro = null; tex.fibreGeo = null;          // lazy: ensureMacro()
+-  tex.watermark = makeLogomarkTexture({ size: 512, weight: 0.05, blur: 0.014 });   // ~1.6 mm wire lines (T28)
++  tex.watermark = makeLogomarkTexture({ size: 512, weight: 0.07, blur: 0.014 });   // ~2.9 mm wire lines (T28b: weight 0.05 -> 0.07, rect 75 -> 95 mm)
+   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = true;
+   tex.floorPrint = makeTextTexture({ text: 'AVIVA', font: `300 400px ${opts.font || '"Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif'}`, tracking: -0.035, height: 512, pad: 0.1 }).texture;
+ 

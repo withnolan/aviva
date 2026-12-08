@@ -59,7 +59,7 @@ export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
     uFormP: { value: v4(0, 0, 0.12, 0.37) },
     uEdgeP: { value: v4(1.4, 0.18, 0.1, 0.85) },
     uTransP: { value: v4(0.22, 0.35, 0.3, 0) },
-    uWatermarkRect: { value: v4(0, -0.04, 0.075, 0.075) },   // square: the logomark canvas is square (1 : sqrt2 trim box, ~52 x 66 mm)
+    uWatermarkRect: { value: v4(0, -0.04, 0.095, 0.095) },   // square: the logomark canvas is square (1 : sqrt2 trim box 42 x 59 mm, ~66 x 83 mm with its marks; T28b: was 0.075)
     uTorch: { value: v4(0, 0, 0.07, 0) }, uTorchC: { value: new THREE.Color(1.0, 0.84, 0.62).multiplyScalar(0.62) },
     uPaint: { value: shared.uBlank.value }, uPaintP: { value: v4(0, 1, 0.12, 0.92) },
     uOverlay: { value: shared.uBlank.value }, uOverlayP: { value: v4(0, 1, 0, 0) },
@@ -258,7 +258,7 @@ if (uTransP.x > 0.0 || torchM > 0.0) {
     reflectedLight.indirectDiffuse += tr * (uTransP.x / thick) * uTransTint * material.diffuseColor * block * RECIPROCAL_PI;
   }
   if (torchM > 0.0) {
-    float adapt = 1.0 - 0.42 * torchM;
+    float adapt = 1.0 - 0.55 * torchM;   // T28b: 0.42 -> 0.55, so the warm pool sits lower and the watermark's lines stand out
     reflectedLight.directDiffuse *= adapt; reflectedLight.indirectDiffuse *= adapt;
     reflectedLight.directSpecular *= adapt; reflectedLight.indirectSpecular *= adapt;
     // optical thickness under the lamp (1 = mean): the flocs (softened), a gentle larger cloud, and the watermark:

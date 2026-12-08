@@ -118,7 +118,7 @@ export async function createPaperSystem(renderer, opts = {}) {
   tex.tooth = makeFibreTile(renderer, { size: tier.tooth });
   tex.formation = makeFormationMap(renderer, { width: tier.formation[0], height: tier.formation[1] });
   tex.macro = null; tex.fibreGeo = null;          // lazy: ensureMacro()
-  tex.watermark = makeLogomarkTexture({ size: 512, weight: 0.05, blur: 0.014 });   // ~1.6 mm wire lines (T28)
+  tex.watermark = makeLogomarkTexture({ size: 512, weight: 0.07, blur: 0.014 });   // ~2.9 mm wire lines (T28b: weight 0.05 -> 0.07, rect 75 -> 95 mm)
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = true;
   tex.floorPrint = makeTextTexture({ text: 'AVIVA', font: `300 400px ${opts.font || '"Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif'}`, tracking: -0.035, height: 512, pad: 0.1 }).texture;
 
