@@ -265,6 +265,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const Pr = ctx.print, Tq = ctx.torch, lamp = !!FEATURES.torch && !ctx.reduce && E.pointer.on;
       Pr.on = !M && !!printer && p < 3.95;
       Pr.f = E.print ? E.print.f : 0;
+      // it rises into frame from below as the section opens and sinks away as the last entry clears (no pop-in)
+      Pr.rise = 1 - seg(p, 0, 0.7, ease.out) + seg(p, 3.3, 3.95, ease.in);
       Tq.want = lamp && (E.print ? E.print.f : 0) >= 3.5 && end < 0.5;
       if (Tq.want || Tq.k > 0.002) ctx.loop = true;
       const wm = lamp ? 0 : (c.wm || 0);
@@ -1008,19 +1010,21 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       } else if (G.was && back) back.angle = 0.75;
       G.was = G.on;
     }
-    /* s06 (T27): the printer, close and camera-relative so its print reads: the print head at (29 %, 76 %) of the screen,
-       0.6 m away (the strip ~ 640 px wide at 1440 x 900), tipped 10 deg toward the camera (the strip, leaning back 8 deg,
-       faces it square) and turned 8 deg. The feed follows the DOM entry crossing the viewport's centre (ui.js), so the
-       line at the head is the entry the sheet's cues are playing; the DOM label sits on the cover under the head */
+    /* s06 (T27): the printer, close and camera-relative so its print reads: the print head at (26 %, 81 %) of the screen,
+       0.7 m away (the strip ~ 550 px wide at 1440 x 900; its body clears the sheet's lower-left corner), tipped 10 deg
+       toward the camera (the strip, leaning back 8 deg, faces it square) and turned 8 deg; Pr.rise (0..1) slides it in
+       from below the frame. The feed follows the DOM entry crossing the viewport's centre (ui.js), so the line at the
+       head is the entry the sheet's cues are playing, fed 3 cm past the head (the strip's tail) so it shows above the
+       cover instead of under it; the DOM label sits on the cover under the head */
     if (printer) {
       const Pr = ctx.print, o = printer.object;
-      o.visible = Pr.on;
-      if (Pr.on) {
+      o.visible = Pr.on && (Pr.rise ?? 0) < 0.999;
+      if (o.visible) {
         o.quaternion.copy(camera.quaternion).multiply(_tq.setFromEuler(_te.set(10 * DEG, -8 * DEG, 0, 'YXZ')));
-        camPointAt(29, 76, 0.6, _tv);
+        camPointAt(26, 81 + 48 * (Pr.rise ?? 0), 0.7, _tv);
         o.position.copy(_tv).sub(_tw.copy(printer.head.position).applyQuaternion(o.quaternion)); o.updateMatrixWorld(true);
         const f = clamp(Pr.f, 0, Math.max(0, printN - 1));
-        printer.feed((printer.lead + f * printer.spacing) / printer.length);
+        printer.feed((printer.lead + f * printer.spacing + 0.03) / printer.length);
         stage.toScreen(o.localToWorld(_tw.copy(printer.head.position).add(_tv.set(0, -0.012, 0.03))), _sc); Pr.head.x = _sc.x; Pr.head.y = _sc.y;
       }
     }
@@ -1037,7 +1041,16 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
       Tq.k += ((hitOn ? 1 : 0) - Tq.k) * (1 - Math.exp(-kd / 0.1));
       if (Tq.k < 0.002 && !hitOn) Tq.k = 0;
-      if (aOn && (Tq.k > 0 || Tq.was)) push(A, { torch: Tq.k > 0 ? { at: Tq.at, r: 0.07, k: Tq.k } : null });
+      if (aOn && (Tq.k > 0 || Tq.was)) {
+        /* the look: with the room light at full strength the sheet's front sits on the tone curve's shoulder and the
+           light through it (and the watermark's brighter lines) has nowhere to go. So as the lamp comes on the room
+           light on the sheet dims to 58 % (gain) and the lamp's colour is raised by the same factor, which keeps the
+           glow where we want it: a warm pool with the crop-mark watermark reading as bright lines. A 10 cm lamp.
+           Documented knobs only (sheet.js: gain, torch.r, uniforms.uTorchC); the designer's lamp colour is kept */
+        const U = A.raw && A.raw.uniforms, gk = 1 - 0.42 * Tq.k;
+        if (U && U.uTorchC) { if (!Tq.c0) Tq.c0 = U.uTorchC.value.clone(); U.uTorchC.value.copy(Tq.c0).multiplyScalar(0.62 / gk); }
+        push(A, { torch: Tq.k > 0 ? { at: Tq.at, r: 0.1, k: Tq.k } : null, gain: Tq.k > 0 ? gk : 1 });
+      }
       Tq.was = Tq.k > 0;
     }
     /* s09 (T19) / s10 (T16): the rooms bring their own grounds: the ink gradient (s09; under the arena's own backdrop in

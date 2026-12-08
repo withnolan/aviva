@@ -117,3 +117,5 @@ The user stopped work until next week. All four agents are paused, everything is
 
 ## Next step
 - Judge the paper look-dev myself (contact sheet) and iterate until it's clearly real. Send fact-check corrections to the creative-director (new agent; brief owner). Review the skeleton screenshots. Then Phase 4.
+
+- 2026-12-08 (paused by user) WD T27/T28 s06: printer + torch fixes in choreo.js (printer rises in, sits further back, printed line clears the cover; torch 10 cm, sheet dims to 58% under it). Flags back OFF, boot-check clean. Next: flags on, run work/scripts/web/s06-printer.mjs, look at shots; check s06 start, cover label, reduced-motion/no-WebGL. Paper VD to-do: printer strip reads mid-grey; set willReadFrequently on the getImageData canvas in paper/printer.js.
