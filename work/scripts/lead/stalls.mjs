@@ -10,6 +10,6 @@ await p.goto(url); await p.waitForTimeout(16000); await p.mouse.move(300, 200);
 const H = await p.evaluate(() => document.documentElement.scrollHeight / innerHeight);
 for (let i = 0; i < 900; i++) { await p.mouse.wheel(0, +(process.env.STEP || 300)); await p.waitForTimeout(30); if (await p.evaluate(() => scrollY + innerHeight >= document.documentElement.scrollHeight - 5)) break; }
 await p.waitForTimeout(2000);
-const lt = await p.evaluate(() => window.__lt.filter(x => x[1] >= +(process.env.MIN || 250)));
+const MIN = +(process.env.MIN || 250); const lt = await p.evaluate((m) => window.__lt.filter(x => x[1] >= m), MIN);
 console.log('page height', H.toFixed(1), 'screens'); console.log('long tasks >=250ms [start ms, duration ms, at screen]:'); lt.forEach(x => console.log(' ', x.join('  ')));
 console.log(log.join('\n')); await b.close();
