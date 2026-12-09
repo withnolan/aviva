@@ -678,6 +678,24 @@
   tab-size: 2;
 }
 .paper__dist { margin-top: var(--space-5); }
+/* T36: the printout band and the .obj viewer, only with the 3D scene (html.has-printout; main.js). Without it the
+   article reads as before: one column, no empty band, no viewer slot */
+.paper__top, .paper__head { display: grid; gap: var(--space-3); min-width: 0; }
+.s13__print, .paper__model { display: none; }
+.has-printout .s13 { padding-top: calc(var(--nav-h) + 6vh); padding-bottom: 4vh; }
+.has-printout .s13__print { display: block; height: 45vh; margin: var(--space-4) 0 0; }   /* empty: the 3D grid fills it (wider than the column) */
+.has-printout .paper__top { grid-template-columns: minmax(0, 1fr) 240px; column-gap: var(--space-5); align-items: start; }
+.has-printout .paper__model { display: grid; gap: var(--space-2); margin: 0; }
+.paper__viewer {
+  width: 240px; aspect-ratio: 1; border: var(--line); cursor: grab; touch-action: none;
+  /* a faint 12 mm-ish viewport grid behind the wireframe, in the rule colour */
+  background: linear-gradient(var(--color-rule) 1px, transparent 1px) -1px -1px / 24px 24px,
+              linear-gradient(90deg, var(--color-rule) 1px, transparent 1px) -1px -1px / 24px 24px;
+}
+.paper__viewer.is-drag { cursor: grabbing; }
+.paper__viewer:focus-visible { outline-offset: 4px; }
+.paper__card { display: grid; gap: 2px; }
+.paper__card .micro { line-height: 1.5; }
 
 /* ======================= s13b · Your session. (T37) ======================= */
 /* the copy holds on the left (sticky) while the debris lands in the bin on the right of the canvas, then leaves with

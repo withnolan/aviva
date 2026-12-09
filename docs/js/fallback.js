@@ -37,7 +37,7 @@ export function setupImages({ gl }) {
 
 export function enterFallback() {
   const root = document.documentElement;
-  root.classList.add('no-webgl');
+  root.classList.add('no-webgl'); root.classList.remove('has-printout');   // T36: no 3D printout band or viewer slot
   const banner = $('#fb-banner');
   if (banner) {
     banner.hidden = false;

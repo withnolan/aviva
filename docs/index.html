@@ -877,6 +877,8 @@
           <h2 class="h2" id="s13-h2" data-copy="s13.h2" data-split>The paper.</h2>
         </header>
         <article class="paper" aria-labelledby="s13-title">
+          <div class="paper__top">
+          <div class="paper__head">
           <h3 class="paper__title h3" id="s13-title" data-copy="s13.title" data-reveal>AVIVA A4: A Multimodal Foundation Model at 80 g/m²</h3>
           <p class="paper__authors body" data-copy="s13.authors" data-reveal>Ada Margin, Gus Gutter, Lena Leading, Bea Bleed</p>
           <p class="paper__affil small muted" data-copy="s13.affil" data-reveal>AVIVA Research, third floor (near the printer)</p>
@@ -889,6 +891,18 @@
             </li>
             <li><a class="btn" href="research/citation.bib" download data-copy="s13.btn.bib"><span class="icon icon--download" aria-hidden="true"></span>BIBTEX</a></li>
           </ul>
+          </div>
+          <!-- T36: the .obj viewer (3D, drawn into this slot; drag or arrow keys turn it). Shown only with html.has-printout -->
+          <figure class="paper__model">
+            <div class="paper__viewer" id="s13-model" role="img" tabindex="0" aria-label="A wireframe of the model: one rectangle, 210 by 297 millimetres." data-copy="s13.model.sr" aria-describedby="s13-model-hint"></div>
+            <figcaption class="paper__card">
+              <span class="micro" data-copy="s13.model.card">MODEL&nbsp;CARD&nbsp;· aviva-a4.obj&nbsp;· 4&nbsp;VERTICES&nbsp;· 2&nbsp;FACES&nbsp;· 210&nbsp;×&nbsp;297&nbsp;mm</span>
+              <span class="micro muted" id="s13-model-hint" data-copy="s13.model.hint">DRAG TO TURN THE MODEL</span>
+            </figcaption>
+          </figure>
+          </div>
+          <!-- T36: the printout band. The 3D pages lie on the floor behind it (shown only with the 3D scene: html.has-printout) -->
+          <div class="s13__print" id="s13-print" role="img" aria-label="The paper’s eight pages, laid out on the floor." data-copy="s13.pages.sr"></div>
 
           <section class="paper__block" aria-labelledby="s13-abs-l" data-reveal>
             <h4 class="paper__l micro" id="s13-abs-l" data-copy="s13.abstract.l">Abstract</h4>

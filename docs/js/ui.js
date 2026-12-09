@@ -238,6 +238,10 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     entries06.forEach((el, i) => { const r = el.getBoundingClientRect(); entryY[i] = r.top + sy + r.height / 2; });
     if (dogCue) { const r = dogCue.getBoundingClientRect(); dogY = r.top + sy + r.height / 2; }
     // the Arena's sheets stay below its header (choreo s10): the header's bottom edge, in % of its stage's height
+    // s13 (T36): the printout band's centre and the .obj viewer's slot (document px): the 3D shot holds them on screen
+    const s13p = document.getElementById('s13-print'), s13m = document.getElementById('s13-model');
+    if (s13p && s13p.offsetHeight) { const r = s13p.getBoundingClientRect(); E.layout.s13 = { y: r.top + sy + r.height / 2, h: r.height }; } else E.layout.s13 = null;
+    if (s13m && s13m.offsetWidth) { const r = s13m.getBoundingClientRect(); E.layout.s13m = { x: r.left + r.width / 2, y: r.top + sy + r.height / 2, s: r.width }; } else E.layout.s13m = null;
     if (head10 && head10.offsetHeight) { const H = (head10.offsetParent || document.documentElement).clientHeight || innerHeight; E.layout.s10Top = ((head10.offsetTop + head10.offsetHeight) / H) * 100; }
     resplit();
   }

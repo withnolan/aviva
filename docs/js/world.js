@@ -113,7 +113,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // (deleting them in the new context only produces "object does not belong to this context" warnings)
     if (W) stage.scene.clear();
     pinned.length = 0; pinCount = -1;
-    cleanupP = null; reviewsP = null; printerP = null;
+    cleanupP = null; reviewsP = null; printerP = null; printoutP = null; printoutRef = null;
     W = await build();
     await prepare();
   }
@@ -134,7 +134,34 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   /** s13b (T37): the cleanup (the bin and the session's debris) is built when the visitor nears s13, not at boot: its
    *  constructor fetches the baked crumple (usually already there from warm()), and its bin's materials are compiled
    *  before its first frame. The choreography gets it once it is ready. */
-  let cleanupP = null, reviewsP = null, printerP = null;
+  let cleanupP = null, reviewsP = null, printerP = null, printoutP = null, printoutRef = null;
+  /** s13 (T36): the printout (eight sheets carrying the paper's page renders, ~0.6 MB of WebP) and the .obj viewer, built
+   *  from mid-s12. Decision #49: no lights of their own; both variants of the pages' material (flat and with the corner
+   *  curl) are compiled for the scene's constant light set, and the page textures uploaded one per frame, before their
+   *  first frame. The viewer (unlit basic materials) is drawn over everything in its DOM slot: no depth test */
+  function ensurePrintout() {
+    if (printoutP || !FEATURES.printout || reduced || !W || !W.paper.raw || !W.paper.raw.createPrintout) return printoutP;
+    const w = W, raw = w.paper.raw;
+    printoutP = (async () => {
+      const pr = raw.createPrintout();
+      const ov = raw.createObjViewer ? raw.createObjViewer({ size: 0.12 }) : null;
+      pr.object.visible = false; stage.scene.add(pr.object);
+      if (ov) { ov.object.visible = false; stage.scene.add(ov.object); }
+      await Promise.all([pr.ready, ov ? ov.ready : null]);
+      const okV = !!(ov && ov.lines);
+      if (okV) ov.object.traverse((o) => { o.renderOrder = 20; o.frustumCulled = false; if (o.material) { o.material.depthTest = false; o.material.depthWrite = false; } });
+      const p0 = pr.pages[0];
+      try { p0.sheet.set({ curl: { corner: 'br', t: 0.5, r: 0.02, angle: 0.44, size: 0.075 } }); } catch { /* flat only */ }
+      await precompile(pr.object);                      // the curled variant (page 1) and the flat one (pages 2-8)
+      try { p0.sheet.set({ curl: null }); } catch { /* */ }
+      if (okV) await precompile(ov.object);
+      const r = stage.renderer, tick = () => new Promise((res) => requestAnimationFrame(() => res()));
+      for (const p of pr.pages) if (p.texture) { try { r.initTexture(p.texture); } catch { /* uploads on first use */ } await tick(); }
+      if (W === w) { w.choreo.setPrintout(pr, okV ? ov : null); printoutRef = { pr, ov: okV ? ov : null }; dirty = Math.max(dirty, 1); }
+      return pr;
+    })().catch((e) => { console.warn('[aviva] printout:', e && e.message); return null; });
+    return printoutP;
+  }
   /** s06 (T27): the dot-matrix printer and its fanfold strip (an 802 x 4096 canvas), built when the visitor nears s05.
    *  It prints the changelog as the DOM has it (version, date, title per entry); reduced motion keeps the DOM list. */
   function ensurePrinter() {
@@ -329,6 +356,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (!cleanupP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -1.5) ensureCleanup(); }
     if (!reviewsP && scroll.byKey) { const s08 = scroll.byKey('s08'); if (s08 && s08.raw > -1.5) ensureReviews(); }
     if (!printerP && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -1.5) ensurePrinter(); }
+    if (!printoutP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -2.5) ensurePrintout(); }
     choreo.claim(scroll.secs, { reduce: reduced });
     const moving = springs.step(dt);
     if (reduced && choreo.ctx.s07 !== lastS07) { if (lastS07 >= 0) veil(); lastS07 = choreo.ctx.s07; }
@@ -454,6 +482,10 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     outputs: () => W.choreo.ctx.out,
     paintFace: () => W.state.enum('A.paintFace'),
     markDirty() { dirty = Math.max(dirty, 2); },
+    /** T36: whether s13 gets its printout band and viewer slot (main.js sets html.has-printout before the UI measures) */
+    printoutOn: () => !!(FEATURES.printout && !reduced && W && W.paper.raw && W.paper.raw.createPrintout),
+    /** T36: drag (px) or arrow-key steps (+-30) turn the .obj viewer; false until it is built */
+    objDrag(dx, dy) { const v = printoutRef && printoutRef.ov; if (!v) return false; v.drag(dx, dy); dirty = Math.max(dirty, 2); return true; },
     setReduced(on) { reduced = on; if (W) W.springs.direct = on; dirty = 2; },
     resize(w, h) { stage.resize(w, h); dirty = 3; },
     get lost() { return lost; },

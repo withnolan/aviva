@@ -387,6 +387,26 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const P = E.pointer; P.x = e.clientX; P.y = e.clientY; P.nx = (e.clientX / innerWidth) * 2 - 1; P.ny = (e.clientY / innerHeight) * 2 - 1; P.on = true; }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { E.pointer.on = false; });
 
+  /* ================================================================== s13: the .obj viewer (T36) */
+  // drag turns the model (pointer capture, so the drag survives leaving the slot); focused, the arrow keys turn it
+  const objSlot = $('#s13-model');
+  if (objSlot && world && world.objDrag) {
+    let od = null;
+    objSlot.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      od = { x: e.clientX, y: e.clientY }; objSlot.classList.add('is-drag');
+      try { objSlot.setPointerCapture(e.pointerId); } catch { /* */ }
+      e.preventDefault();
+    });
+    objSlot.addEventListener('pointermove', (e) => { if (!od) return; world.objDrag(e.clientX - od.x, e.clientY - od.y); od.x = e.clientX; od.y = e.clientY; });
+    const odEnd = () => { od = null; objSlot.classList.remove('is-drag'); };
+    objSlot.addEventListener('pointerup', odEnd); objSlot.addEventListener('pointercancel', odEnd); objSlot.addEventListener('lostpointercapture', odEnd);
+    objSlot.addEventListener('keydown', (e) => {
+      const k = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[e.key];
+      if (k && world.objDrag(k[0], k[1])) e.preventDefault();
+    });
+  }
+
   /* ================================================================== s13: copy BibTeX */
   const copyBtn = $('#s13-copy'), bib = $('#s13-bib');
   if (copyBtn && bib) copyBtn.addEventListener('click', async () => {

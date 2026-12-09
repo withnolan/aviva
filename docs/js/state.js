@@ -19,6 +19,8 @@ const CHANNELS = [
   // edges); the framing follows its target directly, so a section that claims it never swings in from a stale shot
   ['shot.w', 0, 3.2], ['shot.x', 0, 0], ['shot.y', 0, 0], ['shot.z', 0, 0], ['shot.dist', 1.2, 0], ['shot.pitch', 0, 0],
   ['shot.yaw', 0, 0], ['shot.sx', 50, 0], ['shot.sy', 50, 0],
+  // T36: the s13 printout shot (choreo PRINT): its weight only; the framing follows the page band directly
+  ['pr.w', 0, 3.2],
   ['hero.lx', 0, 4.5], ['hero.lon', 0, 3], ['hero.glint', 0, 7],
   // ground, studio
   ['bg.ink', 0, 0], ['bg.dark', 0, 4], ['bg.warm', 0, 3], ['world.print', 0, 6], ['world.shadow', 1, 6], ['bg.grad', 0, 4],
@@ -60,7 +62,7 @@ const ENUMS = [
 
 // Presence channels: a section that does not claim one implicitly claims its default, so a sheet owned by one
 // section (the drying line, the twin, the tear pieces) hands over at the exact midpoint of the blend window.
-const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'N.on', 'ink.dropOn', 'shot.w']);
+const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'N.on', 'ink.dropOn', 'shot.w', 'pr.w']);
 
 export class SceneState {
   constructor() {

@@ -201,6 +201,8 @@ async function boot() {
   }
   if (!world) enterFallback();
   aviva.world = world;
+  // T36: the s13 printout band and the .obj viewer slot exist only with the 3D scene (else the article reads as before)
+  if (world && world.printoutOn && world.printoutOn()) root.classList.add('has-printout');
   setupImages({ gl: !!world });
 
   const ui = createUI({ scroll, grounds, world, reduce });
