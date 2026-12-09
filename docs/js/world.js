@@ -202,13 +202,13 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (warmed || !W || reduced || !FEATURES.paperCrumple) return false;
     warmed = true;
     let ok = false;
-    try { ok = await W.paper.warmCrumple(stage.renderer, stage.scene, stage.camera, [W.A, W.B]); }
-    catch (e) { console.warn('[aviva] crumple warm-up:', e && e.message); }
     // the s02 rack focus draws the scene into a render target, where three uses other shader variants (no tone
-    // mapping): compile those now, while the page is idle after the intro, not as a 2 s freeze on the way into s02
+    // mapping): compile those first, while the page is idle after the intro, not as a 2 s freeze on the way into s02
     try { const r = stage.renderer; r.setRenderTarget(ensureDofRT(r)); lightsOn(); await W.paper.prepare(r, stage.scene, stage.camera); }
     catch (e) { console.warn('[aviva] dof warm-up:', e && e.message); }
     finally { stage.renderer.setRenderTarget(null); lightsRestore(); }
+    try { ok = await W.paper.warmCrumple(stage.renderer, stage.scene, stage.camera, [W.A, W.B]); }
+    catch (e) { console.warn('[aviva] crumple warm-up:', e && e.message); }
     dirty = Math.max(dirty, 1);
     return ok;
   }
