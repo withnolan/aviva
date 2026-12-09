@@ -105,6 +105,8 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     return { paper, A, B, F, O, hero, bench, props, paint, state, springs, choreo };
   }
 
+  let dofRT = null, dof = null;
+  const _dsz = new THREE.Vector2(), _fv = new THREE.Vector3();
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
   async function rebuild() {
     // after a context loss every GL object of the old world died with the context: drop them, never dispose them
@@ -120,7 +122,8 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   async function prepare() {
     try { W.paper.ensureMacro(); } catch { /* optional */ }
     try { W.choreo.prime(); } catch (e) { console.warn('[aviva] prime:', e && e.message); }
-    try { lightsOn(); await W.paper.prepare(stage.renderer, stage.scene, stage.camera); lightsRestore(); } catch (e) { console.warn('[aviva] precompile:', e && e.message); }
+    try { lightsOn(); await W.paper.prepare(stage.renderer, stage.scene, stage.camera); }
+    catch (e) { console.warn('[aviva] precompile:', e && e.message); } finally { lightsRestore(); }
     dirty = 4;
   }
 
@@ -201,20 +204,27 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     let ok = false;
     try { ok = await W.paper.warmCrumple(stage.renderer, stage.scene, stage.camera, [W.A, W.B]); }
     catch (e) { console.warn('[aviva] crumple warm-up:', e && e.message); }
+    // the s02 rack focus draws the scene into a render target, where three uses other shader variants (no tone
+    // mapping): compile those now, while the page is idle after the intro, not as a 2 s freeze on the way into s02
+    try { const r = stage.renderer; r.setRenderTarget(ensureDofRT(r)); lightsOn(); await W.paper.prepare(r, stage.scene, stage.camera); }
+    catch (e) { console.warn('[aviva] dof warm-up:', e && e.message); }
+    finally { stage.renderer.setRenderTarget(null); lightsRestore(); }
     dirty = Math.max(dirty, 1);
     return ok;
   }
 
   /* ------------------------------------------------------------------ rendering */
   /* the s02 rack focus (T8): one cheap depth-of-field pass, only while choreo asks for it (ctx.dof.k > 0) */
-  let dofRT = null, dof = null;
-  const _dsz = new THREE.Vector2(), _fv = new THREE.Vector3();
-  function dofPass(r, k, focusWorld) {
+  function ensureDofRT(r) {
     r.getDrawingBufferSize(_dsz);
     if (!dofRT || dofRT.width !== _dsz.x || dofRT.height !== _dsz.y) {
       if (dofRT) dofRT.dispose();
       dofRT = new THREE.WebGLRenderTarget(_dsz.x, _dsz.y, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(_dsz.x, _dsz.y) });
     }
+    return dofRT;
+  }
+  function dofPass(r, k, focusWorld) {
+    ensureDofRT(r);
     if (!dof) {
       const mat = new THREE.ShaderMaterial({
         uniforms: { tColor: { value: null }, tDepth: { value: null }, uNear: { value: 0.01 }, uFar: { value: 100 }, uFocus: { value: 1 }, uK: { value: 0 }, uTexel: { value: new THREE.Vector2() } },
