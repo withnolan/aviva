@@ -43,6 +43,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
   const { A, B, F, O, hero = null, bench = null, rim = null, board = null, portrait = null, lineup = null, gens = null, flock = null, arena = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
+  let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
   let reviews = null;                              // s09 (T19): built on approach by world.js (setReviews)
   let printer = null, printN = 0;                  // s06 (T27): built on approach by world.js (setPrinter)
@@ -67,6 +68,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     clean: { on: false, live: false, drip: false, n: 1, i: 0, t: 0, busy: 0, plane: false, moved: false, qx: -1, qy: -1, hit: null },
     // s05 (T32): the wall (want/k: shown, eased; dy: the stage's exit, % of the viewport) and the refusal's confetti
     wall: { want: 0, k: 0, dy: 0, busy: false }, conf: { fired: false, busy: false },
+    // s06b (T30): the relief (on: claimed; live: set on the sheet; cur: the fold being previewed; btn: a number's preview)
+    relief: { on: false, live: false, p: 0, cur: 0, btn: 0, busy: false, key: '', qx: -1, qy: -1 },
     // s13 (T36): the printout; w = its shot's weight (sprung), sy = the band's centre on screen (%), busy = a corner or
     // the viewer still easing
     pr: { on: false, live: false, w: 0, sy: 50, busy: false, qx: -1, qy: -1 },
@@ -289,7 +292,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (Tq.want || Tq.k > 0.002) ctx.loop = true;
       const wm = lamp ? 0 : (c.wm || 0);
       S.many('A.', { on: 1, op: 1,
-        x: lerp(M ? 50 : 70 + 3 * (c.drift || 0), 50, end), y: lerp(M ? 17 : 50, 50, end), size: lerp(M ? 19 : 40, 60, end),
+        x: lerp(M ? 50 : 70 + 3 * (c.drift || 0), 50, end), y: lerp(M ? 17 : 50, 50, end), size: lerp(M ? 19 : 40, 46, end),   // T30: s06b's 46 vh%
         ry: kf(p, [[0, -18], [3.3, 18, ease.linear], [4, 0]]), rx: 0, rz: 0,
         bend: 1.5 * (1 - end), map: c.map || 0, wm });
       const dbl = c.double || 0;
@@ -298,6 +301,18 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.setEnum('D.mode', (c.dims || 0) > 0.5 && end < 0.5 ? 'a4' : 'none');
       S.light('s06', 1 - wm); if (wm) S.light('s06v2', wm);
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0)); S.setEnum('B.gen', 'b');
+    },
+    s06b(S, p) {
+      // T30: the crease pattern. The sheet face-on at (50, 50), 46 vh%, flat (no bend, plane, halving, folds or curl: the
+      // relief composes on a flat sheet); 0.1 -> 1.1 vh its fold lines draw and pre-crease it; 1.1 -> 1.5 they relax and
+      // the s07 dolly starts (46 -> 60 vh%, where s07 picks it up)
+      const R = ctx.reduce, Rf = ctx.relief, Pq = E.pointer;
+      S.many('A.', { on: 1, op: 1, x: 50, y: 50, size: lerp(46, 60, R ? 0 : seg(p, 1.1, 1.5, ease.in)), rx: 0, ry: 0, rz: 0, bend: 0 });
+      S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
+      S.light('s06b', 1);
+      Rf.on = true; Rf.p = p;
+      const moved = Pq.on && (Pq.x !== Rf.qx || Pq.y !== Rf.qy); Rf.qx = Pq.x; Rf.qy = Pq.y;
+      if (relief && (moved || Rf.busy)) ctx.loop = true;
     },
     s07(S, p) {
       const R = ctx.reduce;
@@ -552,7 +567,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
-    ctx.wall.want = 0;
+    ctx.wall.want = 0; ctx.relief.on = false;
     state.reset();
     let total = 0;
     for (const s of secs) {
@@ -1194,6 +1209,27 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       P.busy = busy;
     }
 
+    /* s06b (T30): the crease relief. The lines draw with the scroll (one each 0.14 vh) and pre-crease the sheet, then
+       relax; the fold under the pointer (or a number's) previews: 30 deg, springing back. Cleared on leaving s06b */
+    if (relief) {
+      const Rf = ctx.relief, R = ctx.reduce;
+      if (Rf.on && A.object.visible) {
+        const p = Rf.p, k = R ? 1 : 1 - 0.8 * clamp((p - 1.1) / 0.4);
+        const draw = R ? [1, 1, 1, 1, 1, 1, 1] : [1, 2, 3, 4, 5, 6, 7].map((n) => clamp((p - 0.1 - (n - 1) * 0.14) / 0.14));
+        const key = k.toFixed(3) + draw.map((d) => d.toFixed(3)).join();
+        if (key !== Rf.key) { Rf.key = key; relief.set({ draw, k }); }
+        let n = Rf.btn;
+        if (!n && E.pointer.on && p < 1.2) {
+          _ray.setFromCamera(_rn.set((E.pointer.x / size.w) * 2 - 1, -(E.pointer.y / size.h) * 2 + 1), camera);
+          const h = relief.pick(_ray); n = h ? h.n : 0;
+        }
+        if (n !== Rf.cur) { if (Rf.cur) relief.preview(Rf.cur, 0, { instant: R }); if (n) relief.preview(n, 1, { instant: R }); Rf.cur = n; }
+        relief.update(Math.min(dt, 0.1));
+        Rf.live = true;
+      } else if (Rf.live) { relief.clear(); Rf.live = false; Rf.cur = 0; Rf.key = ''; }
+      Rf.busy = Rf.live && relief.moving;
+    }
+
     /* s05 (T32): the ISO 216 wall, camera-relative at T31's place in the frame (the stage's exit carries it up with the
        page), behind the torn pieces; and the refusal's confetti, puffed out of the third line (between the quarters) */
     if (wallMesh) {
@@ -1328,6 +1364,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   function setCleanup(c) { cleanup = c; ctx.clean.live = !!c; }
   /** world.js hands over the printout and the .obj viewer once their pages are loaded and compiled (T36) */
   function setPrintout(pr, ov) { printout = pr; objv = ov || null; ctx.pr.live = !!pr; }
+  /** world.js hands over the crease relief once its shader variant is compiled (T30) */
+  function setRelief(r) { relief = r || null; }
   /** world.js hands over the s05 wall and confetti once built and compiled (T32) */
   function setS05(o) { confetti = (o && o.confetti) || null; wallMesh = (o && o.wall) || null; }
   /** world.js hands over the review set once its illustrations have loaded (T19) */
@@ -1335,5 +1373,5 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   /** world.js hands over the printer once its content is set and compiled (T27) */
   function setPrinter(pr, n) { printer = pr; printN = n; ctx.print.live = !!pr; }
 
-  return { setS05, claim, apply, prime, ctx, setCleanup, setReviews, setPrinter, setPrintout };
+  return { setRelief, setS05, claim, apply, prime, ctx, setCleanup, setReviews, setPrinter, setPrintout };
 }

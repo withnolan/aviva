@@ -421,6 +421,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
         setVar(el, '--oo', op.toFixed(3));
       });
     }
+    if (!near(s06) && head06 && head06.__on) { head06.__on = false; head06.classList.remove('is-in'); }   // T30: a jump past s06 (into s06b)
     if (near(s06)) {
       const yc = window.scrollY + vh / 2;
       // T27: the fractional entry at the viewport's centre drives the feed; its version and note label the head

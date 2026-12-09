@@ -113,7 +113,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // (deleting them in the new context only produces "object does not belong to this context" warnings)
     if (W) stage.scene.clear();
     pinned.length = 0; pinCount = -1;
-    cleanupP = null; reviewsP = null; printerP = null; s05P = null; printoutP = null; printoutRef = null;
+    cleanupP = null; reviewsP = null; printerP = null; s05P = null; reliefP = null; reliefRef = null; printoutP = null; printoutRef = null;
     W = await build();
     await prepare();
   }
@@ -134,7 +134,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   /** s13b (T37): the cleanup (the bin and the session's debris) is built when the visitor nears s13, not at boot: its
    *  constructor fetches the baked crumple (usually already there from warm()), and its bin's materials are compiled
    *  before its first frame. The choreography gets it once it is ready. */
-  let s05P = null;
+  let s05P = null, reliefP = null, reliefRef = null;
   let cleanupP = null, reviewsP = null, printerP = null, printoutP = null, printoutRef = null;
   /** s13 (T36): the printout (eight sheets carrying the paper's page renders, ~0.6 MB of WebP) and the .obj viewer, built
    *  from mid-s12. Decision #49: no lights of their own; both variants of the pages' material (flat and with the corner
@@ -185,6 +185,20 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   /** s05 (T32): the ISO 216 wall (T31's drawing, rasterised once into a texture on a plane behind the torn pieces; the
    *  DOM keeps a copy of the SVG that draws only the active size over it) and the refusal's confetti (none in reduced
    *  motion). Built from late s04; both compiled for the constant light set before their first frame (decision #49) */
+  /** s06b (T30): the crease relief on the hero sheet (paper/relief.js). It is a variant of the hero's own material, not a
+   *  new object, so it is compiled from warm() (idle after the reveal, while the hero hides behind the s01 letters) with
+   *  a near-zero, invisible relief on, then cleared; s06b's approach is the backstop (reduced motion skips warm) */
+  function ensureRelief() {
+    if (reliefP || !FEATURES.relief || !W || !W.A || !W.A.raw || !W.paper.raw || !W.paper.raw.createCreaseRelief) return reliefP;
+    const w = W;
+    reliefP = (async () => {
+      const rl = w.paper.raw.createCreaseRelief(w.A.raw);
+      try { rl.set({ draw: [0.001, 0, 0, 0, 0, 0, 0], k: 0.001 }); rl.apply(); await precompile(w.A.object); } finally { rl.clear(); }
+      if (W === w) { w.choreo.setRelief(rl); reliefRef = rl; dirty = Math.max(dirty, 1); }
+      return rl;
+    })().catch((e) => { console.warn('[aviva] relief:', e && e.message); return null; });
+    return reliefP;
+  }
   function ensureS05() {
     if (s05P || !FEATURES.confetti || !W) return s05P;
     const w = W;
@@ -269,6 +283,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     finally { stage.renderer.setRenderTarget(null); lightsRestore(); }
     try { ok = await W.paper.warmCrumple(stage.renderer, stage.scene, stage.camera, [W.A, W.B]); }
     catch (e) { console.warn('[aviva] crumple warm-up:', e && e.message); }
+    await ensureRelief();                              // T30: the relief's variant, while the hero is hidden
     dirty = Math.max(dirty, 1);
     return ok;
   }
@@ -389,6 +404,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (!cleanupP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -1.5) ensureCleanup(); }
     if (!reviewsP && scroll.byKey) { const s08 = scroll.byKey('s08'); if (s08 && s08.raw > -1.5) ensureReviews(); }
     if (!printerP && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -1.5) ensurePrinter(); }
+    if (!reliefP && scroll.byKey) { const s6b = scroll.byKey('s06b'); if (s6b && s6b.raw > -2.5) ensureRelief(); }
     if (!s05P && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -2.5) ensureS05(); }
     if (!printoutP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -2.5) ensurePrintout(); }
     choreo.claim(scroll.secs, { reduce: reduced });
@@ -516,6 +532,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     outputs: () => W.choreo.ctx.out,
     paintFace: () => W.state.enum('A.paintFace'),
     markDirty() { dirty = Math.max(dirty, 2); },
+    /** T30: a fold number previews its fold (n 1..7; 0 lets it go); reliefCur: the fold being previewed (0: none) */
+    reliefBtn(n) { if (W) { W.choreo.ctx.relief.btn = n | 0; dirty = Math.max(dirty, 2); } },
+    reliefCur: () => (W && W.choreo.ctx.relief.live ? W.choreo.ctx.relief.cur : 0),
     /** T36: whether s13 gets its printout band and viewer slot (main.js sets html.has-printout before the UI measures) */
     printoutOn: () => !!(FEATURES.printout && !reduced && W && W.paper.raw && W.paper.raw.createPrintout),
     /** T36: drag (px) or arrow-key steps (+-30) turn the .obj viewer; false until it is built */

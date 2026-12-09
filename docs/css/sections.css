@@ -309,6 +309,28 @@
 .s05__wall.is-draw #wall-active-label { opacity: 1; transition: opacity 200ms ease-out 80ms; }
 .reduce-motion .s05__wall.is-draw #wall-active, .reduce-motion .s05__wall.is-draw #wall-active-label { transition: none; }
 
+/* ======================= s06b · Roadmap. (T30) ======================= */
+.s06b__copy { top: 50%; left: var(--gutter); width: min(340px, 24vw); transform: translateY(-58%); }
+.s06b__copy .h3 { margin-bottom: var(--space-3); }
+.s06b__copy .body { color: var(--text-muted); }
+/* the notation, registered to the sheet's projected corners each frame (--sx/--sy/--sw/--sh; --o: drawn, then 20 %) */
+.s06b__sheet { left: 0; top: 0; display: none; pointer-events: none; opacity: var(--o, 0);
+  width: var(--sw, 0px); height: var(--sh, 0px); transform: translate3d(var(--sx, -9999px), var(--sy, 0px), 0); }
+.s06b__sheet.is-live { display: block; }
+.s06b__svg, .s06b__svg svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.s06b__svg #fold-sheet { display: none; }                     /* the module's sheet is the sheet: no grey card over it */
+.s06b__num { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer; pointer-events: auto; }
+.s06b__num:focus-visible { outline-offset: 1px; border-radius: 50%; }
+.s06b__call { position: absolute; left: calc(100% + 30px); margin: 0; white-space: nowrap; color: var(--text-muted); transform: translateY(-50%); }
+.s06b__call--2 { top: 17.68%; }
+.s06b__call--3 { top: 52%; }
+.s06b__hint { top: 92%; color: var(--text); }
+.s06b__call--1 { left: 50%; top: calc(100% + 30px); transform: translateX(-50%); }
+.s06b__lead { position: absolute; pointer-events: none; }
+.s06b__lead--1 { left: 50%; top: 100%; height: 22px; border-left: var(--line); }
+.s06b__lead--2 { left: 75%; top: 17.68%; width: calc(25% + 22px); border-top: var(--line); }
+
 /* ======================= s06 · Release notes. ======================= */
 .s06 {
   display: grid;

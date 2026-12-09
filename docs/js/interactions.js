@@ -421,6 +421,56 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const P = E.pointer; P.x = e.clientX; P.y = e.clientY; P.nx = (e.clientX / innerWidth) * 2 - 1; P.ny = (e.clientY / innerHeight) * 2 - 1; P.on = true; }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { E.pointer.on = false; });
 
+  /* ================================================================== s06b: the crease pattern (T30) */
+  // T29's notation, registered over the sheet each frame (its projected corners); each fold's line draws with the scroll
+  // as the relief creases it; the fold being previewed turns blueprint. The numbers are buttons: hover or keyboard focus
+  // previews; Enter previews and lets go 0.6 s after its release
+  const sheet6b = world ? $('#s06b-sheet') : null, svg6b = sheet6b && $('#s06b-svg', sheet6b);
+  const C6b = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], N6b = { key: '', draw: [], cur: -1, folds: [], nums: [] };
+  if (sheet6b && svg6b) {
+    fetch('assets/illustrations/fold-notation.svg').then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))).then((t) => {
+      svg6b.innerHTML = t;
+      for (let n = 1; n <= 7; n++) { N6b.folds[n] = svg6b.querySelector('#fold-' + n); N6b.nums[n] = svg6b.querySelector('#fold-num-' + n); }
+      sheet6b.classList.add('is-live');
+    }).catch(() => { /* no notation: the relief alone */ });
+    let rel = 0;
+    for (const b of sheet6b.querySelectorAll('.s06b__num')) {
+      const n = +b.dataset.fold, go = (v) => world.reliefBtn && world.reliefBtn(v);
+      b.addEventListener('pointerenter', () => go(n));
+      b.addEventListener('pointerleave', () => { if (!b.matches(':focus-visible')) go(0); });
+      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) go(n); });
+      b.addEventListener('blur', () => { clearTimeout(rel); go(0); });
+      b.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); clearTimeout(rel); go(n); } });
+      b.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') { clearTimeout(rel); rel = setTimeout(() => go(0), 600); } });
+    }
+  }
+  function frame6b() {
+    if (!sheet6b || !sheet6b.classList.contains('is-live')) return;
+    const s = scroll.byKey && scroll.byKey('s06b');
+    const on = !!s && s.w > 0.02 && world.heroCorners(C6b, false);
+    let key = 'off';
+    if (on) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const q of C6b) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+      const p = s.p, o = clamp((p - 0.05) / 0.12) * (1 - 0.8 * clamp((p - 1.1) / 0.4)) * clamp(s.w * 2);   // drawn, then 20 %
+      key = [x0, y0, x1 - x0, y1 - y0].map((v) => v.toFixed(1)).join() + '|' + o.toFixed(3);
+      if (key !== N6b.key) {
+        setVar(sheet6b, '--sx', x0.toFixed(1) + 'px'); setVar(sheet6b, '--sy', y0.toFixed(1) + 'px');
+        setVar(sheet6b, '--sw', (x1 - x0).toFixed(1) + 'px'); setVar(sheet6b, '--sh', (y1 - y0).toFixed(1) + 'px'); setVar(sheet6b, '--o', o.toFixed(3));
+      }
+      for (let n = 1; n <= 7; n++) {
+        const d = reduce ? 1 : clamp((p - 0.1 - (n - 1) * 0.14) / 0.14), el = N6b.folds[n];
+        if (el && d !== N6b.draw[n]) { N6b.draw[n] = d; el.style.setProperty('--draw', d.toFixed(3)); }
+      }
+    } else if (N6b.key !== 'off') setVar(sheet6b, '--o', 0);
+    N6b.key = key;
+    const cur = on && world.reliefCur ? world.reliefCur() : 0;
+    if (cur !== N6b.cur) {
+      for (let n = 1; n <= 7; n++) { const a = n === cur; if (N6b.folds[n]) N6b.folds[n].classList.toggle('is-active', a); if (N6b.nums[n]) N6b.nums[n].classList.toggle('is-active', a); }
+      N6b.cur = cur;
+    }
+  }
+
   /* ================================================================== s13: the .obj viewer (T36) */
   // drag turns the model (pointer capture, so the drag survives leaving the slot); focused, the arrow keys turn it
   const objSlot = $('#s13-model');
@@ -505,6 +555,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       if (p > 5 && prevS03 <= 5 && !D.everDrew) ui.say(st03, copy('s03.status.none'));
       prevS03 = p;
     }
+    frame6b();                                                      // T30
     // s05: the hold, the perforation, the results
     if (s05) {
       const t = world.ctx.tear, stage = tearStage();
