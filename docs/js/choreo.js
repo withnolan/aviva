@@ -33,6 +33,9 @@ const SHOT13B = { x: 0.1, y: 0.1, z: 0.02, dist: 1.22, pitch: -20, yaw: -16, sx:
 // its model at `fill` of the slot; extent: the key's shadow window over the grid
 const PRINT = { at: new THREE.Vector3(0, 0, 1.0), dist: 1.62, pitch: -35, syMin: -36, syMax: 130, extent: 1.15, vd: 0.5, fill: 0.62, size: 0.12 };
 
+// s05 (T32): the ISO 216 wall, where T31 drew it in the 1440 x 900 frame (x, top, width in % of the viewport; ar = its
+// height / width), as a plane d m from the camera: behind the sheet and its pieces (~1.2 m), so they cover its lines
+const WALL = { x: 927 / 14.4, top: 92 / 9, w: 417 / 14.4, ar: 586 / 417, d: 2.0 };
 /** horizontal pitch of the drying-line outputs, in % of the viewport width (brief 2B, design system §10) */
 export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
@@ -40,6 +43,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
   const { A, B, F, O, hero = null, bench = null, rim = null, board = null, portrait = null, lineup = null, gens = null, flock = null, arena = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
+  let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
   let reviews = null;                              // s09 (T19): built on approach by world.js (setReviews)
   let printer = null, printN = 0;                  // s06 (T27): built on approach by world.js (setPrinter)
   let printout = null, objv = null;                // s13 (T36): built on approach by world.js (setPrintout)
@@ -61,6 +65,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     print: { on: false, live: false, f: 0, head: { x: 0, y: 0 } },
     torch: { want: false, k: 0, at: [0, 0], used: false },
     clean: { on: false, live: false, drip: false, n: 1, i: 0, t: 0, busy: 0, plane: false, moved: false, qx: -1, qy: -1, hit: null },
+    // s05 (T32): the wall (want/k: shown, eased; dy: the stage's exit, % of the viewport) and the refusal's confetti
+    wall: { want: 0, k: 0, dy: 0, busy: false }, conf: { fired: false, busy: false },
     // s13 (T36): the printout; w = its shot's weight (sprung), sy = the band's centre on screen (%), busy = a corner or
     // the viewer still easing
     pr: { on: false, live: false, w: 0, sy: 50, busy: false, qx: -1, qy: -1 },
@@ -266,6 +272,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.many('T.', { on: live && p1 > 0 ? 1 : 0, p1: live ? p1 : 0, p2: live ? p2 : 0, split1: live ? s1 : 0, split2: live ? s2 : 0, fall: seg(p, 4.4, 4.75) });
       S.setEnum('T.line', !live ? 0 : p1 < 1 ? 1 : (p2 < 1 && s1 > 0.98) ? 2 : (s2 > 0.98 ? 3 : 0));
       S.setEnum('D.mode', p < 0.15 || p > 1.6 ? 'none' : (p > 0.75 && p < 1.3 ? 'fold' : 'a4'));
+      ctx.wall.want = p >= 0.12 && S.w > 0.5 ? 1 : 0; ctx.wall.dy = -Math.max(0, p - 4) * 100;   // T32: the stage scrolls out from 4 vh
       S.light('s05', 1);
     },
     s06(S, p) {
@@ -545,6 +552,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
+    ctx.wall.want = 0;
     state.reset();
     let total = 0;
     for (const s of secs) {
@@ -555,6 +563,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (fn) fn(state, s.p);
     }
     if (ctx.pr.live && ctx.pr.busy && !ctx.reduce) ctx.loop = true;   // T36: a corner or the viewer still easing (set in apply)
+    if (ctx.wall.busy || ctx.conf.busy) ctx.loop = true;           // T32: the wall's fade, the confetti in the air
     state.resolve(total);
   }
 
@@ -1185,6 +1194,42 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       P.busy = busy;
     }
 
+    /* s05 (T32): the ISO 216 wall, camera-relative at T31's place in the frame (the stage's exit carries it up with the
+       page), behind the torn pieces; and the refusal's confetti, puffed out of the third line (between the quarters) */
+    if (wallMesh) {
+      const Wl = ctx.wall, want = Wl.want ? 1 : 0;
+      Wl.k = ctx.reduce ? want : Wl.k + (want - Wl.k) * (1 - Math.exp(-Math.min(dt, 0.1) * 5));
+      if (Math.abs(want - Wl.k) < 0.003) Wl.k = want;
+      Wl.busy = Wl.k !== want;
+      wallMesh.visible = Wl.k > 0.003;
+      if (wallMesh.visible) {
+        camera.updateMatrixWorld();
+        const wm = 2 * WALL.d * Math.tan(camera.fov * DEG / 2) * size.aspect * (WALL.w / 100);      // its width, m
+        camPoint(WALL.x + WALL.w / 2, WALL.top + (WALL.w * size.aspect * WALL.ar) / 2 + Wl.dy, WALL.d, _v);
+        wallMesh.position.copy(_v); wallMesh.quaternion.copy(camera.quaternion); wallMesh.scale.set(wm, wm * WALL.ar, 1);
+        wallMesh.material.opacity = Wl.k;
+      }
+    }
+    if (confetti) {
+      const Cf = ctx.conf;
+      if (!Cf.fired && E.tear.refuse && !ctx.reduce && A.object.visible) {
+        const ks = ['TL', 'TR', 'BL', 'BR'].map((k) => A.piece(k)).filter(Boolean);
+        if (ks.length === 4) {
+          Cf.fired = true;
+          camera.updateMatrixWorld();
+          const right = _fa.setFromMatrixColumn(camera.matrixWorld, 0).normalize(), up = _fb.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+          _fc.set(0, 0, 0);
+          for (const pc of ks) { pc.object.updateMatrixWorld(true); _fc.add(pc.object.localToWorld(_fp.set(0, 0, 0))); }
+          _fc.multiplyScalar(0.25);
+          let half = 0.12;
+          for (const pc of ks) half = Math.max(half, Math.abs(pc.object.localToWorld(_fp.set(0, 0, 0)).sub(_fc).dot(right)) + 0.06);
+          confetti.burst(_fc, right, up, _v.setFromMatrixColumn(camera.matrixWorld, 2).normalize(), half);
+        }
+      }
+      if (confetti.busy) confetti.update(Math.min(dt, 1 / 20));
+      Cf.busy = confetti.busy;
+    }
+
     /* s13b (T37): the cleanup. The session's debris lands in (or beside) the bin one item at a time, the count ticking
        per sheet (ui.js reads ctx.clean.n); the released plane, if any, lands beside it last (it is the sheet still in
        use, so it is not counted). Reduced motion: everything is already in the bin. The cursor pushes the debris: its
@@ -1283,10 +1328,12 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   function setCleanup(c) { cleanup = c; ctx.clean.live = !!c; }
   /** world.js hands over the printout and the .obj viewer once their pages are loaded and compiled (T36) */
   function setPrintout(pr, ov) { printout = pr; objv = ov || null; ctx.pr.live = !!pr; }
+  /** world.js hands over the s05 wall and confetti once built and compiled (T32) */
+  function setS05(o) { confetti = (o && o.confetti) || null; wallMesh = (o && o.wall) || null; }
   /** world.js hands over the review set once its illustrations have loaded (T19) */
   function setReviews(r) { reviews = r; }
   /** world.js hands over the printer once its content is set and compiled (T27) */
   function setPrinter(pr, n) { printer = pr; printN = n; ctx.print.live = !!pr; }
 
-  return { claim, apply, prime, ctx, setCleanup, setReviews, setPrinter, setPrintout };
+  return { setS05, claim, apply, prime, ctx, setCleanup, setReviews, setPrinter, setPrintout };
 }

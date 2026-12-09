@@ -285,6 +285,29 @@
 .tear.is-refusing .tear__perf { animation: shiver 420ms linear 2; opacity: 0.3; }
 .tear.is-grey .tear__perf { opacity: 0.25; }
 @keyframes shiver { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-1.5px); } 75% { transform: translateY(1.5px); } }
+/* T32: the perforation stretch. The dotted line is an SVG path that bows toward the pointer (interactions.js); the torn
+   part follows the same curve (pathLength 1: --torn of it) */
+.tear__svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; display: none; pointer-events: none; }
+.tear.has-stretch .tear__svg { display: block; }
+.tear.has-stretch .tear__perf, .tear.has-stretch .tear__done { display: none; }
+.tear__dots, .tear__cut { fill: none; stroke: var(--text); stroke-width: 1; }
+.tear__dots { stroke-dasharray: 3 4; opacity: 0.85; }
+.tear__cut { stroke-dasharray: var(--torn, 0) 1; }
+.tear.is-refusing .tear__svg { animation: shiver 420ms linear 2; }
+.tear.is-refusing .tear__dots { opacity: 0.3; }
+.tear.is-grey .tear__dots { opacity: 0.25; }
+/* T32: the ISO 216 wall's active size, over the 3D drawing (same place in the 1440 x 900 frame: T31's units). Only the
+   active size draws: its stroke in 200 ms, then its label */
+.s05__wall { left: calc(927 / 1440 * 100vw); top: calc(92 / 900 * var(--vh100, 100vh)); width: calc(417 / 1440 * 100vw); pointer-events: none; display: none; }
+.s05__wall.is-live { display: block; }
+.s05__wall svg { display: block; width: 100%; height: auto; overflow: visible; }
+.s05__wall svg > :is(g, path, rect, line, polyline, text) { visibility: hidden; }
+.s05__wall #wall-active, .s05__wall #wall-active-label { visibility: visible; }
+.s05__wall #wall-active { stroke-dashoffset: 1; }
+.s05__wall #wall-active-label { opacity: 0; }
+.s05__wall.is-draw #wall-active { stroke-dashoffset: 0; transition: stroke-dashoffset 200ms cubic-bezier(0.33, 0, 0.2, 1); }
+.s05__wall.is-draw #wall-active-label { opacity: 1; transition: opacity 200ms ease-out 80ms; }
+.reduce-motion .s05__wall.is-draw #wall-active, .reduce-motion .s05__wall.is-draw #wall-active-label { transition: none; }
 
 /* ======================= s06 · Release notes. ======================= */
 .s06 {
@@ -987,7 +1010,8 @@
 .fold-l__ln--m line { stroke-dasharray: 6 2 1 2 1 2; }          /* mountain: dash-dot-dot (style guide) */
 .fold-l__ln--v line { stroke-dasharray: 4 3; }                  /* valley: dashes */
 /* s05: the result lines sit on a ground-coloured backing (they can pass over the torn pieces) */
-.s05__results { background: var(--ground); padding: 8px 12px; margin: -8px -12px; }
+.s05__results { padding: 8px 12px; margin: -8px -12px; }
+.s05__results:has(> .result:not([hidden])) { background: var(--ground); }   /* T32: no empty strip over the wall */
 
 /* s02 (T8): during the micrometer beat the spec line sits top-left, clear of the bench */
 .s02__note { top: calc(var(--nav-h) + 9%); left: var(--gutter); width: min(340px, 30vw); transform: none; text-align: left; }

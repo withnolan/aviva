@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 
 // short side (m) and share: "A11", A10, A9 (the long side is the short one x sqrt 2)
-const SIZES = [[0.018, 0.55], [0.026, 0.33], [0.037, 0.12]];
+const SIZES = [[0.018, 0.6], [0.026, 0.32], [0.037, 0.08]];
 // effective gravity and drag (a scrap's terminal speed G / K ~ 0.34 m/s: paper, not grit), the swing, the longest life
 const G = 1.1, K = 3.2, SWING = 1.0, LIFE = 4.5, DROP = 0.6;
 
@@ -18,7 +18,7 @@ export class Confetti {
   constructor({ count = 120, seed = 11 } = {}) {
     let a = seed; this.rand = () => { a = (a * 16807) % 2147483647; return (a - 1) / 2147483646; };
     const R = this.rand;
-    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff', side: THREE.DoubleSide }), count);
+    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#808080', side: THREE.DoubleSide }), count);
     m.name = 'confetti'; m.visible = false; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false;
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const c = new THREE.Color();                                   // paper white, a little uneven (before the precompile)
@@ -36,11 +36,11 @@ export class Confetti {
     const R = this.rand, p = this.p, v = this.v;
     this.right.copy(right); this.t = 0; this.busy = true; this.object.visible = true; this.bottom = centre.y - DROP;
     for (let i = 0; i < this.n; i++) {
-      const j = i * 3, s = (R() * 2 - 1) * half;
-      const P = this._v.copy(centre).addScaledVector(right, s).addScaledVector(up, (R() - 0.5) * 0.03).addScaledVector(toward, 0.015 + R() * 0.05);
+      const j = i * 3, s = (R() * 2 - 1) * half * 0.85;
+      const P = this._v.copy(centre).addScaledVector(right, s).addScaledVector(up, (R() - 0.5) * 0.03).addScaledVector(toward, 0.015 + R() * 0.04);
       p[j] = P.x; p[j + 1] = P.y; p[j + 2] = P.z;
       // mostly up, spreading away from the line's centre, a little toward the camera
-      const V = this._v.copy(up).multiplyScalar(0.25 + R() * 0.75).addScaledVector(right, (s / half) * (0.12 + R() * 0.3) + (R() - 0.5) * 0.25).addScaledVector(toward, R() * 0.3);
+      const V = this._v.copy(up).multiplyScalar(0.25 + R() * 0.65).addScaledVector(right, (s / half) * (0.06 + R() * 0.16) + (R() - 0.5) * 0.12).addScaledVector(toward, R() * 0.12);
       v[j] = V.x; v[j + 1] = V.y; v[j + 2] = V.z;
       let r = R(), k = 0; while (k < SIZES.length - 1 && r > SIZES[k][1]) { r -= SIZES[k][1]; k++; }
       const w = SIZES[k][0] * (0.85 + 0.3 * R()); this.sz[i * 2] = w; this.sz[i * 2 + 1] = w * Math.SQRT2;

@@ -7,6 +7,7 @@
 // world is null on the static page: only the Arena, the size picker and the BibTeX copy work there.
 import { E, tween, timeline } from './events.js';
 import { copy, sanitise } from './copy.js';
+import { FEATURES } from './config.js';
 import { clamp, damp, seg } from './util.js';
 import { setVar } from './ui.js';
 import { magnetize } from './magnetic.js';
@@ -209,6 +210,38 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   const r1 = $('#s05-r1'), r2 = $('#s05-r2'), refuse = $('#s05-refuse');
   const T = { holding: false, dragging: false, stage: 1, announced: 0, refused: false, line: null };
   E.tear.refuse = 0;
+  // T32: the perforation stretch. The dotted line is an SVG path that bows toward the pointer: a soft bump under it,
+  // strongest ~45 px off the line, none on it or far away; the torn part follows the same curve
+  const perfSvg = FEATURES.confetti && tearLine ? $('.tear__svg', tearLine) : null;
+  const perfDots = perfSvg && $('.tear__dots', perfSvg), perfCut = perfSvg && $('.tear__cut', perfSvg);
+  const PS = { b: 0, u: 0, d: '', t: performance.now() };
+  if (perfDots && perfCut && tear) tear.classList.add('has-stretch');
+  function perfStretch(L) {
+    if (!perfDots || !perfCut) return;
+    const now = performance.now(), dt = Math.min(0.1, (now - PS.t) / 1000), P = E.pointer; PS.t = now;
+    let bt = 0, ut = PS.u;
+    if (P.on && !reduce) {
+      const dx = P.x - L.x, dy = P.y - L.y, c = Math.cos(L.rot), s = Math.sin(L.rot), u = dx * c + dy * s, v = -dx * s + dy * c;
+      if (u > -60 && u < L.len + 60 && Math.abs(v) < 180) { bt = v * 0.7 * Math.exp(-Math.abs(v) / 45); ut = clamp(u, 0, L.len); }
+    }
+    const k = 1 - Math.exp(-dt * 14);
+    PS.u = Math.abs(PS.b) < 0.05 ? ut : PS.u + (ut - PS.u) * k;
+    PS.b += (bt - PS.b) * k; if (Math.abs(PS.b) < 0.02 && bt === 0) PS.b = 0;
+    const N = 40, w = Math.max(40, L.len * 0.18); let d = '';
+    for (let i = 0; i <= N; i++) { const x = (L.len * i) / N; d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + (22 + PS.b * Math.exp(-(((x - PS.u) / w) ** 2))).toFixed(2); }
+    if (d !== PS.d) { PS.d = d; perfDots.setAttribute('d', d); perfCut.setAttribute('d', d); }
+  }
+  // T32: the wall's active size (world.js injects the drawing): its stroke draws on when the size changes
+  const wallHost = FEATURES.confetti ? $('#s05-wall') : null; let wallSize = null;
+  function setWallSize(sz) {
+    if (!wallHost || sz === wallSize) return;
+    const a = wallHost.querySelector('#wall-active'), l = wallHost.querySelector('#wall-active-label');
+    if (!a) return;
+    wallSize = sz;
+    if (sz) { a.setAttribute('href', '#wall-' + sz); if (l) l.setAttribute('href', '#wall-label-' + sz); }
+    wallHost.classList.remove('is-draw');
+    if (sz) { void wallHost.getBoundingClientRect(); wallHost.classList.add('is-draw'); }
+  }
   function tearStage() {
     const t = world ? world.ctx.tear : null;
     if (!t || !t.live) return 0;
@@ -227,6 +260,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       if (E.tear.p2 >= 1) tween(E.tear, { split2: 1, duration: reduce ? 0.3 : 0.85, ease: 'power2.inOut' });
     } else if (stage === 3 && !T.refused) {
       T.refused = true; E.tear.refuse = 1;
+      if (FEATURES.confetti && !reduce && world && sr05) sr05.textContent = copy('s05.g.confetti.sr');   // T32: with the puff
       tear && tear.classList.add(reduce ? 'is-grey' : 'is-refusing');
       setTimeout(() => tear && tear.classList.add('is-grey'), reduce ? 0 : 900);
     }
@@ -487,12 +521,17 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
           setVar(tearLine, '--len', T.line.len.toFixed(1)); setVar(tearLine, '--rot', T.line.rot.toFixed(4));
           setVar(tearLine, '--torn', (stage === 1 ? t.p1 : stage === 2 ? t.p2 : 0).toFixed(3));
         }
+        if (T.line) perfStretch(T.line);
         setHidden(instr1, stage !== 1);
         setHidden(instr2, stage !== 2);
       }
       setVar(hold, '--hold', (stage === 1 ? t.p1 : stage === 2 ? t.p2 : stage === 3 ? 1 : 0).toFixed(3));
       const inBeat = s05.w > 0.5 && s05.p >= 1.6 && s05.p < 4.4;
       setHidden(r1, !(inBeat && t.s1 > 0.9 && t.s2 <= 0.9));
+      // T32: a passive visitor sees the third line refuse too (and the confetti); the wall's active size follows the sheet:
+      // A4, A5 while folded and after the first tear, A6 after the second, A4 again when the fresh sheet arrives
+      if (FEATURES.confetti && stage === 3 && !T.refused && s05.w > 0.5 && s05.p >= 4.05 && s05.p < 4.4) advance(3, 0);
+      setWallSize(!(s05.w > 0.5) ? '' : s05.p >= 4.75 ? 'a4' : t.s2 > 0.9 ? 'a6' : (t.s1 > 0.9 || (s05.p > 0.85 && s05.p < 1.4)) ? 'a5' : 'a4');
       setHidden(r2, !(inBeat && t.s2 > 0.9 && !T.refused));
       setHidden(refuse, !(inBeat && T.refused));
       if (s05.p >= 4.75 && s05.w > 0.5 && t.p1 > 0 && !E.tear.counted) {

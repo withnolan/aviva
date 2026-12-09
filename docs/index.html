@@ -375,6 +375,9 @@
           </div>
         </dl>
 
+        <!-- T32: the ISO 216 wall. world.js injects T31's SVG here (its title and description for screen readers); the
+             drawing shows as a 3D plane behind the torn pieces, and this copy draws only the active size over it -->
+        <div class="s05__wall" id="s05-wall" data-at="0.15"></div>
         <div class="s05__distil" data-at="1.65" data-until="4.6">
           <p class="eyebrow" data-copy="s05.g.eyebrow">DISTILLATION</p>
           <h3 class="h3" data-copy="s05.g.h3" data-split>Distil it.</h3>
@@ -386,6 +389,7 @@
           <div class="tear__line" id="tear-line">
             <span class="tear__perf" aria-hidden="true"></span>
             <span class="tear__done" aria-hidden="true"></span>
+            <svg class="tear__svg" aria-hidden="true" focusable="false"><path class="tear__dots"/><path class="tear__cut" pathLength="1"/></svg>
             <span class="tear__instr micro" data-copy="s05.g.instr">DRAG ALONG THE LINE TO DISTIL</span>
             <span class="tear__instr tear__instr--again micro" data-copy="s05.g.instr2" hidden>AGAIN</span>
           </div>

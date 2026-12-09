@@ -55,6 +55,9 @@ export const FEATURES = {
   printer: true,           // T27 s06: the dot-matrix printer printing the changelog (checked by work/scripts/web/s06-printer.mjs). Off: the DOM list.
   torch: true,             // T28 s06: the cursor lamp behind the sheet (same check). Off: the old watermark cue.
   cleanup: true,           // T37 s13b: the 3D bin and debris (paper/cleanup.js). Off: the copy alone, with the final count.
+  confetti: true,          // T32 s05: the refusal's confetti puff (confetti.js), the ISO 216 wall with its active size
+                           // (T31's SVG: a 3D plane behind the pieces + the DOM highlight), the perforation stretch.
+                           // Off: s05 as before.
   printout: true,          // T36 s13: the paper's eight pages on the floor (corner curl under the cursor) and the .obj viewer
                            // (paper/printout.js). Off: the DOM article alone (the band and the viewer slot are not shown).
 };

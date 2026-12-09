@@ -113,7 +113,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // (deleting them in the new context only produces "object does not belong to this context" warnings)
     if (W) stage.scene.clear();
     pinned.length = 0; pinCount = -1;
-    cleanupP = null; reviewsP = null; printerP = null; printoutP = null; printoutRef = null;
+    cleanupP = null; reviewsP = null; printerP = null; s05P = null; printoutP = null; printoutRef = null;
     W = await build();
     await prepare();
   }
@@ -134,6 +134,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   /** s13b (T37): the cleanup (the bin and the session's debris) is built when the visitor nears s13, not at boot: its
    *  constructor fetches the baked crumple (usually already there from warm()), and its bin's materials are compiled
    *  before its first frame. The choreography gets it once it is ready. */
+  let s05P = null;
   let cleanupP = null, reviewsP = null, printerP = null, printoutP = null, printoutRef = null;
   /** s13 (T36): the printout (eight sheets carrying the paper's page renders, ~0.6 MB of WebP) and the .obj viewer, built
    *  from mid-s12. Decision #49: no lights of their own; both variants of the pages' material (flat and with the corner
@@ -180,6 +181,38 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       return pr;
     })().catch((e) => { console.warn('[aviva] printer:', e && e.message); return null; });
     return printerP;
+  }
+  /** s05 (T32): the ISO 216 wall (T31's drawing, rasterised once into a texture on a plane behind the torn pieces; the
+   *  DOM keeps a copy of the SVG that draws only the active size over it) and the refusal's confetti (none in reduced
+   *  motion). Built from late s04; both compiled for the constant light set before their first frame (decision #49) */
+  function ensureS05() {
+    if (s05P || !FEATURES.confetti || !W) return s05P;
+    const w = W;
+    s05P = (async () => {
+      const r = stage.renderer, out = { confetti: null, wall: null };
+      if (!reduced) {
+        const { Confetti } = await import('./confetti.js');
+        out.confetti = new Confetti({ count: 90 }); stage.scene.add(out.confetti.object);
+        await precompile(out.confetti.object);
+      }
+      try {
+        const txt = await (await fetch(new URL('../assets/illustrations/iso216-wall.svg', import.meta.url))).text();
+        const url = URL.createObjectURL(new Blob([txt.replace('</style>', '#wall-active,#wall-active-label{display:none}</style>')], { type: 'image/svg+xml' }));
+        const img = new Image(); img.src = url; await img.decode();
+        const c = document.createElement('canvas'); c.width = 834; c.height = 1172;     // 2x the drawing's 417 x 586 px
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 }));
+        m.name = 's05.wall'; m.visible = false; m.frustumCulled = false; stage.scene.add(m);
+        await precompile(m); try { r.initTexture(tex); } catch { /* uploads on first use */ }
+        out.wall = m;
+        const host = document.getElementById('s05-wall');
+        if (host) { host.innerHTML = txt; host.classList.add('is-live'); }
+      } catch (e) { console.warn('[aviva] s05 wall:', e && e.message); }
+      if (W === w) { w.choreo.setS05(out); dirty = Math.max(dirty, 1); }
+      return out;
+    })().catch((e) => { console.warn('[aviva] s05:', e && e.message); return null; });
+    return s05P;
   }
   /** compile an object's materials before its first frame (in parallel where the browser can; else three warns) */
   async function precompile(obj) {
@@ -356,6 +389,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (!cleanupP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -1.5) ensureCleanup(); }
     if (!reviewsP && scroll.byKey) { const s08 = scroll.byKey('s08'); if (s08 && s08.raw > -1.5) ensureReviews(); }
     if (!printerP && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -1.5) ensurePrinter(); }
+    if (!s05P && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -2.5) ensureS05(); }
     if (!printoutP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -2.5) ensurePrintout(); }
     choreo.claim(scroll.secs, { reduce: reduced });
     const moving = springs.step(dt);
