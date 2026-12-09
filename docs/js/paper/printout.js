@@ -1,41 +1,45 @@
 // printout.js: the s13 printout (brief 11.1 row s13, 5.12, T36). The paper's eight pages (docs/assets/paper/pages/
 // page-N.webp, rasterised from docs/research/aviva-a4.pdf by work/scripts/paper-proto/pages.sh) as real sheets lying in
-// a 4 x 2 grid with 20 mm gaps on the studio floor, each with a slight natural curl; the page under the cursor peels its
-// nearest corner up toward it (the sheet's curl: r 20 mm, up to 25 deg). Each render is turned into ink on the sheet
-// (its darkness becomes the overlay's alpha), so the paper keeps its own fibres, light and edges.
+// a 4 x 2 grid with 20 mm gaps on the studio floor, each with a slight natural curl. The page under the cursor peels its
+// nearest corner up toward it: a tight roll (r 12 mm, a 90 mm flap) that rises as the cursor nears that corner, up to
+// 72 deg, so even a near corner seen from the -35 deg camera stands up and shows its shaded underside (T36b; it was r 20
+// mm and 25 deg, which read as a notch). Each render is ink on the sheet (its darkness is the overlay's alpha), so the
+// paper keeps its own fibres, light and edges; that ink is baked offline (ink-N.webp, by work/scripts/paper-proto/
+// ink-pages.mjs) and decoded off the main thread, so building the printout costs no pixel pass (T36b).
 // And the .obj viewer: docs/research/aviva-a4.obj parsed as is and drawn as a wireframe (graphite edges, ink-blue vertex
 // dots) that turns on drag or the arrow keys, with a little inertia and a slow idle turn until first touched.
 //
-//   const printout = system.createPrintout();    // { object, pages, ready, hover(x, z), update(dt) }
+//   const printout = system.createPrintout();    // { object, pages, ready, busy, hover(x, z), update(dt) }
 //   scene.add(printout.object);                   // origin: the floor at the grid's centre; +z toward the camera
 //   printout.pages[i] = { n, sheet }              // page 1 top-left (far row 1-4, near row 5-8)
 //   printout.hover(x, z);                         // the cursor on the floor (printout space); hover(null) lets the pages settle
 //   printout.update(dt);                          // every frame: the corner curl's ease
+//   printout.busy                                 // true while a corner is still moving (render while true)
 //
-//   const model = system.createObjViewer({ size: 0.12 });   // { object, ready, drag(dx, dy), turn(yaw, pitch), update(dt) }
+//   const model = system.createObjViewer({ size: 0.12 });   // { object, ready, busy, drag(dx, dy), turn(yaw, pitch), update(dt) }
 //   model.drag(dxPx, dyPx);                       // pointer drag (px); arrow keys: drag(+-30, 0) / drag(0, +-30)
+//   model.busy                                    // true while idle-turning or easing toward a drag (render while true)
 //
 // Cost: 8 light sheets (64 x 91 segments; ~190 k triangles with their shadows), 8 page textures at 620 x 877 (~17 MB of
 // GPU memory with mipmaps); the viewer 2 draws.
 import * as THREE from 'three';
 
-const W = 0.21, H = 0.297, CURL = { r: 0.02, angle: THREE.MathUtils.degToRad(25), size: 0.075 };
+const W = 0.21, H = 0.297, CURL = { r: 0.012, angle: THREE.MathUtils.degToRad(72), size: 0.09 };
+const TRANS = 0.1;                        // less light through the pages, so a lifted flap's underside reads as shade
+const REACH = 0.16;                       // the cursor's distance (m) from a corner at which that corner starts to rise past its rest lift
 
-function inkTexture(img) {
-  // the page as ink: alpha = its darkness (white paper drops out), colour kept, so figures keep their hue
-  const c = document.createElement('canvas'); c.width = 620; c.height = 877; const x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(img, 0, 0, c.width, c.height);
-  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
-  // colour-to-alpha against the white paper (a0 keeps every hue exactly), then neutral type prints a little denser than
-  // the render (alpha x1.5, so thin strokes stay legible at a distance); coloured figure pixels keep their own alpha
-  for (let i = 0; i < p.length; i += 4) {
-    const mn = Math.min(p[i], p[i + 1], p[i + 2]), mx = Math.max(p[i], p[i + 1], p[i + 2]), a0 = (255 - mn) / 255;
-    const grey = 1 - Math.min(1, Math.max(0, ((mx - mn) / 255 - 0.06) / 0.14));
-    for (let ch = 0; ch < 3; ch++) p[i + ch] = a0 > 0.001 ? Math.min(255, Math.max(0, Math.round((p[i + ch] - (1 - a0) * 255) / a0))) : 0;
-    p[i + 3] = Math.round(Math.min(1, a0 * (1 + 0.5 * grey)) * 255);
+async function loadInk(url) {
+  // a baked ink page (alpha = the render's darkness, colour kept): decoded off the main thread as an ImageBitmap,
+  // straight alpha, pre-flipped; an <img> where createImageBitmap's options are missing. null if it does not load
+  let t = null;
+  try {
+    const blob = await (await fetch(url)).blob();
+    const bmp = await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    t = new THREE.Texture(bmp); t.flipY = false;
+  } catch {
+    try { const im = new Image(); im.src = url; await im.decode(); t = new THREE.Texture(im); } catch { return null; }
   }
-  x.putImageData(d, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
 
 export class Printout {
@@ -46,38 +50,42 @@ export class Printout {
       const col = i % 4, row = Math.floor(i / 4), x = (col - 1.5) * (W + gap) + (R() - 0.5) * 0.006, z = (row - 0.5) * (H + gap) + (R() - 0.5) * 0.006;
       const sheet = sys.createSheet({ name: 'page' + (i + 1), seed: 400 + i, segments: [64, 91] });
       sheet.object.rotation.set(-Math.PI / 2, 0, (R() - 0.5) * 0.035); sheet.object.position.set(x, 0.0005, z);
-      sheet.set({ cockle: 0.0006 });
+      sheet.set({ cockle: 0.0006, translucency: TRANS });
       this.object.add(sheet.object);
       this.pages.push({ n: i + 1, sheet, x, z, curl: 0, want: 0, corner: 'br', next: 'br' });
     }
-    const load = (n) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = base + 'page-' + n + '.webp'; });
     this.ready = Promise.all(this.pages.map(async (p) => {
-      const img = await load(p.n); if (img) { p.texture = inkTexture(img); p.sheet.set({ overlay: { texture: p.texture, opacity: 1, face: 1, ink: 0.6 } }); }
+      p.texture = await loadInk(base + 'ink-' + p.n + '.webp');
+      if (p.texture) p.sheet.set({ overlay: { texture: p.texture, opacity: 1, face: 1, ink: 0.6 } });
     }));
   }
-  /** the cursor on the floor (printout space x, z): the page under it lifts the corner nearest to it */
+  /** the cursor on the floor (printout space x, z): the page under it lifts the corner nearest to it, a little anywhere
+   *  on the page and all the way as the cursor reaches that corner */
   hover(x, z) {
     this._hover = x === null || x === undefined ? null : [x, z];
     for (const p of this.pages) {
       const dx = this._hover ? this._hover[0] - p.x : 9, dz = this._hover ? this._hover[1] - p.z : 9;
       const on = Math.abs(dx) < W / 2 && Math.abs(dz) < H / 2;
       p.next = on ? (dz < 0 ? 't' : 'b') + (dx > 0 ? 'r' : 'l') : p.next;   // the sheet's top (+y) lies away from the camera (-z)
-      p.want = on ? 1 : 0;
+      const near = Math.max(0, 1 - Math.hypot(W / 2 - Math.abs(dx), H / 2 - Math.abs(dz)) / REACH);
+      p.want = on ? 0.25 + 0.75 * near * near * (3 - 2 * near) : 0;
     }
     return this;
   }
+  /** true while a corner is still moving toward its target (the scene keeps rendering while true) */
+  get busy() { return this.pages.some((p) => Math.abs(p.want - p.curl) > 0.003 || p.next !== p.corner); }
   update(dt = 1 / 60) {
     for (const p of this.pages) {
       // a new corner only once the old one has settled
       const want = p.next !== p.corner ? 0 : p.want; if (p.next !== p.corner && p.curl < 0.02) p.corner = p.next;
-      const c = p.curl + (want - p.curl) * (1 - Math.exp(-dt * 6));
+      const c = p.curl + (want - p.curl) * (1 - Math.exp(-dt * (want > p.curl ? 6 : 9)));   // rises, then drops a little quicker
       if (Math.abs(c - p.curl) > 1e-4 || (c < 0.002 && p.curl >= 0.002)) {
         p.curl = c; p.sheet.set({ curl: c > 0.002 ? { corner: p.corner, t: c, ...CURL } : null });
       }
     }
     return this;
   }
-  dispose() { for (const p of this.pages) { p.sheet.dispose(); if (p.texture) p.texture.dispose(); } this.object.removeFromParent(); }
+  dispose() { for (const p of this.pages) { p.sheet.dispose(); if (p.texture) { p.texture.dispose(); if (p.texture.image && p.texture.image.close) p.texture.image.close(); } } this.object.removeFromParent(); }
 }
 
 export class ObjViewer {
@@ -113,6 +121,8 @@ export class ObjViewer {
   /** pointer drag in px (or arrow keys as +-30 px steps): turns the model, and stops the idle turn */
   drag(dx = 0, dy = 0) { this.auto = false; this.tYaw += dx * 0.01; this.tPitch = THREE.MathUtils.clamp(this.tPitch + dy * 0.01, -1.3, 1.3); return this; }
   turn(yaw, pitch) { this.auto = false; this.tYaw = yaw; this.tPitch = pitch; return this; }
+  /** true while idle-turning or still easing toward the last drag/turn (the scene keeps rendering while true) */
+  get busy() { return this.auto || Math.abs(this.tYaw - this.yaw) > 1e-4 || Math.abs(this.tPitch - this.pitch) > 1e-4; }
   update(dt = 1 / 60) {
     if (this.auto) this.tYaw += dt * 0.25;
     const k = 1 - Math.exp(-dt * 8); this.yaw += (this.tYaw - this.yaw) * k; this.pitch += (this.tPitch - this.pitch) * k;

@@ -1167,7 +1167,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         }
         printout.hover(hx, hz);
         printout.update(kd);
-        for (const pg of printout.pages) if (Math.abs(pg.want - pg.curl) > 0.003 || pg.next !== pg.corner) { busy = true; break; }
+        if (printout.busy) busy = true;
       }
       const M = E.layout.s13m;
       if (objv) {
@@ -1179,7 +1179,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
           objv.object.quaternion.copy(camera.quaternion);
           objv.object.scale.setScalar((((M.s * PRINT.fill) / size.h) * 2 * PRINT.vd * Math.tan(camera.fov * DEG / 2)) / PRINT.size);
           objv.update(kd);
-          if (!ctx.reduce && (objv.auto || Math.abs(objv.tYaw - objv.yaw) > 1e-4 || Math.abs(objv.tPitch - objv.pitch) > 1e-4)) busy = true;
+          if (!ctx.reduce && objv.busy) busy = true;
         }
       }
       P.busy = busy;
