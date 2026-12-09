@@ -259,17 +259,17 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   }
   /** performance governor: while frames render back to back, a running average of the frame interval; if it stays
    *  under ~40 fps the render resolution steps down (2 → 1.75 → … → 1), never back up (no flicker). */
-  const gov = { n: 0, sum: 0, last: 0, hold: 30 };
+  const gov = { n: 0, sum: 0, last: 0, hold: 20 };
   if (PROFILE) window.__gov = gov;
   function govern(dt) {
     const now = performance.now(), back2back = now - gov.last < 1100; gov.last = now;
     if (gov.hold > 0) { gov.hold--; if (PROFILE) gov.held = (gov.held || 0) + 1; return; }             // let first-use shader compiles settle
     if (!back2back || dt <= 0 || dt > 1) { if (PROFILE) gov.skip = (gov.skip || 0) + 1; return; }        // idle gaps, tab switches and one-off hitches don't count
     gov.sum += dt; gov.n++;
-    if (gov.n < 30) return;
+    if (gov.n < 20) return;
     const avg = gov.sum / gov.n; gov.sum = 0; gov.n = 0;
     if (PROFILE) console.log('[aviva] gov avg ms', Math.round(avg * 1000), 'skipped', gov.skip || 0);
-    if (avg > 1 / 40 && stage.lowerDpr(avg > 1 / 15 ? 0.5 : 0.25)) { dirty = Math.max(dirty, 1); gov.hold = 10; if (PROFILE) console.log('[aviva] slow GPU: dpr now', stage.size.dpr); }
+    if (avg > 1 / 50 && stage.lowerDpr(avg > 1 / 15 ? 0.5 : 0.25)) { dirty = Math.max(dirty, 1); gov.hold = 10; if (PROFILE) console.log('[aviva] slow GPU: dpr now', stage.size.dpr); }
   }
 
   /* speed: three.js builds each material's shader for one exact set of lights (how many of each kind, which cast

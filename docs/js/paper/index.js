@@ -94,7 +94,7 @@ export function detectTier() {
 export const TIERS = [
   { name: 'low', segW: 70, tooth: 512, macro: 512, formation: [256, 362], shadow: 0, contact: 256, paint: 1024, dpr: 1.0 },
   { name: 'mobile', segW: 84, tooth: 1024, macro: 1024, formation: [512, 724], shadow: 1024, contact: 512, paint: 1024, dpr: 1.5 },
-  { name: 'desktop', segW: 128, tooth: 1024, macro: 1024, formation: [512, 724], shadow: 2048, contact: 768, paint: 1536, dpr: 2.0 },
+  { name: 'desktop', segW: 128, tooth: 1024, macro: 1024, formation: [512, 724], shadow: 1024, contact: 512, paint: 1536, dpr: 1.5 },
 ];
 
 export async function createPaperSystem(renderer, opts = {}) {

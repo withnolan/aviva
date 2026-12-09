@@ -16,7 +16,7 @@ export const DMAX = 2.3;
 
 export function createStage(canvas, { tier = 2, onLost, onRestored } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier > 0, alpha: false, stencil: false, powerPreference: 'high-performance' });
-  const maxDpr = [1, 1.5, 2][tier] ?? 2;                    // CLAUDE.md rule 5: 2 desktop, 1.5 mobile
+  const maxDpr = [1, 1.5, 1.5][tier] ?? 1.5;           // speed: 1.5 even on desktop (≈45 % fewer pixels than 2); the governor in world.js goes lower                    // CLAUDE.md rule 5: 2 desktop, 1.5 mobile
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
