@@ -192,7 +192,7 @@ export class LightRig {
       sh.intensity = S.key.shadow ?? 1;
       sh.camera.near = Math.max(0.05, d * 0.4); sh.camera.far = d * 2.5 + 0.5;
       sh.normalBias = Math.max(0.0003, texelMM * 0.0008);
-      this.key.castShadow = (S.key.shadow ?? 1) > 0;
+      this.key.castShadow = this.shadowEnabled;   // never toggled (a toggle recompiles every material); shadow: 0 = intensity 0
     }
     const dir = (L, s) => {
       L.position.copy(this.focus).addScaledVector(toWorld(s.dir), 3);

@@ -105,10 +105,12 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     return { paper, A, B, F, O, hero, bench, props, paint, state, springs, choreo };
   }
 
+  const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
   async function rebuild() {
     // after a context loss every GL object of the old world died with the context: drop them, never dispose them
     // (deleting them in the new context only produces "object does not belong to this context" warnings)
     if (W) stage.scene.clear();
+    pinned.length = 0; pinCount = -1;
     cleanupP = null; reviewsP = null; printerP = null;
     W = await build();
     await prepare();
@@ -118,7 +120,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   async function prepare() {
     try { W.paper.ensureMacro(); } catch { /* optional */ }
     try { W.choreo.prime(); } catch (e) { console.warn('[aviva] prime:', e && e.message); }
-    try { await W.paper.prepare(stage.renderer, stage.scene, stage.camera); } catch (e) { console.warn('[aviva] precompile:', e && e.message); }
+    try { lightsOn(); await W.paper.prepare(stage.renderer, stage.scene, stage.camera); lightsRestore(); } catch (e) { console.warn('[aviva] precompile:', e && e.message); }
     dirty = 4;
   }
 
@@ -153,8 +155,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   async function precompile(obj) {
     try {
       const r = stage.renderer;
-      if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) await r.compileAsync(obj, stage.camera, stage.scene);
-      else r.compile(obj, stage.camera, stage.scene);
+      lightsOn();                                   // compile for the same light set the frames will use
+      if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) { const p = r.compileAsync(obj, stage.camera, stage.scene); lightsRestore(); await p; }
+      else { r.compile(obj, stage.camera, stage.scene); lightsRestore(); }
     } catch { /* compiles on first use */ }
   }
   /** s09 (T19): the six standees (~0.7 MB of illustrations) are built when the visitor nears s08, not at boot */
@@ -180,8 +183,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       await c.ready;
       try {                                            // compileAsync only where it can run in parallel (else three warns)
         const r = stage.renderer;
-        if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) await r.compileAsync(c.object, stage.camera, stage.scene);
-        else r.compile(c.object, stage.camera, stage.scene);
+        lightsOn();
+        if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) { const p = r.compileAsync(c.object, stage.camera, stage.scene); lightsRestore(); await p; }
+        else { r.compile(c.object, stage.camera, stage.scene); lightsRestore(); }
       } catch { /* compiles on first use */ }
       if (W === w) { w.choreo.setCleanup(c); dirty = Math.max(dirty, 1); }
       return c;
@@ -258,14 +262,42 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (avg > 1 / 40 && stage.lowerDpr(avg > 1 / 15 ? 0.5 : 0.25)) { dirty = Math.max(dirty, 1); gov.hold = 10; if (PROFILE) console.log('[aviva] slow GPU: dpr now', stage.size.dpr); }
   }
 
+  /* speed: three.js builds each material's shader for one exact set of lights (how many of each kind, which cast
+     shadows). A light inside a hidden section, or a light switched off, drops out of that set, and then every material
+     on screen recompiles: the 1–3 s freezes at section changes. So the set never changes: section lights live at the
+     scene root and follow their section, at zero strength while it is hidden, and no light is ever switched off. */
+  function pinLights() {
+    const sc = stage.scene;
+    if (sc.children.length === pinCount) return;
+    const found = [];
+    sc.traverse((o) => { if (o.isLight && o.parent && o.parent !== sc) found.push(o); });
+    for (const L of found) { const home = L.parent; home.remove(L); sc.add(L); L.matrixAutoUpdate = false; pinned.push({ L, home, k: 0 }); }
+    pinCount = sc.children.length;
+  }
+  function shown(o) { let p = o; for (; p && p !== stage.scene; p = p.parent) if (!p.visible) return false; return p === stage.scene; }
+  function lightsOn() {
+    pinLights();
+    const sc = stage.scene;
+    sc.updateMatrixWorld();
+    for (const L of sc.children) if (L.isLight) L.visible = true;
+    for (const P of pinned) {
+      const L = P.L;
+      L.updateMatrix(); L.matrix.premultiply(P.home.matrixWorld); L.matrixWorldNeedsUpdate = true;
+      P.k = L.intensity; if (!shown(P.home)) L.intensity = 0;
+    }
+  }
+  function lightsRestore() { for (const P of pinned) P.L.intensity = P.k; }
+
   function render() {
     const r = stage.renderer;
+    lightsOn();
     r.setRenderTarget(null);
     r.clear();
     const D = W.choreo.ctx.dof;
     if (D && D.k > 0.01) dofPass(r, D.k, D.focus); else r.render(stage.scene, stage.camera);
     const bl = W.props.bleed;
     if (bl.active) { const ac = r.autoClear; r.autoClear = false; r.render(bl.scene, bl.camera); r.autoClear = ac; }   // over the scene
+    lightsRestore();
   }
   const veilEl = canvas.parentElement && canvas.parentElement.classList.contains('gl') ? canvas.parentElement : null;
   function veil() {
