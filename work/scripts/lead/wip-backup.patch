@@ -1,5 +1,5 @@
 diff --git a/docs/css/sections.css b/docs/css/sections.css
-index bf9dffd..8a68f46 100644
+index bf9dffd..c78e002 100644
 --- a/docs/css/sections.css
 +++ b/docs/css/sections.css
 @@ -285,6 +285,29 @@
@@ -32,6 +32,16 @@ index bf9dffd..8a68f46 100644
  
  /* ======================= s06 · Release notes. ======================= */
  .s06 {
+@@ -987,7 +1010,8 @@
+ .fold-l__ln--m line { stroke-dasharray: 6 2 1 2 1 2; }          /* mountain: dash-dot-dot (style guide) */
+ .fold-l__ln--v line { stroke-dasharray: 4 3; }                  /* valley: dashes */
+ /* s05: the result lines sit on a ground-coloured backing (they can pass over the torn pieces) */
+-.s05__results { background: var(--ground); padding: 8px 12px; margin: -8px -12px; }
++.s05__results { padding: 8px 12px; margin: -8px -12px; }
++.s05__results:has(> .result:not([hidden])) { background: var(--ground); }   /* T32: no empty strip over the wall */
+ 
+ /* s02 (T8): during the micrometer beat the spec line sits top-left, clear of the bench */
+ .s02__note { top: calc(var(--nav-h) + 9%); left: var(--gutter); width: min(340px, 30vw); transform: none; text-align: left; }
 diff --git a/docs/index.html b/docs/index.html
 index d727012..ee009b8 100644
 --- a/docs/index.html
@@ -166,6 +176,43 @@ index 2ffd77b..de049d5 100644
 -  return { claim, apply, prime, ctx, setCleanup, setReviews, setPrinter, setPrintout };
 +  return { setS05, claim, apply, prime, ctx, setCleanup, setReviews, setPrinter, setPrintout };
  }
+diff --git a/docs/js/confetti.js b/docs/js/confetti.js
+index b03d946..4616693 100644
+--- a/docs/js/confetti.js
++++ b/docs/js/confetti.js
+@@ -10,7 +10,7 @@
+ import * as THREE from 'three';
+ 
+ // short side (m) and share: "A11", A10, A9 (the long side is the short one x sqrt 2)
+-const SIZES = [[0.018, 0.55], [0.026, 0.33], [0.037, 0.12]];
++const SIZES = [[0.018, 0.6], [0.026, 0.32], [0.037, 0.08]];
+ // effective gravity and drag (a scrap's terminal speed G / K ~ 0.34 m/s: paper, not grit), the swing, the longest life
+ const G = 1.1, K = 3.2, SWING = 1.0, LIFE = 4.5, DROP = 0.6;
+ 
+@@ -18,7 +18,7 @@ export class Confetti {
+   constructor({ count = 120, seed = 11 } = {}) {
+     let a = seed; this.rand = () => { a = (a * 16807) % 2147483647; return (a - 1) / 2147483646; };
+     const R = this.rand;
+-    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff', side: THREE.DoubleSide }), count);
++    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#808080', side: THREE.DoubleSide }), count);
+     m.name = 'confetti'; m.visible = false; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false;
+     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+     const c = new THREE.Color();                                   // paper white, a little uneven (before the precompile)
+@@ -36,11 +36,11 @@ export class Confetti {
+     const R = this.rand, p = this.p, v = this.v;
+     this.right.copy(right); this.t = 0; this.busy = true; this.object.visible = true; this.bottom = centre.y - DROP;
+     for (let i = 0; i < this.n; i++) {
+-      const j = i * 3, s = (R() * 2 - 1) * half;
+-      const P = this._v.copy(centre).addScaledVector(right, s).addScaledVector(up, (R() - 0.5) * 0.03).addScaledVector(toward, 0.015 + R() * 0.05);
++      const j = i * 3, s = (R() * 2 - 1) * half * 0.85;
++      const P = this._v.copy(centre).addScaledVector(right, s).addScaledVector(up, (R() - 0.5) * 0.03).addScaledVector(toward, 0.015 + R() * 0.04);
+       p[j] = P.x; p[j + 1] = P.y; p[j + 2] = P.z;
+       // mostly up, spreading away from the line's centre, a little toward the camera
+-      const V = this._v.copy(up).multiplyScalar(0.25 + R() * 0.75).addScaledVector(right, (s / half) * (0.12 + R() * 0.3) + (R() - 0.5) * 0.25).addScaledVector(toward, R() * 0.3);
++      const V = this._v.copy(up).multiplyScalar(0.25 + R() * 0.65).addScaledVector(right, (s / half) * (0.06 + R() * 0.16) + (R() - 0.5) * 0.12).addScaledVector(toward, R() * 0.12);
+       v[j] = V.x; v[j + 1] = V.y; v[j + 2] = V.z;
+       let r = R(), k = 0; while (k < SIZES.length - 1 && r > SIZES[k][1]) { r -= SIZES[k][1]; k++; }
+       const w = SIZES[k][0] * (0.85 + 0.3 * R()); this.sz[i * 2] = w; this.sz[i * 2 + 1] = w * Math.SQRT2;
 diff --git a/docs/js/config.js b/docs/js/config.js
 index 7176c73..a7b163c 100644
 --- a/docs/js/config.js
@@ -258,7 +305,7 @@ index d2118ba..ff84c9d 100644
        setHidden(refuse, !(inBeat && T.refused));
        if (s05.p >= 4.75 && s05.w > 0.5 && t.p1 > 0 && !E.tear.counted) {
 diff --git a/docs/js/world.js b/docs/js/world.js
-index a6a8d46..d8286f0 100644
+index a6a8d46..6a4c643 100644
 --- a/docs/js/world.js
 +++ b/docs/js/world.js
 @@ -113,7 +113,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
@@ -292,7 +339,7 @@ index a6a8d46..d8286f0 100644
 +      const r = stage.renderer, out = { confetti: null, wall: null };
 +      if (!reduced) {
 +        const { Confetti } = await import('./confetti.js');
-+        out.confetti = new Confetti({ count: 120 }); stage.scene.add(out.confetti.object);
++        out.confetti = new Confetti({ count: 90 }); stage.scene.add(out.confetti.object);
 +        await precompile(out.confetti.object);
 +      }
 +      try {
