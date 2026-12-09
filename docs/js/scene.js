@@ -79,11 +79,21 @@ export function createStage(canvas, { tier = 2, onLost, onRestored } = {}) {
     size.dpr = renderer.getPixelRatio();
   }
 
+  /** performance: one step down in render resolution (a slow GPU keeps a smooth scroll); false at the floor (1) */
+  function lowerDpr(step = 0.25) {
+    const cur = renderer.getPixelRatio();
+    if (cur <= 1.001) return false;
+    renderer.setPixelRatio(Math.max(1, cur - step));
+    renderer.setSize(size.w, size.h, false);
+    size.dpr = renderer.getPixelRatio();
+    return true;
+  }
+
   const canvasEl = renderer.domElement;
   canvasEl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); onLost && onLost(); }, false);
   canvasEl.addEventListener('webglcontextrestored', () => { onRestored && onRestored(); }, false);
 
-  return { renderer, scene, camera, rig, size, applyRig, screenPlace, screenToWorld, screenQuat, toScreen, resize, maxDpr };
+  return { renderer, scene, camera, rig, size, applyRig, screenPlace, screenToWorld, screenQuat, toScreen, resize, lowerDpr, maxDpr };
 }
 
 /** Hero framing (s01): the floor print spans `frac` of the viewport width; the sheet lands at (50 %, 55 %).

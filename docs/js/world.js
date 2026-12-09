@@ -243,6 +243,21 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     U.uK.value = k; U.uTexel.value.set(1 / _dsz.x, 1 / _dsz.y);
     r.render(dof.scene, dof.cam);
   }
+  /** performance governor: while frames render back to back, a running average of the frame interval; if it stays
+   *  under ~40 fps the render resolution steps down (2 → 1.75 → … → 1), never back up (no flicker). */
+  const gov = { n: 0, sum: 0, last: 0, hold: 30 };
+  if (PROFILE) window.__gov = gov;
+  function govern(dt) {
+    const now = performance.now(), back2back = now - gov.last < 1100; gov.last = now;
+    if (gov.hold > 0) { gov.hold--; if (PROFILE) gov.held = (gov.held || 0) + 1; return; }             // let first-use shader compiles settle
+    if (!back2back || dt <= 0 || dt > 1) { if (PROFILE) gov.skip = (gov.skip || 0) + 1; return; }        // idle gaps, tab switches and one-off hitches don't count
+    gov.sum += dt; gov.n++;
+    if (gov.n < 30) return;
+    const avg = gov.sum / gov.n; gov.sum = 0; gov.n = 0;
+    if (PROFILE) console.log('[aviva] gov avg ms', Math.round(avg * 1000), 'skipped', gov.skip || 0);
+    if (avg > 1 / 40 && stage.lowerDpr(avg > 1 / 15 ? 0.5 : 0.25)) { dirty = Math.max(dirty, 1); gov.hold = 10; if (PROFILE) console.log('[aviva] slow GPU: dpr now', stage.size.dpr); }
+  }
+
   function render() {
     const r = stage.renderer;
     r.setRenderTarget(null);
@@ -284,6 +299,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const tc = performance.now();
     render();
     const td = performance.now();
+    govern(dt);
     if (PROFILE && td - ta > 150) console.log(`[aviva] slow frame: apply ${Math.round(tb - ta)} · paper.update ${Math.round(tc - tb)} · render ${Math.round(td - tc)} ms · programs ${stage.renderer.info.programs ? stage.renderer.info.programs.length : '?'}`);
     if (dirty > 0) dirty--;
     return true;
