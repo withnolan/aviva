@@ -32,6 +32,7 @@ import { Flock } from './flock.js';
 import { Generations } from './generations.js';
 import { Cleanup } from './cleanup.js';
 import { Printout, ObjViewer } from './printout.js';
+import { CreaseRelief } from './relief.js';
 import { sheetSegments } from './geometry.js';
 import * as folds from './folds.js';
 
@@ -192,6 +193,8 @@ export async function createPaperSystem(renderer, opts = {}) {
     createPrintout(o = {}) { return new Printout(sys, o); },
     /** the s13 .obj viewer (printout.js; T36): aviva-a4.obj as a wireframe; drag(dx, dy), turn(yaw, pitch), update(dt) */
     createObjViewer(o = {}) { return new ObjViewer(sys, o); },
+    /** the s06b crease relief (relief.js; T30): the dart's 7 creases as relief on a sheet; set({ draw, k }), preview(n, t), pick(ray), update(dt) */
+    createCreaseRelief(sheet, o = {}) { return new CreaseRelief(sheet, o); },
     createArena(o = {}) { return new Arena(sys, o); },
     createLine(o = {}) { return new DryingLine(sys, o); },
     createWeightsCase(o = {}) { return new WeightsCase(sys, o); },

@@ -13,6 +13,7 @@
 //   look     trans=0..1 wm=0..1 show=0..1 dot=0..1 bleed=0..1 grade=0..1 macro=0..1 gain=1 tooth=strength
 //   paint    draw=demo|line|lines|list|scribble  erase=1 (erase half, leaving the 12 % ghost) | 2 (erase all)  ghost=0.12 (its strength)
 //   bar=n    the sheet folded the same way n times (the c9 bar: 6 -> 210 x 4.6 mm, 64 layers)   ovl=align (c7's text blocks)
+//   relief=k (s06b crease relief, 1 = 4-6 deg)  rdraw=d|d1,..,d7  rprev=n,t (preview fold n)  ovl=notation (fold-notation.svg)
 //   sets     set=c1 (claim-sets.js: the s11 claim-card sets; states claim1..3, rendered by work/scripts/paper-proto/claims.mjs)
 //   light    light=name[,name2,w2]  key=lux keycol=hex env exp back=lux keydir=x,y,z keydist=m soft=pcf sext=m (shadow extent)
 //   studio   bg=#hex  floor=y|none  print=1 printw=m printz=m  contact=0|1  cop=contact,soft  ground=ink
@@ -20,6 +21,13 @@
 import * as THREE from 'three';
 import { createPaperSystem, TOKENS, GROUNDS, createPencil, folds as FOLDS } from '../js/paper/index.js';
 import { buildClaimSet, alignmentTexture } from './claim-sets.js';
+/** the s06b fold notation (the design set's SVG) as a sheet overlay, for the relief look-dev stills */
+async function notationTexture() {
+  const img = new Image(); img.src = new URL('../assets/illustrations/fold-notation.svg', import.meta.url).href; await img.decode();
+  const c = document.createElement('canvas'); c.width = 1240; c.height = 1754;
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
 
 const STATES = {
   flat: 'cam=-14,6,1.22&pos=0,0.5,0&rot=0,-14,0&bend=0.7&light=studio',
@@ -48,6 +56,9 @@ const STATES = {
   tearback: 'cam=0,0,1.22&pos=0,0.5,0&tear=1,0,0&sep=0.3&light=backlit&trans=0.3',
   backlit: 'cam=0,0,1.22&pos=0,0.5,0&rot=0,-10,0&bend=1.2&light=card1',
   watermark: 'cam=0,0,1.22&pos=0,0.5,0&light=s06v2&wm=1',
+  // s06b roadmap (T30): the dart's seven creases as relief under a raking key; relief=k, rdraw=d|d1..d7, rprev=n,t
+  relief: 'cam=0,0,1.22&pos=0,0.5,0&light=s06b&ground=paper&relief=1&ovl=notation',
+  reliefprev: 'cam=0,0,1.22&pos=0,0.5,0&light=s06b&ground=paper&relief=1&ovl=notation&rprev=3,1',
   // s06 torch (T28): the cursor lamp behind the sheet at x, y (rest m), radius, amount
   torch: 'cam=-8,4,0.78&target=0,0.47,0&pos=0,0.5,0&light=s06&ground=grey&torch=0.008,-0.034,0.08,1',
   dot: 'cam=0,0,0.32&target=0.06,0.38,0&pos=0,0.5,0&dot=1&light=studio',
@@ -371,6 +382,16 @@ async function apply(search) {
   else if (paint) sheet.set({ paint: false });
   sheet.uniforms.uPaintP.value.z = num('ghost', 0.12);
   if (str('ovl', '') === 'align') { apply._ovl = apply._ovl || await alignmentTexture(); sheet.set({ overlay: { texture: apply._ovl, opacity: 1, face: 1 } }); }
+  if (str('ovl', '') === 'notation') { apply._ovlN = apply._ovlN || await notationTexture(); sheet.set({ overlay: { texture: apply._ovlN, opacity: 1, face: 1 } }); }
+  // the s06b crease relief (T30): relief=k (0..1), rdraw=d or d1,..,d7, rprev=n,t (fold n previewed at t, no spring)
+  if (P.has('relief')) {
+    apply._relief = apply._relief || paper.createCreaseRelief(sheet);
+    const dv = str('rdraw', '1').split(',').map(Number);
+    apply._relief.set({ k: num('relief', 1), draw: dv.length > 1 ? dv : dv[0] });
+    for (let n = 1; n <= 7; n++) apply._relief.preview(n, 0, { instant: true });
+    if (P.has('rprev')) { const [n, t] = vec('rprev'); apply._relief.preview(n, t ?? 1, { instant: true }); }
+    apply._relief.apply();
+  }
   // the s11 claim sets (claim-sets.js)
   const setName = str('set', '');
   if (setName && !claimSets[setName]) { claimSets[setName] = await buildClaimSet(setName, { sheet }); scene.add(claimSets[setName]); }
@@ -472,7 +493,7 @@ function demoErase(pl, all = false) {
 const help = document.getElementById('help');
 help.textContent = 'paper lab  ·  [ ] state  ·  arrows orbit  ·  - = zoom  ·  l light  ·  h hud';
 const names = Object.keys(STATES); let si = Math.max(0, names.indexOf(P.get('state') || 'flat'));
-const lightNames = ['studio', 's01', 's02', 's03', 's05', 's06', 's06v2', 's07', 's08', 's09', 's10', 's12', 's14', 'card1', 'card2', 'card3', 'card4', 'card5', 'card6', 'card7', 'card8', 'backlit', 'raking'];
+const lightNames = ['studio', 's01', 's02', 's03', 's05', 's06', 's06v2', 's06b', 's07', 's08', 's09', 's10', 's12', 's14', 'card1', 'card2', 'card3', 'card4', 'card5', 'card6', 'card7', 'card8', 'backlit', 'raking'];
 addEventListener('keydown', (e) => {
   const q = new URLSearchParams(P); let [az, el, d] = vec('cam', [0, 0, 1.22]);
   if (e.key === ']' || e.key === '[') { si = (si + (e.key === ']' ? 1 : names.length - 1)) % names.length; history.replaceState(null, '', '?state=' + names[si]); apply('?state=' + names[si]); return; }

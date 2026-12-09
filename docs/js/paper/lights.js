@@ -57,6 +57,9 @@ export const LIGHT_PRESETS = {
   // s06 archival: soft, slightly cool; back-light only for v2.0 (use s06v2)
   s06: P({ key: { dir: D(-0.58, 0.55, 0.6), dist: 1.1, color: '#f6f8ff', intensity: 1.32, softness: 8 }, fill: { color: '#eef2ff', intensity: 0.2 }, env: 0.46 }),
   s06v2: P({ key: { dir: D(-0.55, 0.55, 0.62), dist: 1.8, color: '#f4f6ff', intensity: 0.39 }, back: { dir: D(0.1, 0.25, -1), intensity: 1.78, color: '#fff1dc' }, fill: { intensity: 0.09 }, env: 0.25 }),
+  // s06b roadmap (T30): cream, the sheet face-on; a raking key from the left, 70 deg from the normal, so the crease
+  // relief reads (facets turned toward it brighten, away from it darken), a soft cool fill so the far side stays paper
+  s06b: P({ key: { dir: D(-0.92, 0.17, 0.34), dist: 1.2, color: '#fffaf3', intensity: 1.45, softness: 5, shadow: 0.62 }, fill: { dir: D(0.85, 0.1, 0.5), color: '#eef2ff', intensity: 0.08 }, env: 0.14 }),
   // s07 the microscope: grazing key ~80 deg from the normal, from the left
   // (a grazing key lights a face weakly: it is stronger, and the env and a cool fill keep the macro white, not grey)
   s07: P({ key: { dir: D(-0.96, 0.12, 0.25), dist: 0.9, color: '#f8faff', intensity: 2.2, angle: 0.8, softness: 3 }, fill: { dir: D(0.6, 0.3, 0.75), color: '#eef3ff', intensity: 0.12 }, env: 0.3, exposure: 0.88 }),

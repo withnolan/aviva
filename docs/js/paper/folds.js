@@ -56,6 +56,88 @@ export function dartPlaneFrame({ size = A4, wing = 0.045 } = {}) {
   return { forward, up, origin: new THREE.Vector3(-wing * 0.5, hh * 0.15, 0) };
 }
 
+/* ------------------------------------------------------------------------------------------------ s06b crease relief (T30) */
+const DEG = Math.PI / 180;
+/** The pre-crease of each fold (the brief's 4-6 deg): the centre and the corners a little more than the long creases. */
+export const RELIEF_DEG = [5, 5, 4.5, 4.5, 6, 4.5, 4.5];
+/**
+ * The dart's seven creases on the flat sheet (s06b): the hinges of dartPlane() unfolded, numbered in folding order, the
+ * same lines as docs/assets/illustrations/fold-notation.svg. Each runs from the nose a = [0, hh] to where it leaves the
+ * sheet (b); `side` points to its flap (what a fold along it moves); kind as seen from the front: 1-4, 6, 7 valley,
+ * 5 mountain (toward +1 / -1). svg = [x1, y1, x2, y2]: the line in the SVG's millimetres (y down, the nose at 105 0).
+ */
+export function dartCreases({ size = A4, wing = 0.045 } = {}) {
+  const hw = size.w / 2, hh = size.h / 2, c = Math.cos(Math.PI / 8), s = Math.sin(Math.PI / 8);
+  const L = (n, kind, b, side) => ({ n, kind, toward: kind === 'mountain' ? -1 : 1, a: [0, hh], b, side,
+    svg: [hw * 1000, 0, +((b[0] + hw) * 1000).toFixed(2), +((hh - b[1]) * 1000).toFixed(2)] });
+  return [
+    L(1, 'valley', [hw, hh - hw], [1, 1]),
+    L(2, 'valley', [-hw, hh - hw], [-1, 1]),
+    L(3, 'valley', [hw, hh - hw * c / s], [c, s]),
+    L(4, 'valley', [-hw, hh - hw * c / s], [-c, s]),
+    L(5, 'mountain', [0, -hh], [1, 0]),
+    L(6, 'valley', [-wing, -hh], [-1, 0]),
+    L(7, 'valley', [wing, -hh], [1, 0]),
+  ];
+}
+const _ha = [0, 0, 0], _hb = [0, 0, 0], _hs = [0, 0, 0], _hx = [0, 0, 0], _hy = [0, 0, 0];
+const _va = new THREE.Vector3(), _vm = new THREE.Vector3(), _vn = new THREE.Vector3(), _vt = new THREE.Vector3();
+/** a fold along a rest-space crease, its hinge mapped through the folds before it (the sheet is no longer flat) */
+function reliefHinge(L, angle, prior, side, r) {
+  const A = foldPoint(L.a, prior, _ha), B = foldPoint(L.b, prior, _hb), e = 0.002, sl = Math.hypot(side[0], side[1]);
+  const mx = (L.a[0] + L.b[0]) / 2 + (side[0] / sl) * e, my = (L.a[1] + L.b[1]) / 2 + (side[1] / sl) * e;
+  const S = foldPoint([mx, my], prior, _hs), X = foldPoint([mx + e, my], prior, _hx), Y = foldPoint([mx, my + e], prior, _hy);
+  _va.set(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize();
+  _vm.set(S[0] - A[0], S[1] - A[1], S[2] - A[2]); _vm.addScaledVector(_va, -_vm.dot(_va)).normalize();
+  _vn.set(X[0] - S[0], X[1] - S[1], X[2] - S[2]).cross(_vt.set(Y[0] - S[0], Y[1] - S[1], Y[2] - S[2]));   // the flap's front normal
+  if (_vt.crossVectors(_va, _vm).dot(_vn) < 0) _va.negate();          // so toward +1 still means "toward the front"
+  return { q: new THREE.Vector4(A[0], A[1], A[2], r), a: new THREE.Vector4(_va.x, _va.y, _va.z, L.toward * angle),
+    m: new THREE.Vector4(_vm.x, _vm.y, _vm.z, 0), r: new THREE.Vector4(0, 0, 0, 0), t: 1, minRadius: true };
+}
+const reliefDraw = (draw, n) => ease(typeof draw === 'number' ? draw : (draw[n - 1] ?? 0));
+/**
+ * The s06b crease relief: the flat sheet pre-creased along dartCreases() by a few degrees each, so it takes on the
+ * plane's relief under a raking light, and a preview fold per crease on top. relief = {
+ *   k        0..1 scales every crease (1 = RELIEF_DEG, the brief's 4-6 deg; 0.2 ~ 1 deg, relaxed)
+ *   draw     0..1, one number or one per crease (index n - 1): a line, once drawn, creases the sheet (eased)
+ *   preview  per crease (index n - 1), about -0.1..1: folds it on toward previewDeg on top of its relief
+ *   angles   degrees per crease (RELIEF_DEG)     previewDeg (30) }
+ * The folds compose from the centre out (the centre mountain split over both halves so the sheet stays symmetric, then
+ * the wings, the strips, the corners), each hinge mapped through the folds before it with foldPoint, so every crease
+ * stays exactly on its drawn line; then the previews, strongest first (at most maxPreview entries; the centre's takes
+ * two). It composes on a flat sheet: don't combine it with other folds. Returns fold2D-style entries (<= 8 + maxPreview).
+ */
+export function creaseRelief(relief = {}, { size = A4, wing = 0.045, maxPreview = 4, r = 0.0011 } = {}) {
+  const lines = dartCreases({ size, wing }), k = relief.k ?? 1, ang = relief.angles || RELIEF_DEG;
+  const draw = relief.draw ?? 1, pv = relief.preview || [], pMax = (relief.previewDeg ?? 30) * DEG;
+  const base = (n) => ang[n - 1] * DEG * k * reliefDraw(draw, n);
+  const out = [];
+  for (const n of [5, 6, 7, 4, 3, 2, 1]) {
+    const L = lines[n - 1], th = base(n);
+    if (th < 1e-5) continue;
+    if (n === 5) { out.push(reliefHinge(L, th / 2, out, L.side, r)); out.push(reliefHinge(L, th / 2, out, [-1, 0], r)); }
+    else out.push(reliefHinge(L, th, out, L.side, r));
+  }
+  let room = maxPreview;
+  const act = lines.filter((L) => Math.abs(pv[L.n - 1] ?? 0) > 1e-3).sort((x, y) => Math.abs(pv[y.n - 1]) - Math.abs(pv[x.n - 1]));
+  for (const L of act) {
+    const extra = pv[L.n - 1] * Math.max(0, pMax - base(L.n));
+    if (L.n === 5) { if (room < 2) continue; out.push(reliefHinge(L, extra / 2, out, L.side, r)); out.push(reliefHinge(L, extra / 2, out, [-1, 0], r)); room -= 2; }
+    else if (room >= 1) { out.push(reliefHinge(L, extra, out, L.side, r)); room -= 1; }
+  }
+  return out;
+}
+/** The relief's crease lines for sheet creases: a fine groove along each drawn valley, a ridge along the mountain. */
+export function reliefCreaseLines(relief = {}, { size = A4, wing = 0.045, strength = 0.9 } = {}) {
+  const k = Math.min(1, relief.k ?? 1), draw = relief.draw ?? 1, out = [];
+  for (const L of dartCreases({ size, wing })) {
+    const d = reliefDraw(draw, L.n); if (d < 1e-3) continue;
+    const dx = L.b[0] - L.a[0], dy = L.b[1] - L.a[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
+    out.push({ n: [nx, ny], d: nx * L.a[0] + ny * L.a[1], strength: L.toward * strength * d * (0.55 + 0.45 * k) });
+  }
+  return out;
+}
+
 /** A4 -> A5 -> A6: two flat folds that land the edges exactly on each other (sqrt 2). t in 0..2. */
 export function halving(t = 2, { r = 0.0004, size = A4 } = {}) {
   const f = [

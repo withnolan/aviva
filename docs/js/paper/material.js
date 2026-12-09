@@ -46,7 +46,7 @@ function paperShadowChunk() {
 }
 let SHADOW_CHUNK = null;
 const arr4 = (n) => Array.from({ length: n }, () => v4());
-export const MAX_CREASES = 4;
+export const MAX_CREASES = 8;   // the s06b relief draws 7 (T30); the loops stop at uCreaseN
 
 /** Per-sheet uniforms. `shared` = the system's shared uniform objects (textures, colours). */
 export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
@@ -66,7 +66,7 @@ export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
     uInkDot: { value: v4(0.072, -0.118, 0.0015, 0) },
     uBleed: { value: v4(0, 0, 0, 8) }, uBleedP: { value: v4(0, 0, 0, 0) },
     uShow: { value: v4(0, 0, 0.006, 1.9) },
-    uCrease: { value: arr4(MAX_CREASES) },
+    uCrease: { value: arr4(MAX_CREASES) }, uCreaseN: { value: 0 },
     uTear0: { value: v4() }, uTear1: { value: v4() }, uTearFx0: { value: v4(1, 0, 0.0016, 55) }, uTearFx1: { value: v4(1, 0, 0.0016, 55) },
     uGain: { value: 1 }, uShadowK: { value: 1 }, uContactK: { value: 1 }, uFacet: { value: 0.5 }, uShift: { value: new THREE.Vector3() }, uRest: { value: v4() },
   };
@@ -76,7 +76,8 @@ export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
 const FRAG_PARS_EXTRA = /* glsl */`
 uniform float uFacet;                                     // crumple: 0 smooth .. 1 faceted shading
 uniform sampler2D uOverlay; uniform vec4 uOverlayP;      // decal in sheet uv (graphite map lines etc.): x opacity, y face
-uniform vec4 uCrease[${MAX_CREASES}];                     // remembered creases: xy rest normal, z offset (m), w strength
+uniform vec4 uCrease[${MAX_CREASES}];                     // remembered creases: xy rest normal, z offset (m), w strength (+ groove, - ridge)
+uniform int uCreaseN;
 uniform vec4 uBleedP;                                     // x amount, y absorption grade, z -, w -
 ${INK_FRONT}
 `;
@@ -123,9 +124,10 @@ else {                                                                      // a
 alb = mix(alb, min(alb * 1.06 + 0.04, vec3(0.985)), tearBand * uEdgeP.w);    // torn edge: raw, whiter fibres (delaminated, thinner)
 // remembered creases: a faint line where the sheet was folded and unfolded
 for (int i = 0; i < ${MAX_CREASES}; i++) {
-  if (uCrease[i].w <= 0.0) continue;
+  if (i >= uCreaseN) break;
+  if (uCrease[i].w == 0.0) continue;
   float cd = abs(dot(vRest, uCrease[i].xy) - uCrease[i].z);
-  alb *= 1.0 - 0.07 * uCrease[i].w * exp(-pow(cd / max(0.00022, paperPx * 0.8), 2.0));
+  alb *= 1.0 - 0.07 * abs(uCrease[i].w) * exp(-pow(cd / max(0.00022, paperPx * 0.8), 2.0));
 }
 // pencil (graphite density r, impression a: the eraser leaves a ghost)
 float paperGraphite = 0.0;
@@ -192,8 +194,9 @@ if (paperFace != 0.0) {
   tn += vec2(sign(vRest.x) * (1.0 - smoothstep(0.0, bw, ad.x)), sign(vRest.y) * (1.0 - smoothstep(0.0, bw, ad.y))) * uEdgeP.y;
   #endif
   for (int i = 0; i < ${MAX_CREASES}; i++) {
-    if (uCrease[i].w <= 0.0) continue;
-    float cs = dot(vRest, uCrease[i].xy) - uCrease[i].z, w = max(0.00035, paperPx * 1.2);
+    if (i >= uCreaseN) break;
+    if (uCrease[i].w == 0.0) continue;
+    float cs = dot(vRest, uCrease[i].xy) - uCrease[i].z, w = max(0.00035, paperPx * 1.2);   // w > 0 a groove (valley), < 0 a ridge
     tn += uCrease[i].xy * (-cs / w) * exp(-pow(cs / w, 2.0)) * 0.9 * uCrease[i].w;
   }
   normal = normalize(ptbn * vec3(tn, 1.0));
