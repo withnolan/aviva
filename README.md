@@ -10,7 +10,7 @@ It is a sibling of [ORYZO](https://oryzo.ai), the parody launch site that [Lusio
 
 > **AVIVA is a fictional parody project.** It is inspired by ORYZO by Lusion and is not affiliated with, endorsed by or connected to Lusion. Nothing is for sale. The reviewers and authors are fictional characters.
 
-The whole project was planned, written, designed and built by a team of Claude agents in Claude Code, directed by one person, as an experiment in what AI can make.
+The whole project was planned, written, designed and built by a team of AI agents, directed by one person, as an experiment in what AI can make.
 
 ## Status
 
@@ -60,6 +60,6 @@ node tools/shoot.mjs --url http://localhost:8080 --out work/screenshots/check --
 
 ## Credits
 
-- Made by [withnolan](https://github.com/withnolan) with Claude (Anthropic).
+- Made by [withnolan](https://github.com/withnolan).
 - Inspired by ORYZO by Lusion. Not affiliated with Lusion.
 - Third-party libraries and fonts keep their own licences (see `docs/vendor/` and `docs/assets/fonts/`).
