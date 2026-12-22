@@ -1,0 +1,948 @@
+diff --git a/docs/css/sections.css b/docs/css/sections.css
+index a6ffb5f..1f0ead8 100644
+--- a/docs/css/sections.css
++++ b/docs/css/sections.css
+@@ -192,8 +192,7 @@
+ .draw-hint[data-hint="s14"] { top: 48%; }
+ 
+ /* ======================= s04 · 4.99 g / Selected outputs ======================= */
+-.s04__intro { top: calc(var(--nav-h) + 5%); left: var(--gutter); }
+-.s04__intro .h2 { max-width: 14ch; }
++.s04__intro { top: calc(var(--nav-h) + 2%); left: var(--gutter); }   /* one line, clear above the giant numerals */
+ .s04__copy {
+   bottom: calc(var(--hint-h) + 6%);
+   right: calc(var(--gutter) + 44px);
+@@ -344,6 +343,7 @@
+ .log { counter-reset: none; }
+ /* T27: with the printer live the strip carries the changelog: the list keeps its place (it paces the feed and the cues)
+    and stays readable to screen readers, but is not drawn; the entry at the print head is labelled on the printer's cover */
++.log { transition: opacity 300ms var(--ease-out); }
+ .has-printer .log { opacity: 0; }
+ .s06__print {
+   position: fixed; left: calc(var(--x, 0) * 1px); top: calc(var(--y, 0) * 1px); transform: translate(-50%, 0);
+@@ -360,6 +360,7 @@
+   opacity: 0; transition: opacity 400ms var(--ease-out); pointer-events: none; z-index: 2;
+ }
+ .s06__lamp.is-in { opacity: 1; }
++.s09__hint { left: 50%; }                              /* between the standees, under the sheet */
+ .log__e {
+   display: grid;
+   grid-template-columns: 7.5rem 8.5rem minmax(0, 1fr);
+@@ -434,6 +435,9 @@
+   background: rgb(198 202 210); opacity: 0.95; filter: blur(10px); transition: background-color 0.28s var(--ease-out);
+ }
+ .s07 .ink-flip.is-inked::before { background: var(--ink-now, #1F1B6E); }
++/* the furniture over the ink (s07-ink.js): each piece turns paper white as the ink reaches it */
++.ink-tint { --text: var(--color-graphite); --text-muted: var(--color-graphite-muted); transition: color 0.28s var(--ease-out), opacity 0.28s var(--ease-out); }
++.ink-tint.is-inked { --text: var(--color-on-ink); --text-muted: var(--color-on-ink-muted); }
+ 
+ /* ======================= s08 · It comes back. (ink) · T34: the generations stage ======================= */
+ .s08__head { top: calc(var(--nav-h) + 3%); left: 50%; width: min(640px, calc(100% - 2 * var(--gutter))); transform: translateX(-50%); text-align: center; }
+@@ -544,7 +548,7 @@
+ .lb__t th { text-align: left; font-size: var(--fs-micro); letter-spacing: var(--tracking-micro); font-weight: var(--fw-medium); color: var(--text-muted); padding: 0 0 6px; border-bottom: var(--line); }
+ .lb__t td { padding: 7px 0; border-bottom: var(--line); }
+ .lb__t :is(th, td):last-child { text-align: right; }
+-.s10__coda { bottom: calc(var(--hint-h) + 4%); left: 50%; width: min(620px, calc(100% - 2 * var(--gutter))); transform: translateX(-50%); text-align: center; }
++.s10__coda { top: calc(var(--nav-h) + 1.5%); left: var(--gutter); width: min(440px, 31vw); }   /* in the head's place: clear of the board, the spots and the winner's way up */
+ 
+ /* ======================= s11 · Claims (white plate rises; horizontal pin) ======================= */
+ .s11__plate {   /* the fresh white page that slides up over the ink; JS fades it once the canvas is white */
+@@ -620,6 +624,7 @@
+ .claim--p .claim__h { font-size: clamp(1.125rem, 0.8rem + 0.9vw, 1.75rem); }
+ 
+ /* ======================= s12 · One shape. Three sizes. ======================= */
++.stage.s12 { height: calc(1.2 * var(--vh100)); }   /* taller than the screen (--len 4.2): the table's last rows come up as it scrolls away */
+ .s12__col {
+   top: calc(var(--nav-h) + 3%);
+   left: var(--gutter);
+@@ -667,7 +672,7 @@
+ .tier__t { display: grid; gap: 4px; }
+ .tier__dims { color: var(--text-muted); margin-top: 4px; }
+ .cmp {
+-  top: 100%;
++  top: var(--vh100);
+   left: 50%;
+   width: min(1040px, calc(100% - 2 * var(--gutter) - 88px));
+   transform: translate3d(-50%, calc(var(--cmpY, 0) * 1px), 0);
+@@ -712,7 +717,7 @@
+ .paper__bibhead { display: flex; align-items: center; justify-content: space-between; }
+ .bib {
+   margin: 0;
+-  padding: var(--space-5);
++  padding: var(--space-5) var(--space-4);          /* the longest line fits: nothing cut, no scrollbar */
+   overflow-x: auto;
+   border: var(--line);
+   background: color-mix(in srgb, var(--color-paper) 70%, transparent);
+@@ -1016,7 +1021,7 @@
+ .reduce-motion .flap.is-flip > span { animation: none !important; }
+ 
+ /* s12: the tier text sits right of the sheet, clear of the tall Print dialog (desktop) */
+-.s12__tier { top: 40%; right: calc(var(--gutter) + 56px); width: min(240px, 18vw); }
++.s12__tier { top: calc(0.4 * var(--vh100)); right: calc(var(--gutter) + 56px); width: min(240px, 18vw); }
+ .lb.board { width: min(300px, 22vw); }                 /* the flaps need the room: two rows of 1 · AVIVA A4 · 50.0% */
+ 
+ /* s01: the fold labels under the letters at the rest frame (T6; brief 10.1 #13, 10.3 H3-H5) */
+@@ -1033,7 +1038,7 @@
+ .fold-l__ln--v line { stroke-dasharray: 4 3; }                  /* valley: dashes */
+ /* s05: the result lines sit on a ground-coloured backing (they can pass over the torn pieces) */
+ .s05__results { padding: 8px 12px; margin: -8px -12px; }
+-.s05__results:has(> .result:not([hidden])) { background: var(--ground); }   /* T32: no empty strip over the wall */
++.s05__results:has(> .result:not([hidden])) { background: var(--canvas, var(--color-studio)); }   /* T32: no empty strip over the wall */
+ 
+ /* s02 (T8): during the micrometer beat the spec line sits top-left, clear of the bench */
+ .s02__note { top: calc(var(--nav-h) + 9%); left: var(--gutter); width: min(340px, 30vw); transform: none; text-align: left; }
+diff --git a/docs/css/states.css b/docs/css/states.css
+index 45ce97d..9590d71 100644
+--- a/docs/css/states.css
++++ b/docs/css/states.css
+@@ -69,8 +69,9 @@ html.is-drawing .stage, html.is-drawing .gl { touch-action: none; }
+   color: var(--text-muted);
+   display: none;
+ }
+-@media (min-width: 768px) { .ruler__lab { display: block; } }
++@media (min-width: 768px) { .ruler__lab { display: block; transition: opacity var(--dur-base) var(--ease-out); } }
+ .ruler.is-message .ruler__lab { opacity: 0.35; }
++.ruler .ruler__lab.is-under { opacity: 0; }   /* the readout is on it */
+ /* T38: once the flock flies, the head clears the sky for it (the credit and the status lines carry the ending) */
+ .js .s14__head.is-gone { opacity: 0 !important; transition: opacity 900ms var(--ease-out); }
+ .s14__tools.is-gone { opacity: 0 !important; pointer-events: none !important; visibility: hidden; transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base); }
+diff --git a/docs/css/ui.css b/docs/css/ui.css
+index 38a47ea..499f9e0 100644
+--- a/docs/css/ui.css
++++ b/docs/css/ui.css
+@@ -48,6 +48,12 @@ html.is-dark .grain { mix-blend-mode: soft-light; opacity: calc(var(--grain-opac
+   pointer-events: none;
+ }
+ .nav > * { pointer-events: auto; }
++/* the ground fades in behind the nav while page content scrolls under it (ui.js .is-backed) */
++.nav::before {
++  content: ""; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none;
++  background: linear-gradient(var(--canvas, var(--ground)) 60%, transparent); opacity: 0; transition: opacity var(--dur-base) var(--ease-out);
++}
++.nav.is-backed::before { opacity: 1; }
+ .nav__logo {
+   display: inline-flex;
+   align-items: center;
+@@ -134,9 +140,10 @@ html.is-dark .grain { mix-blend-mode: soft-light; opacity: calc(var(--grain-opac
+   white-space: nowrap;
+   text-align: right;
+   min-width: 4.5em;
+-  background: var(--ground);           /* design system: the readout sits on a ground backing, never on a tick */
++  background: var(--canvas, var(--ground));   /* what is really behind it (grounds.js), never on a tick */
+   padding: 2px 6px;
+ }
++.ruler__marker[data-ground] .ruler__readout { background: var(--ground); }   /* over the footer's own block */
+ .ruler.is-message .ruler__readout { min-width: 0; }
+ 
+ /* ---------- scroll hint ---------- */
+@@ -157,6 +164,8 @@ html.is-dark .grain { mix-blend-mode: soft-light; opacity: calc(var(--grain-opac
+ .hint__label { font-size: var(--fs-micro); letter-spacing: var(--tracking-micro); font-weight: var(--fw-medium); white-space: nowrap; }
+ .hint.is-dim { opacity: 0.32; transition-duration: var(--dur-base); }
+ .hint.is-off { opacity: 0; }
++/* on charcoal the bench (s02) and the board (s03) run under it: the same backing as the s03 status line */
++.is-dark:not(.is-ink) .hint { bottom: 15px; padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ground) 84%, transparent); }
+ 
+ /* ---------- s00 loader: crop marks + dimension lines registered to the sheet's first pose ---------- */
+ .loader {
+diff --git a/docs/index.html b/docs/index.html
+index a16086e..9ab062e 100644
+--- a/docs/index.html
++++ b/docs/index.html
+@@ -38,6 +38,12 @@
+       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('reduce-motion');
+       if (/[?&]nogl\b/.test(location.search)) d.classList.add('no-webgl');
+     })();
++    // The host now and then answers one file with a passing 503. A module that fails to load reloads the page once (true);
++    // the mark in sessionStorage means a second failure falls back instead, so it can never loop (main.js clears it).
++    function avivaReload() {
++      try { if (sessionStorage.avivaReload) return false; sessionStorage.avivaReload = '1'; } catch (e) { return false; }
++      location.reload(); return true;
++    }
+   </script>
+ 
+   <link rel="stylesheet" href="css/tokens.css">
+@@ -61,7 +67,7 @@
+   }
+   </script>
+   <link rel="modulepreload" href="js/main.js">
+-  <script type="module" src="js/main.js"></script>
++  <script type="module" src="js/main.js" onerror="avivaReload() || (document.documentElement.className = 'no-js')"></script>
+ </head>
+ <body>
+   <div class="reg-cursor" id="reg-cursor" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="8.5"/><line x1="20" y1="2" x2="20" y2="38"/><line x1="2" y1="20" x2="38" y2="20"/></svg></div>
+@@ -189,18 +195,18 @@
+     </section>
+ 
+     <!-- s02 · 0.1 mm. -->
+-    <section class="sec sec--pin" id="s02-thin" data-sec="s02" data-ground="charcoal" style="--len:3" aria-labelledby="s02-h2">
++    <section class="sec sec--pin sec--hold" id="s02-thin" data-sec="s02" data-ground="charcoal" style="--len:3" aria-labelledby="s02-h2">
+       <div class="stage">
+         <h2 class="s02__h2 display-s" id="s02-h2" data-copy="s02.h2" data-at="0.35" data-until="0.85" data-split>0.1&nbsp;mm.</h2>
+         <p class="sr-only" data-copy="s02.mic.sr">A micrometer closes on the edge of the sheet and reads 0.10 millimetres.</p>
+-        <p class="s02__verso micro" data-copy="s02.verso" data-at="2.25" data-until="3.2">VERSO: ALSO BLANK.</p>
++        <p class="s02__verso micro" data-copy="s02.verso" data-at="2.25" data-until="2.92">VERSO: ALSO BLANK.</p>
+         <p class="s02__body lead" data-copy="s02.body" data-at="0.35" data-until="0.85" data-split>From the side, it is barely here. That was the hard part.</p>
+         <p class="s02__note small" data-copy="s02.note" data-at="1.6" data-until="2.2">Caliper of 80 g/m² copy paper: about 95–110 µm, depending on how tightly its fibres are packed.</p>
+       </div>
+     </section>
+ 
+     <!-- s03 · Intelligence not included. -->
+-    <section class="sec sec--pin" id="s03-intelligence" data-sec="s03" data-ground="charcoal" style="--len:7" aria-labelledby="s03-h2">
++    <section class="sec sec--pin sec--hold" id="s03-intelligence" data-sec="s03" data-ground="charcoal" style="--len:7" aria-labelledby="s03-h2">
+       <div class="stage s03" id="s03-stage">
+         <div class="s03__head" data-at="0.15" data-until="5.25">
+           <p class="eyebrow" data-copy="s03.eyebrow">AVIVA INTELLIGENCE</p>
+@@ -245,7 +251,7 @@
+           <p class="s03__note micro" id="s03-note" data-copy="s03.note" hidden>Pencil mostly sits on the fibres, so it mostly erases. Ink soaks in, so it doesn’t.</p>
+         </div>
+         <p class="sr-only" id="s03-sr" aria-live="polite"></p>
+-        <div class="s03__dm" data-at="5.4" data-until="6.6">
++        <div class="s03__dm" data-at="5.4" data-until="6.45">
+           <p class="eyebrow" data-copy="s03.dm.eyebrow">ONE MORE THING</p>
+           <h3 class="h2 s03__dm-h" data-copy="s03.dm.h3">Dark mode.</h3>
+           <p class="body s03__dm-body" data-copy="s03.dm.body">Most white office paper contains optical brighteners. They turn ultraviolet into blue, so under a blacklight, AVIVA glows.</p>
+@@ -257,27 +263,27 @@
+           </button>
+           <p class="sr-only" id="s03-dm-sr" aria-live="polite"></p>
+         </div>
+-        <p class="fallback-line" data-copy="s03.fallback">In 3D, you would write on the sheet here, and AVIVA would learn it by heart.</p>
+-        <p class="fallback-line" data-copy="s03.dm.fallback">In 3D, the lights would go out here and the sheet would glow under ultraviolet.</p>
++        <p class="fallback-line" data-copy="s03.fallback" data-at="0.15" data-until="5.25">In 3D, you would write on the sheet here, and AVIVA would learn it by heart.</p>
++        <p class="fallback-line" data-copy="s03.dm.fallback" data-at="5.4" data-until="6.45">In 3D, the lights would go out here and the sheet would glow under ultraviolet.</p>
+       </div>
+     </section>
+ 
+     <!-- s04 · 4.99 g / Selected outputs -->
+-    <section class="sec sec--pin" id="s04-outputs" data-sec="s04" data-ground="grey" style="--len:8" aria-labelledby="s04-h2">
++    <section class="sec sec--pin sec--hold" id="s04-outputs" data-sec="s04" data-ground="grey" style="--len:8" aria-labelledby="s04-h2">
+       <div class="stage s04">
+         <h2 class="sr-only" data-copy="s04.giant" data-gl-text="4.99 g">4.99 grams</h2>
+-        <div class="s04__intro" data-at="0.25" data-until="2.55">
++        <div class="s04__intro" data-at="0.25" data-until="2.42">
+           <p class="eyebrow" data-copy="s04.eyebrow">OPEN WEIGHTS</p>
+           <h2 class="h2" id="s04-h2" data-copy="s04.h2" data-split>We weighed the weights.</h2>
+         </div>
+-        <div class="s04__copy" data-at="0.45" data-until="2.55">
++        <div class="s04__copy" data-at="0.45" data-until="2.42">
+           <p class="body" data-copy="s04.body">Our weights are open. You can hold them in one hand.</p>
+         </div>
+-        <div class="s04__gal" data-at="2.85" data-until="8.4">
++        <div class="s04__gal" data-at="3.02" data-until="7.7">
+           <h3 class="h3" data-copy="s04.g.h3">Selected outputs.</h3>
+           <p class="small muted" data-copy="s04.g.sub">Unretouched. Each one exactly as AVIVA produced it.</p>
+         </div>
+-        <ol class="outputs" id="outputs" data-at="2.95" data-until="8.4">
++        <ol class="outputs" id="outputs" data-at="2.95" data-until="7.75">
+           <li class="output" data-i="0">
+             <p class="sr-only" data-copy="s04.c1.alt">A blank sheet hanging from a clip, glowing softly with light from behind.</p>
+             <dl class="pair">
+@@ -347,7 +353,7 @@
+     </section>
+ 
+     <!-- s05 · Halve it. / Distil it. -->
+-    <section class="sec sec--pin" id="s05-architecture" data-sec="s05" style="--len:5" aria-labelledby="s05-h2">
++    <section class="sec sec--pin sec--hold" id="s05-architecture" data-sec="s05" style="--len:5" aria-labelledby="s05-h2">
+       <div class="stage s05" id="s05-stage">
+         <div class="s05__claim" data-at="0.1" data-until="1.6">
+           <p class="eyebrow" data-copy="s05.eyebrow">ARCHITECTURE</p>
+@@ -377,15 +383,15 @@
+ 
+         <!-- T32: the ISO 216 wall. world.js injects T31's SVG here (its title and description for screen readers); the
+              drawing shows as a 3D plane behind the torn pieces, and this copy draws only the active size over it -->
+-        <div class="s05__wall" id="s05-wall" data-at="0.15"></div>
+-        <div class="s05__distil" data-at="1.65" data-until="4.6">
++        <div class="s05__wall" id="s05-wall" data-at="0.15" data-until="4.35"></div>
++        <div class="s05__distil" data-at="1.65" data-until="4.35">
+           <p class="eyebrow" data-copy="s05.g.eyebrow">DISTILLATION</p>
+           <h3 class="h3" data-copy="s05.g.h3" data-split>Distil it.</h3>
+           <p class="body" data-copy="s05.g.body">Tear AVIVA in half: two smaller models, the same shape, every capability intact. Even the paper cut.</p>
+         </div>
+ 
+         <!-- The perforation: positioned on the projected crease by JS; drag along it to tear. -->
+-        <div class="tear" id="tear" data-at="1.75" data-until="4.4">
++        <div class="tear" id="tear" data-at="1.75" data-until="4.35">
+           <div class="tear__line" id="tear-line">
+             <span class="tear__perf" aria-hidden="true"></span>
+             <span class="tear__done" aria-hidden="true"></span>
+@@ -395,14 +401,14 @@
+           </div>
+         </div>
+ 
+-        <div class="s05__act" data-at="1.75" data-until="4.4">
++        <div class="s05__act" data-at="1.75" data-until="4.35">
+           <button class="btn btn--primary hold" type="button" id="s05-hold" aria-label="Hold to tear the sheet along the dotted line. Let go to pause." data-copy="s05.g.hold">
+             <span class="icon icon--tear" aria-hidden="true"></span>HOLD TO TEAR<span class="hold__fill" aria-hidden="true"></span>
+           </button>
+           <p class="sr-only" id="s05-sr" aria-live="polite"></p>
+         </div>
+ 
+-        <div class="s05__results" aria-live="polite">
++        <div class="s05__results" aria-live="polite" data-at="1.75" data-until="4.4">
+           <div class="result" id="s05-r1" hidden>
+             <p class="lead" data-copy="s05.g.r1">AVIVA A5 × 2. About 2.5 g each. Capabilities: unchanged.</p>
+             <p class="small muted" data-copy="s05.g.r1.dims">148.5 × 210 mm each. ISO’s A5 is 148 × 210: ISO rounds down. We tore precisely.</p>
+@@ -421,7 +427,7 @@
+     <!-- s06 · Release notes. (normal scroll; the sheet floats on the right) -->
+     <section class="sec sec--flow" id="s06-release-notes" data-sec="s06" data-ground="grey-light" style="--len:4" aria-labelledby="s06-h2">
+       <div class="wrap s06">
+-        <header class="s06__head" data-reveal>
++        <header class="s06__head" data-at="-0.9" data-until="0.12">
+           <p class="eyebrow" data-copy="s06.eyebrow">CHANGELOG</p>
+           <h2 class="h2" id="s06-h2" data-copy="s06.h2" data-split>Release notes.</h2>
+           <p class="lead muted" data-copy="s06.sub">Shipping, carefully, for about 2,200 years.</p>
+@@ -510,7 +516,7 @@
+          over the sheet by interactions.js; the fold numbers are buttons) -->
+     <section class="sec sec--pin sec--hold" id="s06b-roadmap" data-sec="s06b" style="--len:1.5" aria-labelledby="s06b-h3">
+       <div class="stage s06b" id="s06b-stage">
+-        <div class="s06b__copy" data-at="0.05">
++        <div class="s06b__copy" data-at="0.05" data-until="1.42">
+           <p class="eyebrow" data-copy="s06b.eyebrow">ROADMAP</p>
+           <h3 class="h3" id="s06b-h3" data-copy="s06b.h3">v6.0, planned: flight.</h3>
+           <p class="body" data-copy="s06b.body">Seven folds. No new features.</p>
+@@ -580,7 +586,7 @@
+     <!-- s08 · It comes back. (ink-blue) · T34: the generations stage (paper/generations.js), pinned -->
+     <section class="sec sec--pin" id="s08-afterlife" data-sec="s08" data-ground="ink" style="--len:3" aria-labelledby="s08-h2">
+       <div class="stage s08" id="s08-stage">
+-        <header class="s08__head" data-at="0.3" data-until="2.9">
++        <header class="s08__head" data-at="0.45" data-until="2.9">
+           <p class="eyebrow" data-copy="s08.eyebrow">AFTERLIFE</p>
+           <h2 class="h2" id="s08-h2" data-copy="s08.h2" data-split>It comes back.</h2>
+           <p class="sr-only" data-copy="s08.body">Its fibres can be made into paper again, and again. Then they retire.</p>
+@@ -628,6 +634,7 @@
+           <span class="corners corners--4" aria-hidden="true"><i></i><i></i><i></i><i></i></span>4/4: all corners intact. A dog-ear costs one.
+         </p>
+         <p class="sr-only" data-copy="s09.scene.sr">Six reviewers stand as paper cut-outs, each under its own light: a printer, a cat, a novelist’s manuscript, a shredder, a pencil and a recycling bin.</p>
++        <p class="s06__lamp s09__hint micro" id="s09-hint" aria-hidden="true" data-copy="s09.hint">POINT AT A REVIEWER</p>
+         <ul class="reviews">
+           <li class="review" data-copy="s09.r1" data-reveal>
+             <img class="review__art" data-src="assets/illustrations/printer.svg" alt="" width="96" height="96">
+@@ -677,7 +684,7 @@
+     </section>
+ 
+     <!-- s10 · The Arena. (ink-blue → white) -->
+-    <section class="sec sec--pin" id="s10-arena" data-sec="s10" data-ground="ink" style="--len:3" aria-labelledby="s10-h2">
++    <section class="sec sec--pin sec--hold" id="s10-arena" data-sec="s10" data-ground="ink" style="--len:3" aria-labelledby="s10-h2">
+       <div class="stage s10" id="s10-stage">
+         <div class="s10__head" data-at="0.1" data-until="2.3">
+           <p class="eyebrow" data-copy="s10.eyebrow">THE ARENA</p>
+@@ -732,7 +739,7 @@
+     <section class="sec sec--pin" id="s11-claims" data-sec="s11" style="--len:7" aria-labelledby="s11-h">
+       <div class="s11__plate" aria-hidden="true"></div>
+       <div class="stage s11" id="s11-stage">
+-        <div class="s11__head" data-at="0.1" data-until="6.6">
++        <div class="s11__head" data-at="0.1" data-until="6.02">
+           <h2 class="eyebrow" id="s11-h" data-copy="s11.eyebrow">CLAIMS</h2>
+           <p class="small muted" data-copy="s11.sub">Measured, not marketed.</p>
+         </div>
+@@ -820,7 +827,7 @@
+     </section>
+ 
+     <!-- s12 · One shape. Three sizes. -->
+-    <section class="sec sec--pin" id="s12-sizes" data-sec="s12" data-ground="grey" style="--len:4" aria-labelledby="s12-h2">
++    <section class="sec sec--pin" id="s12-sizes" data-sec="s12" data-ground="grey" style="--len:4.2" aria-labelledby="s12-h2">
+       <div class="stage s12" id="s12-stage">
+         <div class="s12__col" id="s12-col">
+           <div class="s12__head" data-at="0.05">
+@@ -969,7 +976,8 @@
+   pages     = {1--8},
+   publisher = {{AVIVA} Research},
+   address   = {Third floor, near the printer},
+-  note      = {{AVIVA} A4: 210 x 297 mm, 80 g/m^2. Pre-trained on wood fibre; fine-tuned by its users.}
++  note      = {{AVIVA} A4: 210 x 297 mm, 80 g/m^2. Pre-trained on wood fibre;
++               fine-tuned by its users.}
+ }</code></pre>
+           </section>
+           <p class="paper__dist small muted" data-copy="s13.dist" data-reveal>Distribution: “for universal free distribution”, as the Diamond Sutra’s colophon put it in 868.</p>
+@@ -980,7 +988,7 @@
+     <!-- s13b · Your session. (T37: the cleanup; the debris and the bin are 3D, the count is real) -->
+     <section class="sec sec--flow" id="s13b-session" data-sec="s13b" style="--len:1.5" aria-labelledby="s13b-h3">
+       <div class="wrap s13b">
+-        <div class="s13b__copy" data-reveal>
++        <div class="s13b__copy" data-at="-0.9" data-until="1.18">
+           <p class="eyebrow" data-copy="s13b.eyebrow">YOUR SESSION</p>
+           <h3 class="h3 s13b__count" id="s13b-h3" data-copy="s13b.h3">Sheets used: 1 of 500.</h3>
+           <p class="lead s13b__body" data-variant="many" data-copy="s13b.body" hidden>The bin has seen them before.</p>
+diff --git a/docs/js/choreo.js b/docs/js/choreo.js
+index aafd659..08eb19c 100644
+--- a/docs/js/choreo.js
++++ b/docs/js/choreo.js
+@@ -25,7 +25,7 @@ const FLOCK = { x0: -16, x1: 118, yA: 27, yB: 17.5, depth: 2.9, scale: 0.32, rol
+ // push() takes world points). SHOT13B frames it from the front left at a low angle (pitch -20 deg, brief 2B), the bin
+ // right of centre and the copy on the left; drip: seconds between two items landing
+ const CLEAN = { bin: new THREE.Vector3(0.2, 0.12, -0.06), drip: 0.32, extent: 0.95 };
+-const SHOT13B = { x: 0.1, y: 0.1, z: 0.02, dist: 1.22, pitch: -20, yaw: -16, sx: 63, sy: 57 };
++const SHOT13B = { x: 0.1, y: 0.1, z: 0.02, dist: 1.5, pitch: -20, yaw: -16, sx: 60, sy: 55 };
+ // s13 (T36): the printout lies on the studio floor in front of the stage (the cleanup's camera never sees it; the hero
+ // waits above the frame). The shot looks down at it at 35 deg (never straight down, #1) and holds its centre on the
+ // page band (ui.js measures it: E.layout.s13), so the pages scroll with the page; sy is clamped once the band has left
+@@ -33,6 +33,8 @@ const SHOT13B = { x: 0.1, y: 0.1, z: 0.02, dist: 1.22, pitch: -20, yaw: -16, sx:
+ // its model at `fill` of the slot; extent: the key's shadow window over the grid
+ const PRINT = { at: new THREE.Vector3(0, 0, 1.0), dist: 1.62, pitch: -35, syMin: -36, syMax: 130, extent: 1.15, vd: 0.5, fill: 0.62, size: 0.12 };
+ 
++// s04: the drying line's lamps: at least this far (m) and this wide (rad), whatever the card's preset
++const LINE_LAMP = { dist: 4.5, angle: 0.5 };
+ // s05 (T32): the ISO 216 wall, where T31 drew it in the 1440 x 900 frame (x, top, width in % of the viewport; ar = its
+ // height / width), as a plane d m from the camera: behind the sheet and its pieces (~1.2 m), so they cover its lines
+ const WALL = { x: 927 / 14.4, top: 92 / 9, w: 417 / 14.4, ar: 586 / 417, d: 2.0 };
+@@ -66,10 +68,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+     print: { on: false, live: false, f: 0, head: { x: 0, y: 0 } },
+     torch: { want: false, k: 0, at: [0, 0], used: false },
+     clean: { on: false, live: false, drip: false, n: 1, i: 0, t: 0, busy: 0, plane: false, moved: false, qx: -1, qy: -1, hit: null },
+-    // s05 (T32): the wall (want/k: shown, eased; dy: the stage's exit, % of the viewport) and the refusal's confetti
+-    wall: { want: 0, k: 0, dy: 0, busy: false }, conf: { fired: false, busy: false },
+-    // s06b (T30): the relief (on: claimed; live: set on the sheet; cur: the fold being previewed; btn: a number's preview)
+-    relief: { on: false, live: false, p: 0, cur: 0, btn: 0, busy: false, key: '', qx: -1, qy: -1 },
++    // s05 (T32): the wall (want/k: shown, eased) and the refusal's confetti (on: s05 or s06 on screen)
++    wall: { want: 0, k: 0, busy: false }, conf: { on: false, fired: false, busy: false },
++    // s06b (T30): the relief (on: claimed; live: set on the sheet; cur: the fold pointed at; fold: the one lifted; btn: a number's preview)
++    relief: { on: false, live: false, p: 0, cur: 0, fold: 0, btn: 0, busy: false, key: '', qx: -1, qy: -1 },
+     // s13 (T36): the printout; w = its shot's weight (sprung), sy = the band's centre on screen (%), busy = a corner or
+     // the viewer still easing
+     pr: { on: false, live: false, w: 0, sy: 50, busy: false, qx: -1, qy: -1 },
+@@ -196,7 +198,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       const R = ctx.reduce, closeK = ease.inOut(seg(p, 1.75, 1.98, ease.linear)), reopen = seg(p, 2.08, 2.17);
+       const gap = lerp(0.0125, 0.0001, closeK);
+       const b = ctx.bench;
+-      b.on = true; b.rise = R ? 1 : seg(p, 0.15, 0.85);
++      b.on = true; b.rise = R ? 1 : seg(p, 0.15, 0.85) * (1 - seg(p, 2.4, 2.95));   // it sinks away before s03 takes over
+       b.slide = seg(p, 1.6, 1.74) * (1 - seg(p, 2.15, 2.22));
+       b.open = lerp(gap, 0.0125, reopen);
+       b.lcd = (b.open * 1000).toFixed(3);                                 // the LCD reads the real gap: down to 0.100, back up
+@@ -238,20 +240,21 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       // the falling sheet (it becomes output 1 when the first clip catches it)
+       S.many('F.', {
+         on: 1,
+-        x: kf(p, [[0, M ? 42 : 30], [0.8, M ? 30 : 20], [1.6, M ? 58 : 47], [2.5, 52], [3.2, 50]]),
++        x: kf(p, [[0, M ? 58 : 70], [0.8, M ? 70 : 80], [1.6, M ? 42 : 53], [2.5, 48], [3.2, 50]]),   // on the right: clear of the heading
+         y: ctx.reduce ? kf(p, [[0, 37], [3.2, 37]]) : kf(p, [[0, -22], [0.8, 42], [1.6, 55], [2.5, 76], [3.2, 37]]),
+         size: kf(p, [[0, 30], [2.5, 30], [3.2, 34]]),
+         dz: kf(p, [[0, 0.04], [0.8, 0.12], [1.2, 0], [1.6, -0.1], [2.3, -0.05], [2.8, 0]]),
+         rx: ctx.reduce ? 0 : kf(p, [[0, -25], [0.8, 18], [1.6, -20], [2.5, 12], [3.2, 0]]),
+-        ry: ctx.reduce ? 0 : kf(p, [[0, 30], [0.8, -24], [1.6, 26], [2.5, -10], [3.2, 0]]),
+-        rz: ctx.reduce ? 0 : kf(p, [[0, -14], [0.8, 12], [1.6, -10], [2.5, 6], [3.2, 0]]),
++        ry: ctx.reduce ? 0 : kf(p, [[0, -30], [0.8, 24], [1.6, -26], [2.5, 10], [3.2, 0]]),
++        rz: ctx.reduce ? 0 : kf(p, [[0, 14], [0.8, -12], [1.6, 10], [2.5, -6], [3.2, 0]]),
+       });
+       if (ctx.reduce) S.set('F.on', p > 2.4 ? 1 : 0);
+       S.set('O.catch', ctx.reduce ? 1 : seg(p, 2.8, 3.2));
+-      S.many('O.', { on: p > 2.35 ? 1 : 0, line: seg(p, 2.4, 2.8), lineY: 18 + 100 * (1 - pan) - 32 * seg(p, 7.6, 8),
++      S.many('O.', { on: p > 2.35 ? 1 : 0, line: seg(p, 2.4, 2.8), lineY: 18 + 100 * (1 - pan) - 56 * seg(p, 7.6, 8),   // out of the frame by the hand-over
+         offset: 7 * seg(p, 3.2, 7.6, ease.linear), drop: seg(p, 7.6, 8) });
+       const g = seg(p, 2.6, 3.2), off = 7 * seg(p, 3.2, 7.6, ease.linear);
+       S.light('studio', 1 - g);
++      ctx.lineK = g * S.w;                                              // the lamps open for the whole line (apply)
+       for (let i = 0; i < 8; i++) { const w = Math.max(0, 1 - Math.abs(i - off)); if (w > 0) S.light('card' + (i + 1), w * g); }
+       S.setEnum('A.gen', 's04');
+     },
+@@ -260,8 +263,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       // the dropped output becomes the hero sheet; it settles, folds in half, unfolds; then the tears
+       const fresh = p >= 4.75;
+       S.many('A.', { on: 1, op: 1, x: !fresh ? 50 : (M ? 50 : 70),
+-        y: !fresh ? kf(p, [[0, 60], [0.6, 52]]) : kf(p, [[4.75, -32], [5, 50, ease.out]]),
+-        size: !fresh ? kf(p, [[0, 40], [0.6, M ? 40 : 46]]) : (M ? 34 : 40), ry: !fresh ? 0 : -18, rx: 0, rz: 0,
++        y: !fresh ? kf(p, [[0, 60], [0.4, 49], [1.6, 49], [1.9, 52]]) : kf(p, [[4.75, -32], [5, 50, ease.out]]),
++        size: !fresh ? kf(p, [[0, 40], [0.4, M ? 40 : 46]]) : (M ? 34 : 40), ry: !fresh ? 0 : -18, rx: 0, rz: 0,
+         halving: kf(p, [[0.6, 0], [1.05, 1, ease.inOut], [1.2, 1], [1.6, 0, ease.inOut]]),
+         creaseMid: !fresh && p > 1.25 ? 1 : 0 });
+       S.set('O.on', 0); S.set('F.on', 0);
+@@ -275,7 +278,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       S.many('T.', { on: live && p1 > 0 ? 1 : 0, p1: live ? p1 : 0, p2: live ? p2 : 0, split1: live ? s1 : 0, split2: live ? s2 : 0, fall: seg(p, 4.4, 4.75) });
+       S.setEnum('T.line', !live ? 0 : p1 < 1 ? 1 : (p2 < 1 && s1 > 0.98) ? 2 : (s2 > 0.98 ? 3 : 0));
+       S.setEnum('D.mode', p < 0.15 || p > 1.6 ? 'none' : (p > 0.75 && p < 1.3 ? 'fold' : 'a4'));
+-      ctx.wall.want = p >= 0.12 && S.w > 0.5 ? 1 : 0; ctx.wall.dy = -Math.max(0, p - 4) * 100;   // T32: the stage scrolls out from 4 vh
++      ctx.wall.want = p >= 0.12 && p < 4.35 && S.w > 0.5 ? 1 : 0; ctx.conf.on = true;
+       S.light('s05', 1);
+     },
+     s06(S, p) {
+@@ -283,7 +286,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       // T28: from v2.0 (Watermarks, the fifth entry) the cursor is a lamp behind the sheet; the old global watermark blend
+       // stays only for visitors without a pointer and in reduced motion (mouse effects off, brief 12)
+       const Pr = ctx.print, Tq = ctx.torch, lamp = !!FEATURES.torch && !ctx.reduce && E.pointer.on;
+-      Pr.on = !M && !!printer && p < 3.95;
++      Pr.on = !M && !ctx.reduce && !!printer && p < 3.95; ctx.conf.on = true;
+       Pr.f = E.print ? E.print.f : 0;
+       // it rises into frame from below once the heading has moved up (its strip would run through it) and sinks away as
+       // the section ends (no pop-in); the first entries are already on the strip when it arrives
+@@ -359,10 +362,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       const M = ctx.M;
+       if (!M && gens) {
+         // T34: the camera tilts down from the floating sheet to the generations stage (0-0.55 vh); the stage holds while
+-        // the callouts step (0.6-2 vh); the sheet comes back from the top as the stage scrolls away, to its s09 pose
+-        const G = ctx.gens, up = seg(p, 0, 0.55), back = seg(p, 2.4, 3);
+-        const y = p < 1.5 ? lerp(32, -34, ease.in(up)) : lerp(-34, 50, ease.out(back));
+-        S.many('A.', { on: up < 0.99 || back > 0.01 ? 1 : 0, op: 1, x: 50, y, size: p < 1.5 ? 30 : lerp(30, 34, back), ry: 0, rx: 0, rz: 0, dot: 1, trans: 0.36 });
++        // the callouts step (0.6-2 vh); the sheet comes back in s09, from below with the cast
++        const G = ctx.gens, up = seg(p, 0, 0.55);
++        S.many('A.', { on: up < 0.99 ? 1 : 0, op: 1, x: 50, y: lerp(32, -34, ease.in(up)), size: 30, ry: 0, rx: 0, rz: 0, dot: 1, trans: 0.36 });
+         G.on = p > 0.02 && p < 2.98;
+         G.y = p <= 2 ? lerp(134, 62, ease.out(seg(p, 0.05, 0.65))) : 62 - 100 * (p - 2);
+         if (G.on && (G.busy || E.pointer.x !== G.px0 || E.pointer.y !== G.py0)) ctx.loop = true;
+@@ -385,7 +387,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       const M = ctx.M, mv = seg(p, 3.6, 4);
+       const yM = kf(p, [[0, 52], [0.35, 52], [0.8, -30], [3.4, -30], [4, 46]]);
+       const eA = !M && arena ? easelPose('A', _eA) : null;           // T16: it lands on lectern A's easel for s10
+-      S.many('A.', { on: 1, op: 1, x: lerp(50, eA ? eA.x : M ? 28 : 35, mv), y: M ? yM : lerp(50, eA ? eA.y : 50, mv),
++      S.many('A.', { on: 1, op: 1, x: lerp(50, eA ? eA.x : M ? 28 : 35, mv), y: M ? yM : lerp(lerp(134, 50, smooth(seg(p, 0, 0.6))), eA ? eA.y : 50, mv),   // up with the cast, below the heading
+         size: M ? kf(p, [[0, 18], [3.4, 18], [4, 24]]) : lerp(34, eA ? eA.size : 40, mv),
+         ry: 15 * Math.sin(p * 1.7) * (1 - mv), rx: 0, rz: 0, dot: 1, dogEar: (E.cues.dogEar || 0) * (1 - mv),
+         creaseDog: E.cues.dogEarSeen && p > 3.7 ? 1 : 0 });
+@@ -440,7 +442,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+     },
+     s11(S, p) {
+       const M = ctx.M, out = seg(p, 6.4, 7);
+-      S.many('A.', { on: 1, op: 1, x: lerp(50, M ? 50 : 62, out), y: lerp(M ? 9 : 18, M ? 64 : 52, out), size: lerp(M ? 12 : 22, M ? 26 : 44, out),
++      S.many('A.', { on: 1, op: 1, x: lerp(50, M ? 50 : 62, out), y: lerp(M ? 9 : -20, M ? 64 : 52, out), size: lerp(M ? 12 : 22, M ? 26 : 44, out),
+         ry: ctx.reduce ? 0 : 25 * Math.sin(p * 0.9) * (1 - out), rx: lerp(8, -8, out), rz: 0, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
+       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
+       S.light('s11', 1);
+@@ -474,7 +476,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       S.many('A.', { on: 0, y: -40 });
+       // 1.7 -> 2 vh: the camera lowers toward the floor for s13b (brief 2B), into the cleanup's shot
+       const k = seg(p, 1.7, 2.0);
+-      if (printout) printClaim(S);                    // T36: the printout shot, its centre on the page band
++      if (printout && !ctx.reduce) printClaim(S);                    // T36: the printout shot, its centre on the page band
+       if (k > 0) cleanClaim(S, smooth(k), false);
+       // the printout keeps the print room's neutral key (studio white: a warm key turns the pages cream, #24), then the
+       // cleanup's warm top light
+@@ -567,7 +569,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+     ctx.reduce = frame.reduce;
+     ctx.time = E.time;
+     ctx.loop = false;
+-    ctx.wall.want = 0; ctx.relief.on = false;
++    ctx.wall.want = 0; ctx.conf.on = false; ctx.relief.on = false; ctx.lineK = 0;
+     state.reset();
+     let total = 0;
+     for (const s of secs) {
+@@ -711,7 +713,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       const near = Math.max(0, 1 - Math.abs(i - off));
+       let y = lineY + 1.4 + 17, sz = 34 * (1 + 0.08 * near);
+       const rz = f.rz || 0;
+-      if (i === 7 && drop > 0) { y = lerp(y, 60, smooth(drop)); sz = lerp(sz, 40, drop); }
++      if (i === 7 && drop > 0) { y = lerp(36.4, 60, smooth(drop)); sz = lerp(sz, 40, drop); }   // from where it hung, as the line leaves
+       const vis = x > -40 && x < 140;
+       s.object.visible = vis;
+       if (!vis) continue;
+@@ -922,6 +924,13 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+ 
+     /* lights */
+     paper.lights.set(springs.lightList());
++    // s04: a card preset's lamp lights one sheet, but the line is 1.4 m wide: the lamps step back and open (the level at the
++    // centre stays: lights.js scales by dist²), so every sheet on screen stays lit until the line has left the frame
++    const LS = paper.lights.raw && paper.lights.raw.state;
++    if (LS && ctx.lineK > 0) for (const L of [LS.key, LS.back]) {
++      L.d0 ??= L.dist ?? 1.5; L.a0 ??= L.angle ?? 0.6;                 // the blended preset's own (kept while it is cached)
++      L.dist = lerp(L.d0, Math.max(L.d0, LINE_LAMP.dist), ctx.lineK); L.angle = lerp(L.a0, Math.max(L.a0, LINE_LAMP.angle), ctx.lineK);
++    }
+     /* s02 (T8): the bench under the edge-on sheet's bottom edge (where the sheet is at 1.6-2.2 vh), turned with the
+        camera's yaw; the micrometer; the rack focus; the cursor's rim light on the 0.1 mm edge */
+     const bo = ctx.bench;
+@@ -930,7 +939,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       ctx.dof.k = 0;
+       if (bo.on) {
+         stage.screenPlace(50, 50, 52, A4.h, 0, _bp);
+-        bench.object.position.set(_bp.x, _bp.y - A4.h / 2 - 0.3 * (1 - smooth(bo.rise)), _bp.z);
++        bench.object.position.set(_bp.x, _bp.y - A4.h / 2 - 0.36 * (1 - smooth(bo.rise)), _bp.z);
+         bench.object.rotation.set(0, rig.yaw * DEG, 0);
+         bench.micrometer.set({ open: bo.open, slide: bo.slide }); bench.micrometer.setReadout(bo.lcd);
+         bench.object.updateMatrixWorld(true);
+@@ -1071,7 +1080,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       } else if (G.was && back) back.angle = 0.75;
+       G.was = G.on;
+     }
+-    /* s06 (T27): the printer, close and camera-relative so its print reads: the print head at (26 %, 81 %) of the screen,
++    /* s06 (T27): the printer, close and camera-relative so its print reads: the print head at (28 %, 81 %) of the screen,
+        0.7 m away (the strip ~ 550 px wide at 1440 x 900; its body clears the sheet's lower-left corner), tipped 10 deg
+        toward the camera (the strip, leaning back 8 deg, faces it square) and turned 8 deg; Pr.rise (0..1) slides it in
+        from below the frame. The feed follows the DOM entry crossing the viewport's centre (ui.js), so the line at the
+@@ -1082,7 +1091,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       o.visible = Pr.on && (Pr.rise ?? 0) < 0.999;
+       if (o.visible) {
+         o.quaternion.copy(camera.quaternion).multiply(_tq.setFromEuler(_te.set(10 * DEG, -8 * DEG, 0, 'YXZ')));
+-        camPointAt(26, 81 + 48 * (Pr.rise ?? 0), 0.7, _tv);
++        camPointAt(28, 81 + 48 * (Pr.rise ?? 0), 0.7, _tv);
+         o.position.copy(_tv).sub(_tw.copy(printer.head.position).applyQuaternion(o.quaternion)); o.updateMatrixWorld(true);
+         const f = clamp(Pr.f, 0, Math.max(0, printN - 1));
+         printer.feed((printer.lead + f * printer.spacing + 0.03) / printer.length);
+@@ -1223,15 +1232,16 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+           _ray.setFromCamera(_rn.set((E.pointer.x / size.w) * 2 - 1, -(E.pointer.y / size.h) * 2 + 1), camera);
+           const h = relief.pick(_ray); n = h ? h.n : 0;
+         }
+-        if (n !== Rf.cur) { if (Rf.cur) relief.preview(Rf.cur, 0, { instant: R }); if (n) relief.preview(n, 1, { instant: R }); Rf.cur = n; }
++        const f = R ? 0 : n;                                           // reduced motion: its line lights up, nothing folds
++        if (f !== Rf.fold) { if (Rf.fold) relief.preview(Rf.fold, 0, { instant: R }); if (f) relief.preview(f, 1); Rf.fold = f; }
++        Rf.cur = n;
+         relief.update(Math.min(dt, 0.1));
+         Rf.live = true;
+-      } else if (Rf.live) { relief.clear(); Rf.live = false; Rf.cur = 0; Rf.key = ''; }
++      } else if (Rf.live) { relief.clear(); Rf.live = false; Rf.cur = Rf.fold = 0; Rf.key = ''; }
+       Rf.busy = Rf.live && relief.moving;
+     }
+ 
+-    /* s05 (T32): the ISO 216 wall, camera-relative at T31's place in the frame (the stage's exit carries it up with the
+-       page), behind the torn pieces; and the refusal's confetti, puffed out of the third line (between the quarters) */
++    /* s05 (T32): the ISO 216 wall, camera-relative at T31's place in the frame, behind the torn pieces; and the refusal's confetti, puffed out of the third line (between the quarters) */
+     if (wallMesh) {
+       const Wl = ctx.wall, want = Wl.want ? 1 : 0;
+       Wl.k = ctx.reduce ? want : Wl.k + (want - Wl.k) * (1 - Math.exp(-Math.min(dt, 0.1) * 5));
+@@ -1241,7 +1251,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+       if (wallMesh.visible) {
+         camera.updateMatrixWorld();
+         const wm = 2 * WALL.d * Math.tan(camera.fov * DEG / 2) * size.aspect * (WALL.w / 100);      // its width, m
+-        camPoint(WALL.x + WALL.w / 2, WALL.top + (WALL.w * size.aspect * WALL.ar) / 2 + Wl.dy, WALL.d, _v);
++        camPoint(WALL.x + WALL.w / 2, WALL.top + (WALL.w * size.aspect * WALL.ar) / 2, WALL.d, _v);
+         wallMesh.position.copy(_v); wallMesh.quaternion.copy(camera.quaternion); wallMesh.scale.set(wm, wm * WALL.ar, 1);
+         wallMesh.material.opacity = Wl.k;
+       }
+@@ -1262,6 +1272,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
+           confetti.burst(_fc, right, up, _v.setFromMatrixColumn(camera.matrixWorld, 2).normalize(), half);
+         }
+       }
++      if (confetti.busy && !Cf.on) { confetti.busy = false; confetti.object.visible = false; }   // left mid-puff (a jump from the menu)
+       if (confetti.busy) confetti.update(Math.min(dt, 1 / 20));
+       Cf.busy = confetti.busy;
+     }
+diff --git a/docs/js/claims.js b/docs/js/claims.js
+index 7adbf1c..7b14b26 100644
+--- a/docs/js/claims.js
++++ b/docs/js/claims.js
+@@ -8,7 +8,7 @@
+ //   centre. ui.js owns the track (--track); this module reads it.
+ import { smoothstep } from './util.js';
+ 
+-export function createClaims({ scroll, reduce = false }) {
++export function createClaims({ scroll, reduce = () => false }) {
+   const list = document.getElementById('claims'), sec = scroll.byKey('s11');
+   if (!list || !sec) return { measure() {}, frame() {} };
+   const cards = [...list.querySelectorAll('.claim')].map((el) => ({ el, x: 0, w: 0, dev: '', px: '', centre: false, done: false }));
+@@ -33,7 +33,7 @@ export function createClaims({ scroll, reduce = false }) {
+       const dev = Math.min(entry, d <= W * 0.05 ? 1 : 1 - smoothstep(W * 0.05, W * 0.42, d));
+       const dv = dev.toFixed(3);
+       if (dv !== c.dev) { c.dev = dv; set(c.el, '--dev', dv); const done = dev >= 0.999; if (done !== c.done) { c.done = done; c.el.classList.toggle('is-done', done); } }
+-      const px = reduce ? '0.0' : (-20 * Math.max(-1, Math.min(1, d / (W * 0.55)))).toFixed(1);
++      const px = reduce() ? '0.0' : (-20 * Math.max(-1, Math.min(1, d / (W * 0.55)))).toFixed(1);
+       if (px !== c.px) { c.px = px; set(c.el, '--px', px + 'px'); }
+       if (Math.abs(d) < bd) { bd = Math.abs(d); best = c; }
+     }
+@@ -45,10 +45,10 @@ export function createClaims({ scroll, reduce = false }) {
+   }
+ 
+   // the pointer: a 2 degree tilt toward the cursor, the render shifting the other way (mouse only)
+-  if (!reduce) {
++  {
+     for (const c of cards) {
+       c.el.addEventListener('pointermove', (e) => {
+-        if (e.pointerType !== 'mouse') return;
++        if (e.pointerType !== 'mouse' || reduce()) return;
+         const r = c.el.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5;
+         set(c.el, '--ry', (nx * 4).toFixed(2) + 'deg'); set(c.el, '--rx', (-ny * 4).toFixed(2) + 'deg');
+         set(c.el, '--ix', (-nx * 12).toFixed(1) + 'px'); set(c.el, '--iy', (-ny * 9).toFixed(1) + 'px');
+diff --git a/docs/js/config.js b/docs/js/config.js
+index 891db5a..c1db371 100644
+--- a/docs/js/config.js
++++ b/docs/js/config.js
+@@ -24,7 +24,7 @@ export const SECTIONS = [
+   { id: 's09-reviews', key: 's09', len: 4, pin: false, ink: true },
+   { id: 's10-arena', key: 's10', len: 3, pin: true, ink: true },
+   { id: 's11-claims', key: 's11', len: 7, pin: true },
+-  { id: 's12-sizes', key: 's12', len: 4, pin: true },
++  { id: 's12-sizes', key: 's12', len: 4.2, pin: true },
+   { id: 's13-paper', key: 's13', len: 2, pin: false },
+   { id: 's13b-session', key: 's13b', len: 1.5, pin: false },   // T37: the cleanup (brief Part 11)
+   { id: 's14-release', key: 's14', len: 3, pin: true },   // T38: 2.5 + 0.5 so the scroll-scrubbed release (1.8 → 2.5) ends above the footer (10.1 #75)
+@@ -66,3 +66,6 @@ export const FEATURES = {
+ };
+ 
+ export const REAM_SIZE = 500;
++
++/** for import(...).catch(): a module did not load. Reload the page once (index.html, avivaReload), else let the caller fall back */
++export const loadFailed = (e) => { if (window.avivaReload && window.avivaReload()) return new Promise(() => {}); throw e; };
+diff --git a/docs/js/grounds.js b/docs/js/grounds.js
+index adec625..7bf0b84 100644
+--- a/docs/js/grounds.js
++++ b/docs/js/grounds.js
+@@ -142,7 +142,7 @@ export function createGrounds(scroll) {
+       root.classList.toggle('is-ink', (tq >= 0.5 ? rb : ra) === 'ink');
+     }
+     const bg = css(out.canvas);
+-    if (bg !== out._bg) { out._bg = bg; root.style.backgroundColor = bg; }
++    if (bg !== out._bg) { out._bg = bg; root.style.backgroundColor = bg; root.style.setProperty('--canvas', bg); }   // --canvas: backings match what is behind them
+     return out;
+   }
+ 
+diff --git a/docs/js/interactions.js b/docs/js/interactions.js
+index 0dc45b5..5789eaa 100644
+--- a/docs/js/interactions.js
++++ b/docs/js/interactions.js
+@@ -613,5 +613,5 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
+     }
+   }
+ 
+-  return { frame, get drawing() { return D.stroking; }, setLoupe };
++  return { frame, get drawing() { return D.stroking; }, setLoupe, setReduced(on) { reduce = on; } };
+ }
+diff --git a/docs/js/main.js b/docs/js/main.js
+index 35471c9..ac065ac 100644
+--- a/docs/js/main.js
++++ b/docs/js/main.js
+@@ -4,7 +4,7 @@
+ // The page can never stay stuck on the loader: every step has a timeout, a watchdog reveals the page after 16 s
+ // whatever happens, and any failure of the 3D layer falls back to the static page (brief 3.20).
+ import { loadCopy, copy } from './copy.js';
+-import { FLAGS } from './config.js';
++import { FLAGS, loadFailed } from './config.js';
+ import { E, INTRO, tween, timeline } from './events.js';
+ import { createScroll, gsap, ScrollTrigger } from './scroll.js';
+ import { createGrounds } from './grounds.js';
+@@ -183,7 +183,7 @@ async function boot() {
+     root.classList.add('tier-' + aviva.gl.tier);
+     log('webgl:', glInfo.renderer, 'tier', aviva.gl.tier);
+     try {
+-      const { createWorld } = await timeout(import('./world.js'), 15000, 'loading three.js');
++      const { createWorld } = await timeout(import('./world.js').catch(loadFailed), 15000, 'loading three.js');
+       loader.progress(0.35);
+       world = await timeout(createWorld({
+         canvas: $('#gl-canvas'), tier: aviva.gl.tier, reduce,
+@@ -192,6 +192,7 @@ async function boot() {
+         onRestored: (ok) => { ctxLine.restored(ok); if (!ok) enterFallback(); },
+       }), 25000, 'building the 3D scene');
+       log('world ready:', world.kind);
++      try { delete sessionStorage.avivaReload; } catch { /* no storage */ }
+       // T5: the drawing takes the letters' own layout numbers (letters.js), now that the module has loaded
+       import('./paper/letters.js').then((m) => { if (m.LETTER_LAYOUT && m.letterRestLayout && loader.drawing) { useLetterLayout(m.LETTER_LAYOUT, () => m.letterRestLayout()); loader.drawing.rebuild(); } }).catch(() => {});
+     } catch (e) {
+@@ -269,9 +270,11 @@ async function boot() {
+     if (on === reduce) return;
+     reduce = on || FLAGS.reduce;
+     root.classList.toggle('reduce-motion', reduce);
+-    if (world) world.setReduced(reduce);
++    if (world) { world.setReduced(reduce); root.classList.toggle('has-printout', world.printoutOn()); }   // s13: the article alone
++    ui.setReduced(reduce); ix.setReduced(reduce);
+     scroll.lenis.options.lerp = reduce ? 1 : 0.1;
+     scroll.lenis.options.smoothWheel = !reduce;
++    ScrollTrigger.refresh();
+   }
+ 
+   let revealed = false;
+diff --git a/docs/js/s07-ink.js b/docs/js/s07-ink.js
+index 5d85e6d..2688829 100644
+--- a/docs/js/s07-ink.js
++++ b/docs/js/s07-ink.js
+@@ -38,11 +38,12 @@ function overlayInk(u, v, D) {
+   return a + (1 - a) * sstep(0.93, 1, c);
+ }
+ 
+-export function createS07Ink({ scroll, world = null, reduce = false }) {
++export function createS07Ink({ scroll, world = null, reduce = () => false }) {
+   const sec = scroll.byKey('s07'), stage = document.getElementById('s07-stage');
+   if (!sec || !stage || !world) return { frame() {} };
+   const flips = [...stage.querySelectorAll('.ink-flip')], bar = stage.querySelector('.s07__inst'), timer = document.getElementById('s07-timer');
+-  let lastT = '', lastMm = '', lastInk = '';
++  const furniture = [...document.querySelectorAll('.nav__logo, .nav__links a, .hint, .ruler__lab')];
++  let lastT = '', lastMm = '', lastInk = '', tinted = false;
+   function inkUnder(el, D, W, H) {
+     const r = el.getBoundingClientRect();
+     if (r.width < 1 || r.height < 1) return 0;
+@@ -69,13 +70,20 @@ export function createS07Ink({ scroll, world = null, reduce = false }) {
+       const t = copy('s07.timer', { s: (C.inkTime || 0).toFixed(1) });
+       if (timer && t !== lastT) { lastT = t; timer.textContent = t; }
+       // each block inverts once the ink under it passes 50 % (hysteresis), and stays inverted on the ink ground
+-      const ground = p >= 3.95 || (reduce && p >= 3.4);
++      const ground = p >= 3.95 || (reduce() && p >= 3.4);
+       for (const el of flips) {
+         const was = el.classList.contains('is-inked');
+         const k = ground ? 1 : D.on || D.cov > 0.0005 ? inkUnder(el, D, W, H) : 0;
+         const on = ground || (was ? k > 0.42 : k > 0.5);    // the block's panel takes the colour of most of the ground under it
+         if (on !== was) el.classList.toggle('is-inked', on);
+       }
++      // the nav, the hint and the ruler's numbers do the same while the ink spreads under them
++      const run = p > 2.4 && !ground;
++      if (run || tinted) for (const el of furniture) {
++        el.classList.toggle('ink-tint', run);
++        el.classList.toggle('is-inked', run && (D.on || D.cov > 0.0005) && inkUnder(el, D, W, H) > 0.5);
++      }
++      tinted = run;
+     },
+   };
+ }
+diff --git a/docs/js/sheet-adapter.js b/docs/js/sheet-adapter.js
+index 72207fe..2a35a19 100644
+--- a/docs/js/sheet-adapter.js
++++ b/docs/js/sheet-adapter.js
+@@ -21,12 +21,12 @@
+ //   folds to a packet below folds.CRUMPLE_SWAP, then the baked crush, when FEATURES.paperCrumple; else a fold-based
+ //   stand-in) · paint / paintFace (real: the module's GPU pencil) · map (the v0.1 lines, drawn into the sheet's overlay)
+ import * as THREE from 'three';
+-import { FLAGS, FEATURES } from './config.js';
++import { FLAGS, FEATURES, loadFailed } from './config.js';
+ 
+ export async function createPaper(renderer, { tier = 2 } = {}) {
+   if (FLAGS.paper !== 'placeholder') {
+     try {
+-      const m = await import('./paper/index.js');
++      const m = await import('./paper/index.js').catch(loadFailed);
+       const sys = await m.createPaperSystem(renderer, { tier });
+       return wrapReal(sys, m, renderer);
+     } catch (e) {
+diff --git a/docs/js/ui.js b/docs/js/ui.js
+index 1034386..bbc8386 100644
+--- a/docs/js/ui.js
++++ b/docs/js/ui.js
+@@ -43,9 +43,9 @@ function wrapWords(el) {
+     for (const ch of [...node.childNodes]) {
+       if (ch.nodeType === 3) {
+         const frag = document.createDocumentFragment();
+-        for (const part of ch.textContent.split(/(\s+)/)) {
++        for (const part of ch.textContent.split(/([^\S\u00a0]+)/)) {
+           if (!part) continue;
+-          if (/^\s+$/.test(part) && !/\u00a0/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
++          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
+           const w = document.createElement('span'); w.className = 'press__w'; w.textContent = part;
+           frag.appendChild(w); words.push(w);
+         }
+@@ -109,7 +109,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+   for (const el of $$('[data-reveal]')) io ? io.observe(el) : el.classList.add('is-in');
+ 
+   /* ---------------------------------------------------------------- nav */
+-  const navLinks = $$('.nav__links a[data-nav]');
++  const navEl = $('.nav'), navLinks = $$('.nav__links a[data-nav]');
+   let navGroup = -1;
+   function setNav(g) {
+     if (g === navGroup) return;
+@@ -149,11 +149,12 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+ 
+   /* ---------------------------------------------------------------- ruler */
+   const ruler = $('#ruler'), marker = $('#ruler-marker'), readout = $('#ruler-readout');
++  const rlabs = [];
+   if (ruler) {
+     const ticks = $('.ruler__track', ruler);
+     for (const n of [50, 100, 150, 200, 250]) {
+       const l = document.createElement('span'); l.className = 'ruler__lab'; l.textContent = String(n);
+-      l.style.top = (n / 297 * 100) + '%'; ticks.appendChild(l);
++      l.style.top = (n / 297 * 100) + '%'; ticks.appendChild(l); rlabs.push([l, n]);
+     }
+   }
+   let rulerH = 0, reachedEnd = false, rulerText = '';
+@@ -206,7 +207,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+   /* ---------------------------------------------------------------- geometry measured on refresh */
+   const outputs = $$('#outputs .output');
+   const claims = $('#claims'), plate = $('.s11__plate');
+-  const claimsCtl = createClaims({ scroll: S, reduce });     // T23: the darkroom develop, 2.5D, captions, focus
++  const claimsCtl = createClaims({ scroll: S, reduce: () => reduce });     // T23: the darkroom develop, 2.5D, captions, focus
+   createDeckle(document.getElementById('s15-footer'), { reduce });   // T39: the page ends on a paper edge
+   const s12col = $('#s12-col'), s12cmp = $('#s12-cmp'), pdims = [...document.querySelectorAll('#s12-dims .pdim')], riffleHint = $('#s12-riffle');
+   const cues = $$('#changelog [data-cue]').map((el) => ({ el, cue: el.dataset.cue, y: 0 }));
+@@ -314,7 +315,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+   const groundOut = { dark: false };
+   let introDone = false;
+   const s01 = S.byKey('s01'), heroFoot = $('.hero__foot'), heroL2 = $('.hero__l2'), heroSteps = {};
+-  const s07ink = createS07Ink({ scroll: S, world, reduce });   // T14: scale bar, timer, text that inverts under the ink
++  const s07ink = createS07Ink({ scroll: S, world, reduce: () => reduce });   // T14: scale bar, timer, text that inverts under the ink
+   const folds = $$('#hero-folds .fold-l'), FEET = [{}, {}, {}, {}, {}];
+   function frame() {
+     const Y = S.Y, cur = S.current;
+@@ -330,6 +331,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+     // ruler
+     const pr = S.progress;
+     setVar(marker, '--ruler-y', (pr * rulerH).toFixed(1));
++    for (const [l, n] of rlabs) l.classList.toggle('is-under', Math.abs(n - pr * 297) < 8.5);
+     if (pr > 0.997) { reachedEnd = true; setReadout(copy('ruler.end')); ruler && ruler.classList.toggle('is-message', true); }
+     else if (reachedEnd && pr < 0.003) { setReadout(copy('ruler.top')); ruler && ruler.classList.toggle('is-message', true); }
+     else { setReadout(copy('ruler.readout', { n: Math.round(pr * 297) })); ruler && ruler.classList.toggle('is-message', false); }
+@@ -338,8 +340,10 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+       if (k !== marker.__g) { marker.__g = k; if (k) marker.setAttribute('data-ground', k); else marker.removeAttribute('data-ground'); }
+     }
+     // hint: hidden in s13–s15, dimmed while moving fast or during a hand-over
+-    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || (cur.key === 's10' && !!E.arena.voted) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
++    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || cur.key === 's10' || (cur.key === 's11' && cur.raw < 0) || (cur.key === 's12' && cur.p > 2.2) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
+     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
++    // page content that scrolls under the nav: the s11 cards lifting away, the s12 table
++    navEl && navEl.classList.toggle('is-backed', (s11.raw > 6 && s11.raw < 7.1) || (s12.raw > 3 && s12.raw < s12.len + 0.1));
+     setHint(late || root.classList.contains('is-loading') ? 'off' : moving ? 'dim' : 'on');
+     hero();
+     sections();
+@@ -388,6 +392,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+   const s14 = S.byKey('s14'), stage14 = $('#s14-stage');
+   const revItems = [...document.querySelectorAll('.reviews .review')];   // T19
+   let revShown = -2;
++  const hint09 = $('#s09-hint');
+   const s10 = S.byKey('s10'), lb10 = $('#s10-lb'), labs10 = [$('.s10__label--a'), $('.s10__label--b')].filter(Boolean);   // T16
+   // T37: s13b, the session count. The h3 ticks as the debris lands (choreo's ctx.clean.n; the final value at once on
+   // the static page and in reduced motion); the body line follows the final count; the total is announced once
+@@ -411,13 +416,13 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+       const o = world ? world.outputs() : null;
+       const p = s04.p, w = vw;
+       const off = o ? o.off : 7 * seg(p, 3.2, 7.6, ease.linear);
+-      const lineY = o ? o.lineY : 18 - 32 * seg(p, 7.6, 8);
++      const lineY = o ? o.lineY : 18 - 56 * seg(p, 7.6, 8);
+       const spacing = o ? o.spacing : (w <= 600 ? 74 : w <= 1024 ? 40 : 26);
+       outputs.forEach((el, i) => {
+         const x = (i - off) * spacing;
+         const op = (1 - smoothstep(38, 52, Math.abs(x))) * (i === 7 ? 1 - seg(p, 7.55, 7.75) : 1);
+         setVar(el, '--ox', (x / 100 * vw).toFixed(1));
+-        setVar(el, '--oy', ((Math.min(lineY, 18) - 18) / 100 * vh).toFixed(1) + 'px');
++        setVar(el, '--oy', ((lineY - 18) / 100 * vh).toFixed(1) + 'px');
+         setVar(el, '--oo', op.toFixed(3));
+       });
+     }
+@@ -428,7 +433,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+       let f = 0;
+       for (let i = 0; i < entryY.length - 1; i++) { if (yc >= entryY[i]) f = i + Math.min(1, (yc - entryY[i]) / Math.max(1, entryY[i + 1] - entryY[i])); }
+       E.print.f = f;
+-      const Pr = world && world.ctx && world.ctx.print, live = !!(Pr && Pr.live && Pr.on);
++      const Pr = world && world.ctx && world.ctx.print, live = !!(Pr && Pr.live) && !reduce && !world.ctx.M;   // from the approach on: the list never shows, then vanishes
+       E.print.live = live;
+       if (live !== sec06.__live) { sec06.__live = live; sec06.classList.toggle('has-printer', live); }
+       if (head06) {
+@@ -463,7 +468,12 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+       // T19: one quote at a time: the reviewer in focus (choreo: the pointer's standee, else the scroll's quote, one per
+       // 0.55 vh from 0.55 vh); the static page follows the scroll alone. The shredder's quote (the fourth) dog-ears the sheet
+       const Rv = world && world.ctx && world.ctx.revs, p = s09.p;
+-      const cur = Rv && Rv.on ? Rv.show : (p < 0.55 ? -1 : Math.min(5, Math.floor((p - 0.55) / 0.55)));
++      const cur = p < 0.45 || p > 3.75 ? -1 : Rv && Rv.on ? Rv.show : (p < 0.55 ? -1 : Math.min(5, Math.floor((p - 0.55) / 0.55)));   // once the heading has gone; before the arena
++      if (hint09) {                                              // until the visitor has pointed at one
++        if (Rv && Rv.hover >= 0) E.cues.pointed = true;
++        const on = !!(Rv && Rv.on) && E.pointer.on && !E.cues.pointed && p > 0.6 && p < 3.4;
++        if (on !== hint09.__on) { hint09.__on = on; hint09.classList.toggle('is-in', on); }
++      }
+       if (cur !== revShown) { revShown = cur; revItems.forEach((el, i) => el.classList.toggle('is-cur', i === cur)); }
+       if (dogCue) {
+         const v = seg(p, 2.2, 2.5);
+@@ -481,9 +491,9 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+       }
+     }
+     if (near(s08) && genLabels.length && world && world.ctx && world.ctx.gens) {
+-      const G = world.ctx.gens;
++      const G = world.ctx.gens, gone = Math.max(0, s08.raw - (s08.len - 1)) * vh;   // the stage's own way up (the points are on screen)
+       genLabels.forEach((b, i) => {
+-        if (G.on) { setVar(b, '--x', G.dom[i].x.toFixed(1)); setVar(b, '--y', G.dom[i].y.toFixed(1)); }
++        if (G.on) { setVar(b, '--x', G.dom[i].x.toFixed(1)); setVar(b, '--y', (G.dom[i].y + gone).toFixed(1)); }
+         const lit = G.lit[i] > 0.5; if (lit !== b.__lit) { b.__lit = lit; b.classList.toggle('is-lit', lit); }
+       });
+     }
+@@ -503,16 +513,16 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+       setVar(s12col, '--colO', (1 - seg(p, 2.3, 2.75)).toFixed(3));
+       setVar(s12cmp, '--cmpY', (-seg(p, 2.3, 3.0) * vh * 0.52).toFixed(1));   // T24: it stops below the family portrait
+       // T24: the thickness callouts follow their stacks; the chosen model's reads darker; the riffle hint by the ream
+-      const P = world && world.ctx && world.ctx.port, on = !!(P && P.on && p > 2.62 && p < 3.5);
++      const P = world && world.ctx && world.ctx.port, on = !!(P && P.on && p > 2.62 && p < 3.5), gone = Math.max(0, p - 3) * vh;
+       const selI = { base: 0, pro: 1, max: 2 }[E.size.model] ?? 0;
+       pdims.forEach((el, i) => {
+-        if (on) { setVar(el, '--x', P.dom[i].x.toFixed(1)); setVar(el, '--y', P.dom[i].y.toFixed(1)); }
++        if (on) { setVar(el, '--x', P.dom[i].x.toFixed(1)); setVar(el, '--y', (P.dom[i].y + gone).toFixed(1)); }
+         if (on !== el.__on) { el.__on = on; el.classList.toggle('is-in', on); }
+         const sel = i === selI; if (sel !== el.__sel) { el.__sel = sel; el.classList.toggle('is-sel', sel); }
+       });
+       if (riffleHint) {
+         const hon = on && !reduce && E.pointer.on && !E.cues.riffled;
+-        if (hon) { setVar(riffleHint, '--x', P.hint.x.toFixed(1)); setVar(riffleHint, '--y', P.hint.y.toFixed(1)); }
++        if (hon) { setVar(riffleHint, '--x', P.hint.x.toFixed(1)); setVar(riffleHint, '--y', (P.hint.y + gone).toFixed(1)); }
+         if (hon !== riffleHint.__on) { riffleHint.__on = hon; riffleHint.classList.toggle('is-in', hon); }
+         if (P && P.rk > 0.6) E.cues.riffled = true;          // once riffled, the hint has done its job
+       }
+@@ -524,5 +534,6 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
+     /** the intro's DOM beats: 'l1' (eyebrow), 'foot' (side + spec); no step: everything at once */
+     intro(step) { if (!step || step === 'foot') introDone = true; heroSteps[step || 'all'] = true; for (const el of $$(step ? `[data-intro="${step}"]` : '[data-intro]')) el.classList.add('is-in'); },
+     get destroyed() { return destroyed; },
++    setReduced(on) { reduce = on; },
+   };
+ }
