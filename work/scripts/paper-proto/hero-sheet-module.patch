@@ -1,0 +1,264 @@
+Hero sheet as real paper: WIP backup (user asked to pause). NOT LANDED. Apply with: git apply work/scripts/paper-proto/hero-sheet-module.patch
+Seen working at y=1800, tier 2, only together with hero-sheet-choreo.patch and the live-tuned values below (the preset "sheet" in this patch is still the first, too bright guess).
+Next step, untested: contact.js gap 0.03 -> 0.012 and shadow lean x0.6 on the wall (it lands ~200 px away now); preset sheet: key dir (-0.78, 0.46, 0.42),
+dist 1.2, intensity 1.3, env 0.26, fill 0.06, exposure 0.9; sheet.js uRest for a floating sheet (-0.007, 0.001, 0.02): bowed toward the viewer, one corner up; lying sheets keep theirs.
+Not checked: y=0 letters, every other section (the paper colour and the corner-curl formula are shared), boot check, frame cost.
+
+--- a/docs/js/paper/contact.js
++++ b/docs/js/paper/contact.js
+@@ -11,6 +11,10 @@
+ // A sheet lying flat therefore casts only the thin contact line, offset a little away from the key (as a real sheet's
+ // edge is never perfectly flat), and the shadow grows softer and lighter as the sheet rises.
+ // The backdrop (studio.js) combines them: 1 - (1 - c * Pc)(1 - m * Pm)(1 - s * Ps), tinted cool-grey.
++//
++// The receiver: the floor, or, for sheets in the air (the stage: 0.4 m up, a level camera, so a floor shadow falls out of
++// frame), an unseen wall just behind them, facing the camera. Same pass, same cost: only the projection turns. A preset asks
++// for it with contact.wall (the wall shadow's strength; 0 = always the floor). See place().
+ import * as THREE from 'three';
+ 
+ const BLUR_VERT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+@@ -36,6 +40,8 @@
+     this.m = new THREE.WebGLRenderTarget(r2, r2, opt); this.m2 = new THREE.WebGLRenderTarget(r2, r2, opt);
+     this.b = new THREE.WebGLRenderTarget(r4, r4, opt); this.b2 = new THREE.WebGLRenderTarget(r4, r4, opt);
+     this.uniforms = {
++      uCSMat: { value: new THREE.Matrix4() },                     // world -> the receiver: xy in its plane (m, from the window's centre), z the height above it
++      uCSR: { value: new THREE.Vector4(halfExtent, 0, 0, 0) },     // x half extent of the receiver's window (m), y 1 = the wall
+       uCS: { value: new THREE.Vector4(0, 0, halfExtent, floorY) },
+       uCSShear: { value: new THREE.Vector4(0, 0, 0.0018, 0.016) },   // xy shear, z contact falloff (m), w mid falloff (m)
+       uCSRange: { value: new THREE.Vector4(1.0, 0.35, 0.025, 0.003) },  // x max height, y soft falloff, z soft rise, w mid rise (m)
+@@ -52,6 +58,7 @@
+     this.lean = { contact: 0.0011, mid: 0.004, soft: 0.008 };
+     this.leanVec = { contact: new THREE.Vector2(), mid: new THREE.Vector2(), soft: new THREE.Vector2() };
+     this.tint = new THREE.Color(0.56, 0.565, 0.585);
++    this.wall = 0; this.gap = 0.03; this.wallK = 0; this.floorK = 1;   // see place()
+   }
+   get textureA() { return this.a.texture; }
+   get textureB() { return this.b.texture; }
+@@ -63,16 +70,47 @@
+   /** centre the shadow window on a world xz point (the hero sheet) */
+   follow(x, z) { const U = this.uniforms.uCS.value; if (U.x !== x || U.y !== z) { U.x = x; U.y = z; this.dirty = true; } }
+   setFloor(y) { this.uniforms.uCS.value.w = y; this.dirty = true; }
+-  /** dirToLight: world direction from the subject toward the key. The shadow shifts by -h * (Lx, Lz) / Ly. */
++  /**
++   * Choose the receiver for this frame: the floor, or (this.wall > 0 and a sheet facing the camera floats clear of it) a
++   * wall `gap` behind the deepest corner of the deepest such sheet, facing the camera. As a sheet lifts off, the floor
++   * shadow fades over its first 7 cm and the wall's fades in over the next 6; it fades again as the sheet turns edge-on.
++   */
++  place(camera, sheets) {
++    const U = this.uniforms, cs = U.uCS.value, R = U.uCSR.value, M = U.uCSMat.value;
++    let deep = 0, f = 0;
++    if (this.wall > 0 && camera) {
++      camera.matrixWorld.extractBasis(_r, _u, _n); _p.setFromMatrixPosition(camera.matrixWorld);
++      for (const s of sheets) {
++        let o = s.object; while (o && o.visible) o = o.parent;
++        if (o || !s.state.visible) continue;                                   // hidden, or inside a hidden set
++        s.object.updateWorldMatrix(true, false); s.object.matrixWorld.extractBasis(_x, _y, _z);
++        const hw = s.size.w / 2, hh = s.size.h / 2, face = Math.abs(_z.dot(_n)) / (_z.length() || 1); _z.setFromMatrixPosition(s.object.matrixWorld);
++        const lift = _z.y - Math.abs(_x.y) * hw - Math.abs(_y.y) * hh - cs.w;
++        const k = THREE.MathUtils.clamp((lift - 0.01) / 0.13, 0, 1) * THREE.MathUtils.smoothstep(face, 0.35, 0.65);
++        if (k <= 0) continue;
++        f = Math.max(f, k); deep = Math.max(deep, -_z.sub(_p).dot(_n) + Math.abs(_x.dot(_n)) * hw + Math.abs(_y.dot(_n)) * hh);
++      }
++    }
++    this.floorK = 1 - Math.min(1, 2 * f); this.wallK = Math.max(0, 2 * f - 1);
++    if (this.wallK > 0) {
++      const d = deep + this.gap, half = d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(1, camera.aspect) * 1.18;
++      _p.addScaledVector(_n, -d);                                              // the window's centre: on the camera's axis
++      M.set(_r.x, _r.y, _r.z, -_r.dot(_p), -_u.x, -_u.y, -_u.z, _u.dot(_p), _n.x, _n.y, _n.z, -_n.dot(_p), 0, 0, 0, 1);
++      R.set(half, 1, 0, 0);
++    } else { M.set(1, 0, 0, -cs.x, 0, 0, 1, -cs.y, 0, 1, 0, -cs.w, 0, 0, 0, 1); R.set(cs.z, 0, 0, 0); }
++    // heights above a wall are a few cm: the crisp lobe reaches further (mid falloff, no rise), the soft one is tighter
++    const w = this.wallK > 0; U.uCSShear.value.w = w ? 0.03 : 0.016; U.uCSRange.value.z = w ? 0.03 : 0.025; U.uCSRange.value.w = w ? 0.0001 : 0.003;
++  }
++  /** dirToLight: world direction from the subject toward the key. The shadow shifts by -h * (Lx, Ly) / Lh, in the receiver's plane. */
+   setLight(dirToLight, amount = 1) {
+-    const ly = Math.max(dirToLight.y, 0.25);
+-    const sx = -dirToLight.x / ly * amount, sz = -dirToLight.z / ly * amount;
++    const l = _x.copy(dirToLight).transformDirection(this.uniforms.uCSMat.value), ly = Math.max(l.z, 0.25);
++    const sx = -l.x / ly * amount, sz = -l.y / ly * amount;
+     const S = this.uniforms.uCSShear.value; S.x = THREE.MathUtils.clamp(sx, -2.5, 2.5); S.y = THREE.MathUtils.clamp(sz, -2.5, 2.5);
+     for (const k of ['contact', 'mid', 'soft']) this.leanVec[k].set(S.x * this.lean[k], S.y * this.lean[k]);
+   }
+   _blur(src, dst, tmp, blurMM, mask) {
+     const r = this.renderer, U = this.blurMat.uniforms;
+-    const extentMM = this.uniforms.uCS.value.z * 2 * 1000;
++    const extentMM = this.uniforms.uCSR.value.x * 2 * 1000;
+     const step = Math.max(blurMM / extentMM / 2.6, 0.35 / dst.width);   // uv units per tap
+     U.uMask.value.set(1, 1, 1, 1);
+     U.tSrc.value = src.texture; U.uDir.value.set(step, 0); r.setRenderTarget(tmp); r.render(this.quadScene, this.cam);
+@@ -89,26 +127,28 @@
+     this.quadScene.layers.set(this.layer); this.quad.layers.set(this.layer);
+     r.setRenderTarget(this.raw); r.clear(); r.render(scene, this.cam);
+     this._blur(this.raw, this.a, this.a2, this.contactBlurMM);
+-    this._blur(this.raw, this.m, this.m2, this.midBlurMM);
++    this._blur(this.raw, this.m, this.m2, this.wallK > 0 ? 8 : this.midBlurMM);
+     // soft lobe: blur into the quarter-res target, twice for a wide, smooth falloff
+-    this._blur(this.raw, this.b, this.b2, this.softBlurMM * 0.72);
+-    this._blur(this.b, this.b, this.b2, this.softBlurMM * 0.7);
++    const sb = this.wallK > 0 ? 20 : this.softBlurMM;
++    this._blur(this.raw, this.b, this.b2, sb * 0.72);
++    this._blur(this.b, this.b, this.b2, sb * 0.7);
+     r.setRenderTarget(prevRT); r.setClearColor(prevColor, prevAlpha); r.toneMapping = prevTM; r.autoClear = prevAC; scene.background = bg;
+     this.dirty = false;
+   }
+   /** connect to the backdrop material */
+   bind(backdrop) {
+     const U = backdrop.userData.uniforms;
+-    U.uContactA.value = this.a.texture; U.uContactB.value = this.b.texture; U.uContactM.value = this.m.texture; U.uCS = this.uniforms.uCS;
++    U.uContactA.value = this.a.texture; U.uContactB.value = this.b.texture; U.uContactM.value = this.m.texture; U.uCS = this.uniforms.uCS; U.uCSMat = this.uniforms.uCSMat; U.uCSR = this.uniforms.uCSR;
+     this._backdrop = backdrop;
+   }
+   syncBackdrop() {
+     if (!this._backdrop) return; const U = this._backdrop.userData.uniforms;
+-    U.uShadowP.value.set(this.strength.contact, this.strength.soft, this.enabled ? 1 : 0, this.strength.mid);
++    const S = this.strength, on = this.enabled ? 1 : 0, w = this.wall * this.wallK, f = this.floorK;
++    if (this.wallK > 0) U.uShadowP.value.set(0, w, on, w); else U.uShadowP.value.set(S.contact * f, S.soft * f, on, S.mid * f);
+     U.uLeanA.value.set(this.leanVec.contact.x, this.leanVec.contact.y, this.leanVec.mid.x, this.leanVec.mid.y);
+     U.uSoftShift.value.copy(this.leanVec.soft);
+     U.uShadowTint.value.copy(this.tint);
+   }
+   dispose() { [this.raw, this.a, this.a2, this.m, this.m2, this.b, this.b2].forEach((t) => t.dispose()); this.blurMat.dispose(); this.quad.geometry.dispose(); }
+ }
+-const _c = new THREE.Color();
++const _c = new THREE.Color(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
+--- a/docs/js/paper/glsl.js
++++ b/docs/js/paper/glsl.js
+@@ -72,8 +72,8 @@
+     vec2 q = rest / (0.5 * uSheet);
+     p.z += uRest.x * q.x * q.x + uRest.y * (q.x * q.y + 1.0) * 0.5;      // the centre stays put (a lying sheet touches there)
+     vec2 cs = vec2(mod(uRest.w, 2.0) < 0.5 ? 1.0 : -1.0, uRest.w < 1.5 ? -1.0 : 1.0);   // 0 BR, 1 BL, 2 TR, 3 TL
+-    float cd = length(max(vec2(0.0), q * cs - vec2(0.55)) / 0.45);
+-    p.z += uRest.z * cd * cd;
++    float cd = max(0.0, dot(q, cs) * 0.5 - 0.2) / 0.8;                   // along the diagonal: 0 past the middle .. 1 at the corner
++    p.z += uRest.z * cd * cd * cd;                                       // (a real corner curls about a diagonal line; its two edges only follow)
+   }
+   if (uTape.x != 0.0) {                                // taped (s03): a curl can only lift the middle of its edge; the corners stay down
+     vec2 q = rest / (0.5 * uSheet), e = uTape.y < 0.5 ? q : q.yx;
+--- a/docs/js/paper/index.js
++++ b/docs/js/paper/index.js
+@@ -58,7 +58,7 @@
+ // pass the final values with createPaperSystem(renderer, { colors }) or setColors() / setGround().
+ export const TOKENS = {
+   paper: '#F7F5F0', studio: '#ECEBE7', graphite: '#2A2926', ink: '#1F1B6E', inkDeep: '#120F45',   // ink: decisions #42/#43 (darker)
+-  sheet: '#F3F4F1',                 // the 3D sheet's albedo: a cooler, truer copy-paper white than the page ground
++  sheet: '#F3F5F8',                 // the 3D sheet's albedo: office paper is a slightly blue white (its brighteners); #F3F4F1 read olive, then cream
+   charcoal: '#1F2328', grey: '#CDD1D6', greyLight: '#E3E5E8',
+   pencil: '#F2B820', pencilDeep: '#C98A0B', blueprint: '#2F6DB5',
+ };
+@@ -297,8 +297,9 @@
+       for (const s of sheets) { s.shadowOffset(lights.shadowOffset || 3); s.update(camera, dt); }
+       for (const st of this.stacks) st.update(camera, dt);
+       if (contact.enabled) {
+-        contact.setLight(lights.keyDirection(_kd), 1);
+         contact.follow(lights.focus.x, lights.focus.z);
++        contact.place(camera, sheets);
++        contact.setLight(lights.keyDirection(_kd), 1);
+         contact.update(scene);
+         contact.syncBackdrop();
+       }
+--- a/docs/js/paper/lights.js
++++ b/docs/js/paper/lights.js
+@@ -22,7 +22,7 @@
+   rim: { dir: D(-0.9, 0.2, -0.4), color: '#ffffff', intensity: 0 },
+   env: 0.48, exposure: 0.92,                   // whites sit below the tone curve's shoulder: gradient + mottle survive
+   backdrop: { gain: 1, pool: 0.07, poolAdd: 0, poolColor: '#fff8f0', poolOffset: [-0.25, 0.25, -0.6], poolRadius: 1.4 },
+-  contact: { contact: 0.34, mid: 0.2, soft: 0.16, reach: 0.35 },
++  contact: { contact: 0.34, mid: 0.2, soft: 0.16, reach: 0.35, wall: 0 },   // wall: a floating sheet's shadow on a wall just behind it (contact.js place)
+ };
+ 
+ const merge = (a, b) => {
+@@ -100,6 +100,12 @@
+   letters: P({ key: { dir: D(-0.6, 0.55, 0.58), dist: 1.6, color: '#fff7ef', intensity: 1.5, angle: 0.75, softness: 9 }, fill: { dir: D(0.9, 0.25, 0.35), color: '#eaf0ff', intensity: 0.3 },
+     rim: { dir: D(0.3, 0.5, -0.8), intensity: 0.2, color: '#ffffff' }, env: 0.48, exposure: 1.0, backdrop: { pool: 0.06 }, contact: { contact: 0.45, mid: 0.36, soft: 0.26 } }),
+ 
++  // the lone sheet, face-on in the white studio (s01's last beat, "Ours stopped there.", and the s02 lead-in): a soft key
++  // raking in from the top left, close enough to fall off across the sheet, the room half a stop down behind it, and the
++  // sheet's shadow on the wall. The centre meters at ~0.9 of white, so the curl, the edge and the tooth keep their tones
++  sheet: P({ key: { dir: D(-0.74, 0.5, 0.46), dist: 1.15, color: '#fffefb', intensity: 1.62, angle: 0.75, softness: 9 }, fill: { dir: D(0.9, 0.15, 0.45), color: '#e4ecff', intensity: 0.1 },
++    env: 0.34, exposure: 0.9, backdrop: { gain: 0.9, pool: -0.05, poolOffset: [0.1, -0.05, -2.3], poolRadius: 0.8 }, contact: { contact: 0.45, mid: 0.36, soft: 0.26, wall: 0.4 } }),
++
+   // s02 metrology bench (brief 5.12): a cool overhead key (~5600 K), a left rim on the sheet's edge, charcoal ground
+   bench: P({ key: { dir: D(-0.2, 0.92, 0.33), dist: 1.4, color: '#f3f6ff', intensity: 1.35, angle: 0.8, softness: 6 }, rim: { dir: D(-0.95, 0.15, -0.25), intensity: 1.1, color: '#eef3ff' },
+     back: { intensity: 0 }, fill: { dir: D(0.9, 0.2, 0.4), intensity: 0.08, color: '#dfe7ff' }, env: 0.22, exposure: 0.95,
+@@ -215,7 +221,7 @@
+       U.uPoolC.value[0].set(pc.r, pc.g, pc.b, (b.pool ?? 0) * lit);
+       if (U.uPoolAdd) U.uPoolAdd.value.x = (b.poolAdd ?? 0) * lit;
+     }
+-    if (contact && S.contact) { contact.setStrength(S.contact.contact, S.contact.soft, S.contact.mid); contact.setReach(S.contact.reach ?? 0.35); }
++    if (contact && S.contact) { contact.setStrength(S.contact.contact, S.contact.soft, S.contact.mid); contact.setReach(S.contact.reach ?? 0.35); contact.wall = S.contact.wall ?? 0; }
+     return this;
+   }
+   /** world-space direction FROM the target TOWARD the key light (used to shear the contact shadow) */
+--- a/docs/js/paper/material.js
++++ b/docs/js/paper/material.js
+@@ -402,18 +402,20 @@
+ }
+ 
+ /* ------------------------------------------------------------------------------------------------ contact-shadow caster */
+-// Projects the sheet straight onto the floor's shadow map (world xz), sheared along the key light so a floating sheet's
+-// shadow slides away from the light. Writes R = contact term (only very near the floor), G = soft term (fades with height).
++// Projects the sheet straight onto the receiver's shadow map (the floor, or the wall behind a floating sheet: contact.js),
++// sheared along the key light so a floating sheet's shadow slides away from the light. Writes R = contact term (only very near the floor), G = soft term (fades with height).
+ // MAX blending: overlapping layers never darken beyond one sheet.
+ const CASTER_VERT_COMMON = /* glsl */`
+ uniform vec4 uCS;        // xy: centre (world xz), z: half extent (m), w: floor height (world y)
++uniform mat4 uCSMat;     // world -> the receiver: xy in its plane (m), z the height above it
++uniform vec4 uCSR;       // x: half extent of the receiver's window (m), y: 1 = the wall
+ uniform vec4 uCSShear;   // xy: shear (dx/dh, dz/dh) toward away-from-light, z: contact falloff (m), w: mid falloff (m)
+ uniform vec4 uCSRange;   // x: max height, y: soft falloff, z: soft rise, w: mid rise (m)
+ varying float vH;
+ vec4 casterClip(vec3 wp) {
+-  float h = max(wp.y - uCS.w, 0.0); vH = h;
+-  vec2 xz = wp.xz + uCSShear.xy * h;
+-  vec2 c = (xz - uCS.xy) / uCS.z;
++  vec3 r = (uCSMat * vec4(wp, 1.0)).xyz;
++  float h = max(r.z, 0.0); vH = h;
++  vec2 c = (r.xy + uCSShear.xy * h) / uCSR.x;
+   return vec4(c.x, -c.y, 0.0, 1.0);
+ }
+ `;
+--- a/docs/js/paper/studio.js
++++ b/docs/js/paper/studio.js
+@@ -68,6 +68,7 @@
+ uniform vec4 uPoolAdd;           // per pool: added light (linear) on top: what makes a lamp pool read on charcoal
+ uniform sampler2D uContactA; uniform sampler2D uContactB; uniform sampler2D uContactM;
+ uniform vec4 uCS;                // xy centre (world xz), z half extent, w floor y
++uniform mat4 uCSMat; uniform vec4 uCSR;   // the shadow's receiver (contact.js): world -> its plane; x half extent (m), y 1 = the wall
+ uniform vec4 uShadowP;           // x contact opacity, y soft opacity, z on (0/1), w mid opacity
+ uniform vec4 uLeanA;             // xy world xz lean of the contact lobe, zw of the mid lobe (away from the key, m)
+ uniform vec2 uSoftShift;         // world xz shift of the soft lobe, away from the key (m)
+@@ -94,15 +95,21 @@
+       col = mix(col, uPrintColor * (1.0 + pool * 0.35), ink);
+     }
+   }
+-  if (uShadowP.z > 0.5 && onFloor > 0.0) {
+-    vec2 c = (vWorld.xz - uCS.xy) / uCS.z;
++  float recv = max(onFloor, uCSR.y);
++  if (uShadowP.z > 0.5 && recv > 0.0) {
++    vec2 q = vWorld.xz - uCS.xy;
++    if (uCSR.y > 0.5) {                                       // a sheet in the air: where the view ray crosses the wall behind it
++      vec3 rc = (uCSMat * vec4(cameraPosition, 1.0)).xyz, rp = (uCSMat * vec4(vWorld, 1.0)).xyz;
++      q = mix(rc.xy, rp.xy, rc.z / (rc.z - rp.z));
++    }
++    vec2 c = q / uCSR.x;
+     if (abs(c.x) < 1.0 && abs(c.y) < 1.0) {
+       float edge = smoothstep(1.0, 0.85, max(abs(c.x), abs(c.y)));
+-      vec2 ca = (vWorld.xz - uLeanA.xy - uCS.xy) / uCS.z, cm = (vWorld.xz - uLeanA.zw - uCS.xy) / uCS.z, cb = (vWorld.xz - uSoftShift - uCS.xy) / uCS.z;
++      vec2 ca = (q - uLeanA.xy) / uCSR.x, cm = (q - uLeanA.zw) / uCSR.x, cb = (q - uSoftShift) / uCSR.x;
+       float a = texture2D(uContactA, vec2(ca.x, -ca.y) * 0.5 + 0.5).r * uShadowP.x;
+       float m = texture2D(uContactM, vec2(cm.x, -cm.y) * 0.5 + 0.5).g * uShadowP.w;
+       float b = texture2D(uContactB, vec2(cb.x, -cb.y) * 0.5 + 0.5).b * uShadowP.y;
+-      float sh = (1.0 - (1.0 - a) * (1.0 - m) * (1.0 - b)) * edge * onFloor;
++      float sh = (1.0 - (1.0 - a) * (1.0 - m) * (1.0 - b)) * edge * recv;
+       col *= mix(vec3(1.0), uShadowTint, sh);
+     }
+   }
+@@ -120,7 +127,7 @@
+     uPoolC: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] },
+     uPoolAdd: { value: new THREE.Vector4(0, 0, 0, 0) },
+     uContactA: { value: null }, uContactB: { value: null }, uContactM: { value: null },
+-    uCS: { value: new THREE.Vector4(0, 0, 0.45, floorY) },
++    uCS: { value: new THREE.Vector4(0, 0, 0.45, floorY) }, uCSMat: { value: new THREE.Matrix4() }, uCSR: { value: new THREE.Vector4(0.45, 0, 0, 0) },   // contact.bind() shares its own
+     uShadowP: { value: new THREE.Vector4(0.5, 0.3, 0, 0.3) },
+     uLeanA: { value: new THREE.Vector4(0, 0, 0, 0) },
+     uSoftShift: { value: new THREE.Vector2(0, 0) },
