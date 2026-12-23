@@ -613,5 +613,5 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     }
   }
 
-  return { frame, get drawing() { return D.stroking; }, setLoupe };
+  return { frame, get drawing() { return D.stroking; }, setLoupe, setReduced(on) { reduce = on; } };
 }

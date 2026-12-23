@@ -38,6 +38,12 @@
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('reduce-motion');
       if (/[?&]nogl\b/.test(location.search)) d.classList.add('no-webgl');
     })();
+    // The host now and then answers one file with a passing 503. A module that fails to load reloads the page once (true);
+    // the mark in sessionStorage means a second failure falls back instead, so it can never loop (main.js clears it).
+    function avivaReload() {
+      try { if (sessionStorage.avivaReload) return false; sessionStorage.avivaReload = '1'; } catch (e) { return false; }
+      location.reload(); return true;
+    }
   </script>
 
   <link rel="stylesheet" href="css/tokens.css">
@@ -61,7 +67,7 @@
   }
   </script>
   <link rel="modulepreload" href="js/main.js">
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js" onerror="avivaReload() || (document.documentElement.className = 'no-js')"></script>
 </head>
 <body>
   <div class="reg-cursor" id="reg-cursor" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="8.5"/><line x1="20" y1="2" x2="20" y2="38"/><line x1="2" y1="20" x2="38" y2="20"/></svg></div>
@@ -189,18 +195,18 @@
     </section>
 
     <!-- s02 · 0.1 mm. -->
-    <section class="sec sec--pin" id="s02-thin" data-sec="s02" data-ground="charcoal" style="--len:3" aria-labelledby="s02-h2">
+    <section class="sec sec--pin sec--hold" id="s02-thin" data-sec="s02" data-ground="charcoal" style="--len:3" aria-labelledby="s02-h2">
       <div class="stage">
         <h2 class="s02__h2 display-s" id="s02-h2" data-copy="s02.h2" data-at="0.35" data-until="0.85" data-split>0.1&nbsp;mm.</h2>
         <p class="sr-only" data-copy="s02.mic.sr">A micrometer closes on the edge of the sheet and reads 0.10 millimetres.</p>
-        <p class="s02__verso micro" data-copy="s02.verso" data-at="2.25" data-until="3.2">VERSO: ALSO BLANK.</p>
+        <p class="s02__verso micro" data-copy="s02.verso" data-at="2.25" data-until="2.92">VERSO: ALSO BLANK.</p>
         <p class="s02__body lead" data-copy="s02.body" data-at="0.35" data-until="0.85" data-split>From the side, it is barely here. That was the hard part.</p>
         <p class="s02__note small" data-copy="s02.note" data-at="1.6" data-until="2.2">Caliper of 80 g/m² copy paper: about 95–110 µm, depending on how tightly its fibres are packed.</p>
       </div>
     </section>
 
     <!-- s03 · Intelligence not included. -->
-    <section class="sec sec--pin" id="s03-intelligence" data-sec="s03" data-ground="charcoal" style="--len:7" aria-labelledby="s03-h2">
+    <section class="sec sec--pin sec--hold" id="s03-intelligence" data-sec="s03" data-ground="charcoal" style="--len:7" aria-labelledby="s03-h2">
       <div class="stage s03" id="s03-stage">
         <div class="s03__head" data-at="0.15" data-until="5.25">
           <p class="eyebrow" data-copy="s03.eyebrow">AVIVA INTELLIGENCE</p>
@@ -245,7 +251,7 @@
           <p class="s03__note micro" id="s03-note" data-copy="s03.note" hidden>Pencil mostly sits on the fibres, so it mostly erases. Ink soaks in, so it doesn’t.</p>
         </div>
         <p class="sr-only" id="s03-sr" aria-live="polite"></p>
-        <div class="s03__dm" data-at="5.4" data-until="6.6">
+        <div class="s03__dm" data-at="5.4" data-until="6.45">
           <p class="eyebrow" data-copy="s03.dm.eyebrow">ONE MORE THING</p>
           <h3 class="h2 s03__dm-h" data-copy="s03.dm.h3">Dark mode.</h3>
           <p class="body s03__dm-body" data-copy="s03.dm.body">Most white office paper contains optical brighteners. They turn ultraviolet into blue, so under a blacklight, AVIVA glows.</p>
@@ -257,27 +263,27 @@
           </button>
           <p class="sr-only" id="s03-dm-sr" aria-live="polite"></p>
         </div>
-        <p class="fallback-line" data-copy="s03.fallback">In 3D, you would write on the sheet here, and AVIVA would learn it by heart.</p>
-        <p class="fallback-line" data-copy="s03.dm.fallback">In 3D, the lights would go out here and the sheet would glow under ultraviolet.</p>
+        <p class="fallback-line" data-copy="s03.fallback" data-at="0.15" data-until="5.25">In 3D, you would write on the sheet here, and AVIVA would learn it by heart.</p>
+        <p class="fallback-line" data-copy="s03.dm.fallback" data-at="5.4" data-until="6.45">In 3D, the lights would go out here and the sheet would glow under ultraviolet.</p>
       </div>
     </section>
 
     <!-- s04 · 4.99 g / Selected outputs -->
-    <section class="sec sec--pin" id="s04-outputs" data-sec="s04" data-ground="grey" style="--len:8" aria-labelledby="s04-h2">
+    <section class="sec sec--pin sec--hold" id="s04-outputs" data-sec="s04" data-ground="grey" style="--len:8" aria-labelledby="s04-h2">
       <div class="stage s04">
         <h2 class="sr-only" data-copy="s04.giant" data-gl-text="4.99 g">4.99 grams</h2>
-        <div class="s04__intro" data-at="0.25" data-until="2.55">
+        <div class="s04__intro" data-at="0.25" data-until="2.42">
           <p class="eyebrow" data-copy="s04.eyebrow">OPEN WEIGHTS</p>
           <h2 class="h2" id="s04-h2" data-copy="s04.h2" data-split>We weighed the weights.</h2>
         </div>
-        <div class="s04__copy" data-at="0.45" data-until="2.55">
+        <div class="s04__copy" data-at="0.45" data-until="2.42">
           <p class="body" data-copy="s04.body">Our weights are open. You can hold them in one hand.</p>
         </div>
-        <div class="s04__gal" data-at="2.85" data-until="8.4">
+        <div class="s04__gal" data-at="3.02" data-until="7.7">
           <h3 class="h3" data-copy="s04.g.h3">Selected outputs.</h3>
           <p class="small muted" data-copy="s04.g.sub">Unretouched. Each one exactly as AVIVA produced it.</p>
         </div>
-        <ol class="outputs" id="outputs" data-at="2.95" data-until="8.4">
+        <ol class="outputs" id="outputs" data-at="2.95" data-until="7.75">
           <li class="output" data-i="0">
             <p class="sr-only" data-copy="s04.c1.alt">A blank sheet hanging from a clip, glowing softly with light from behind.</p>
             <dl class="pair">
@@ -347,7 +353,7 @@
     </section>
 
     <!-- s05 · Halve it. / Distil it. -->
-    <section class="sec sec--pin" id="s05-architecture" data-sec="s05" style="--len:5" aria-labelledby="s05-h2">
+    <section class="sec sec--pin sec--hold" id="s05-architecture" data-sec="s05" style="--len:5" aria-labelledby="s05-h2">
       <div class="stage s05" id="s05-stage">
         <div class="s05__claim" data-at="0.1" data-until="1.6">
           <p class="eyebrow" data-copy="s05.eyebrow">ARCHITECTURE</p>
@@ -377,15 +383,15 @@
 
         <!-- T32: the ISO 216 wall. world.js injects T31's SVG here (its title and description for screen readers); the
              drawing shows as a 3D plane behind the torn pieces, and this copy draws only the active size over it -->
-        <div class="s05__wall" id="s05-wall" data-at="0.15"></div>
-        <div class="s05__distil" data-at="1.65" data-until="4.6">
+        <div class="s05__wall" id="s05-wall" data-at="0.15" data-until="4.35"></div>
+        <div class="s05__distil" data-at="1.65" data-until="4.35">
           <p class="eyebrow" data-copy="s05.g.eyebrow">DISTILLATION</p>
           <h3 class="h3" data-copy="s05.g.h3" data-split>Distil it.</h3>
           <p class="body" data-copy="s05.g.body">Tear AVIVA in half: two smaller models, the same shape, every capability intact. Even the paper cut.</p>
         </div>
 
         <!-- The perforation: positioned on the projected crease by JS; drag along it to tear. -->
-        <div class="tear" id="tear" data-at="1.75" data-until="4.4">
+        <div class="tear" id="tear" data-at="1.75" data-until="4.35">
           <div class="tear__line" id="tear-line">
             <span class="tear__perf" aria-hidden="true"></span>
             <span class="tear__done" aria-hidden="true"></span>
@@ -395,14 +401,14 @@
           </div>
         </div>
 
-        <div class="s05__act" data-at="1.75" data-until="4.4">
+        <div class="s05__act" data-at="1.75" data-until="4.35">
           <button class="btn btn--primary hold" type="button" id="s05-hold" aria-label="Hold to tear the sheet along the dotted line. Let go to pause." data-copy="s05.g.hold">
             <span class="icon icon--tear" aria-hidden="true"></span>HOLD TO TEAR<span class="hold__fill" aria-hidden="true"></span>
           </button>
           <p class="sr-only" id="s05-sr" aria-live="polite"></p>
         </div>
 
-        <div class="s05__results" aria-live="polite">
+        <div class="s05__results" aria-live="polite" data-at="1.75" data-until="4.4">
           <div class="result" id="s05-r1" hidden>
             <p class="lead" data-copy="s05.g.r1">AVIVA A5 × 2. About 2.5 g each. Capabilities: unchanged.</p>
             <p class="small muted" data-copy="s05.g.r1.dims">148.5 × 210 mm each. ISO’s A5 is 148 × 210: ISO rounds down. We tore precisely.</p>
@@ -421,7 +427,7 @@
     <!-- s06 · Release notes. (normal scroll; the sheet floats on the right) -->
     <section class="sec sec--flow" id="s06-release-notes" data-sec="s06" data-ground="grey-light" style="--len:4" aria-labelledby="s06-h2">
       <div class="wrap s06">
-        <header class="s06__head" data-reveal>
+        <header class="s06__head" data-at="-0.9" data-until="0.12">
           <p class="eyebrow" data-copy="s06.eyebrow">CHANGELOG</p>
           <h2 class="h2" id="s06-h2" data-copy="s06.h2" data-split>Release notes.</h2>
           <p class="lead muted" data-copy="s06.sub">Shipping, carefully, for about 2,200 years.</p>
@@ -510,7 +516,7 @@
          over the sheet by interactions.js; the fold numbers are buttons) -->
     <section class="sec sec--pin sec--hold" id="s06b-roadmap" data-sec="s06b" style="--len:1.5" aria-labelledby="s06b-h3">
       <div class="stage s06b" id="s06b-stage">
-        <div class="s06b__copy" data-at="0.05">
+        <div class="s06b__copy" data-at="0.05" data-until="1.42">
           <p class="eyebrow" data-copy="s06b.eyebrow">ROADMAP</p>
           <h3 class="h3" id="s06b-h3" data-copy="s06b.h3">v6.0, planned: flight.</h3>
           <p class="body" data-copy="s06b.body">Seven folds. No new features.</p>
@@ -580,7 +586,7 @@
     <!-- s08 · It comes back. (ink-blue) · T34: the generations stage (paper/generations.js), pinned -->
     <section class="sec sec--pin" id="s08-afterlife" data-sec="s08" data-ground="ink" style="--len:3" aria-labelledby="s08-h2">
       <div class="stage s08" id="s08-stage">
-        <header class="s08__head" data-at="0.3" data-until="2.9">
+        <header class="s08__head" data-at="0.45" data-until="2.9">
           <p class="eyebrow" data-copy="s08.eyebrow">AFTERLIFE</p>
           <h2 class="h2" id="s08-h2" data-copy="s08.h2" data-split>It comes back.</h2>
           <p class="sr-only" data-copy="s08.body">Its fibres can be made into paper again, and again. Then they retire.</p>
@@ -628,6 +634,7 @@
           <span class="corners corners--4" aria-hidden="true"><i></i><i></i><i></i><i></i></span>4/4: all corners intact. A dog-ear costs one.
         </p>
         <p class="sr-only" data-copy="s09.scene.sr">Six reviewers stand as paper cut-outs, each under its own light: a printer, a cat, a novelist’s manuscript, a shredder, a pencil and a recycling bin.</p>
+        <p class="s06__lamp s09__hint micro" id="s09-hint" aria-hidden="true" data-copy="s09.hint">POINT AT A REVIEWER</p>
         <ul class="reviews">
           <li class="review" data-copy="s09.r1" data-reveal>
             <img class="review__art" data-src="assets/illustrations/printer.svg" alt="" width="96" height="96">
@@ -677,7 +684,7 @@
     </section>
 
     <!-- s10 · The Arena. (ink-blue → white) -->
-    <section class="sec sec--pin" id="s10-arena" data-sec="s10" data-ground="ink" style="--len:3" aria-labelledby="s10-h2">
+    <section class="sec sec--pin sec--hold" id="s10-arena" data-sec="s10" data-ground="ink" style="--len:3" aria-labelledby="s10-h2">
       <div class="stage s10" id="s10-stage">
         <div class="s10__head" data-at="0.1" data-until="2.3">
           <p class="eyebrow" data-copy="s10.eyebrow">THE ARENA</p>
@@ -732,7 +739,7 @@
     <section class="sec sec--pin" id="s11-claims" data-sec="s11" style="--len:7" aria-labelledby="s11-h">
       <div class="s11__plate" aria-hidden="true"></div>
       <div class="stage s11" id="s11-stage">
-        <div class="s11__head" data-at="0.1" data-until="6.6">
+        <div class="s11__head" data-at="0.1" data-until="6.02">
           <h2 class="eyebrow" id="s11-h" data-copy="s11.eyebrow">CLAIMS</h2>
           <p class="small muted" data-copy="s11.sub">Measured, not marketed.</p>
         </div>
@@ -820,7 +827,7 @@
     </section>
 
     <!-- s12 · One shape. Three sizes. -->
-    <section class="sec sec--pin" id="s12-sizes" data-sec="s12" data-ground="grey" style="--len:4" aria-labelledby="s12-h2">
+    <section class="sec sec--pin" id="s12-sizes" data-sec="s12" data-ground="grey" style="--len:4.2" aria-labelledby="s12-h2">
       <div class="stage s12" id="s12-stage">
         <div class="s12__col" id="s12-col">
           <div class="s12__head" data-at="0.05">
@@ -969,7 +976,8 @@
   pages     = {1--8},
   publisher = {{AVIVA} Research},
   address   = {Third floor, near the printer},
-  note      = {{AVIVA} A4: 210 x 297 mm, 80 g/m^2. Pre-trained on wood fibre; fine-tuned by its users.}
+  note      = {{AVIVA} A4: 210 x 297 mm, 80 g/m^2. Pre-trained on wood fibre;
+               fine-tuned by its users.}
 }</code></pre>
           </section>
           <p class="paper__dist small muted" data-copy="s13.dist" data-reveal>Distribution: “for universal free distribution”, as the Diamond Sutra’s colophon put it in 868.</p>
@@ -980,7 +988,7 @@
     <!-- s13b · Your session. (T37: the cleanup; the debris and the bin are 3D, the count is real) -->
     <section class="sec sec--flow" id="s13b-session" data-sec="s13b" style="--len:1.5" aria-labelledby="s13b-h3">
       <div class="wrap s13b">
-        <div class="s13b__copy" data-reveal>
+        <div class="s13b__copy" data-at="-0.9" data-until="1.18">
           <p class="eyebrow" data-copy="s13b.eyebrow">YOUR SESSION</p>
           <h3 class="h3 s13b__count" id="s13b-h3" data-copy="s13b.h3">Sheets used: 1 of 500.</h3>
           <p class="lead s13b__body" data-variant="many" data-copy="s13b.body" hidden>The bin has seen them before.</p>

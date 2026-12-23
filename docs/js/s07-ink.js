@@ -38,11 +38,12 @@ function overlayInk(u, v, D) {
   return a + (1 - a) * sstep(0.93, 1, c);
 }
 
-export function createS07Ink({ scroll, world = null, reduce = false }) {
+export function createS07Ink({ scroll, world = null, reduce = () => false }) {
   const sec = scroll.byKey('s07'), stage = document.getElementById('s07-stage');
   if (!sec || !stage || !world) return { frame() {} };
   const flips = [...stage.querySelectorAll('.ink-flip')], bar = stage.querySelector('.s07__inst'), timer = document.getElementById('s07-timer');
-  let lastT = '', lastMm = '', lastInk = '';
+  const furniture = [...document.querySelectorAll('.nav__logo, .nav__links a, .hint, .ruler__lab')];
+  let lastT = '', lastMm = '', lastInk = '', tinted = false;
   function inkUnder(el, D, W, H) {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return 0;
@@ -69,13 +70,20 @@ export function createS07Ink({ scroll, world = null, reduce = false }) {
       const t = copy('s07.timer', { s: (C.inkTime || 0).toFixed(1) });
       if (timer && t !== lastT) { lastT = t; timer.textContent = t; }
       // each block inverts once the ink under it passes 50 % (hysteresis), and stays inverted on the ink ground
-      const ground = p >= 3.95 || (reduce && p >= 3.4);
+      const ground = p >= 3.95 || (reduce() && p >= 3.4);
       for (const el of flips) {
         const was = el.classList.contains('is-inked');
         const k = ground ? 1 : D.on || D.cov > 0.0005 ? inkUnder(el, D, W, H) : 0;
         const on = ground || (was ? k > 0.42 : k > 0.5);    // the block's panel takes the colour of most of the ground under it
         if (on !== was) el.classList.toggle('is-inked', on);
       }
+      // the nav, the hint and the ruler's numbers do the same while the ink spreads under them
+      const run = p > 2.4 && !ground;
+      if (run || tinted) for (const el of furniture) {
+        el.classList.toggle('ink-tint', run);
+        el.classList.toggle('is-inked', run && (D.on || D.cov > 0.0005) && inkUnder(el, D, W, H) > 0.5);
+      }
+      tinted = run;
     },
   };
 }

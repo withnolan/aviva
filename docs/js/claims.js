@@ -8,7 +8,7 @@
 //   centre. ui.js owns the track (--track); this module reads it.
 import { smoothstep } from './util.js';
 
-export function createClaims({ scroll, reduce = false }) {
+export function createClaims({ scroll, reduce = () => false }) {
   const list = document.getElementById('claims'), sec = scroll.byKey('s11');
   if (!list || !sec) return { measure() {}, frame() {} };
   const cards = [...list.querySelectorAll('.claim')].map((el) => ({ el, x: 0, w: 0, dev: '', px: '', centre: false, done: false }));
@@ -33,7 +33,7 @@ export function createClaims({ scroll, reduce = false }) {
       const dev = Math.min(entry, d <= W * 0.05 ? 1 : 1 - smoothstep(W * 0.05, W * 0.42, d));
       const dv = dev.toFixed(3);
       if (dv !== c.dev) { c.dev = dv; set(c.el, '--dev', dv); const done = dev >= 0.999; if (done !== c.done) { c.done = done; c.el.classList.toggle('is-done', done); } }
-      const px = reduce ? '0.0' : (-20 * Math.max(-1, Math.min(1, d / (W * 0.55)))).toFixed(1);
+      const px = reduce() ? '0.0' : (-20 * Math.max(-1, Math.min(1, d / (W * 0.55)))).toFixed(1);
       if (px !== c.px) { c.px = px; set(c.el, '--px', px + 'px'); }
       if (Math.abs(d) < bd) { bd = Math.abs(d); best = c; }
     }
@@ -45,10 +45,10 @@ export function createClaims({ scroll, reduce = false }) {
   }
 
   // the pointer: a 2 degree tilt toward the cursor, the render shifting the other way (mouse only)
-  if (!reduce) {
+  {
     for (const c of cards) {
       c.el.addEventListener('pointermove', (e) => {
-        if (e.pointerType !== 'mouse') return;
+        if (e.pointerType !== 'mouse' || reduce()) return;
         const r = c.el.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5;
         set(c.el, '--ry', (nx * 4).toFixed(2) + 'deg'); set(c.el, '--rx', (-ny * 4).toFixed(2) + 'deg');
         set(c.el, '--ix', (-nx * 12).toFixed(1) + 'px'); set(c.el, '--iy', (-ny * 9).toFixed(1) + 'px');

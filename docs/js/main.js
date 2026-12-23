@@ -4,7 +4,7 @@
 // The page can never stay stuck on the loader: every step has a timeout, a watchdog reveals the page after 16 s
 // whatever happens, and any failure of the 3D layer falls back to the static page (brief 3.20).
 import { loadCopy, copy } from './copy.js';
-import { FLAGS } from './config.js';
+import { FLAGS, loadFailed } from './config.js';
 import { E, INTRO, tween, timeline } from './events.js';
 import { createScroll, gsap, ScrollTrigger } from './scroll.js';
 import { createGrounds } from './grounds.js';
@@ -183,7 +183,7 @@ async function boot() {
     root.classList.add('tier-' + aviva.gl.tier);
     log('webgl:', glInfo.renderer, 'tier', aviva.gl.tier);
     try {
-      const { createWorld } = await timeout(import('./world.js'), 15000, 'loading three.js');
+      const { createWorld } = await timeout(import('./world.js').catch(loadFailed), 15000, 'loading three.js');
       loader.progress(0.35);
       world = await timeout(createWorld({
         canvas: $('#gl-canvas'), tier: aviva.gl.tier, reduce,
@@ -192,6 +192,7 @@ async function boot() {
         onRestored: (ok) => { ctxLine.restored(ok); if (!ok) enterFallback(); },
       }), 25000, 'building the 3D scene');
       log('world ready:', world.kind);
+      try { delete sessionStorage.avivaReload; } catch { /* no storage */ }
       // T5: the drawing takes the letters' own layout numbers (letters.js), now that the module has loaded
       import('./paper/letters.js').then((m) => { if (m.LETTER_LAYOUT && m.letterRestLayout && loader.drawing) { useLetterLayout(m.LETTER_LAYOUT, () => m.letterRestLayout()); loader.drawing.rebuild(); } }).catch(() => {});
     } catch (e) {
@@ -269,9 +270,11 @@ async function boot() {
     if (on === reduce) return;
     reduce = on || FLAGS.reduce;
     root.classList.toggle('reduce-motion', reduce);
-    if (world) world.setReduced(reduce);
+    if (world) { world.setReduced(reduce); root.classList.toggle('has-printout', world.printoutOn()); }   // s13: the article alone
+    ui.setReduced(reduce); ix.setReduced(reduce);
     scroll.lenis.options.lerp = reduce ? 1 : 0.1;
     scroll.lenis.options.smoothWheel = !reduce;
+    ScrollTrigger.refresh();
   }
 
   let revealed = false;

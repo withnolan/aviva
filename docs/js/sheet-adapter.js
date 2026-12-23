@@ -21,12 +21,12 @@
 //   folds to a packet below folds.CRUMPLE_SWAP, then the baked crush, when FEATURES.paperCrumple; else a fold-based
 //   stand-in) · paint / paintFace (real: the module's GPU pencil) · map (the v0.1 lines, drawn into the sheet's overlay)
 import * as THREE from 'three';
-import { FLAGS, FEATURES } from './config.js';
+import { FLAGS, FEATURES, loadFailed } from './config.js';
 
 export async function createPaper(renderer, { tier = 2 } = {}) {
   if (FLAGS.paper !== 'placeholder') {
     try {
-      const m = await import('./paper/index.js');
+      const m = await import('./paper/index.js').catch(loadFailed);
       const sys = await m.createPaperSystem(renderer, { tier });
       return wrapReal(sys, m, renderer);
     } catch (e) {

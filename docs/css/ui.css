@@ -48,6 +48,12 @@ html.is-dark .grain { mix-blend-mode: soft-light; opacity: calc(var(--grain-opac
   pointer-events: none;
 }
 .nav > * { pointer-events: auto; }
+/* the ground fades in behind the nav while page content scrolls under it (ui.js .is-backed) */
+.nav::before {
+  content: ""; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--canvas, var(--ground)) 60%, transparent); opacity: 0; transition: opacity var(--dur-base) var(--ease-out);
+}
+.nav.is-backed::before { opacity: 1; }
 .nav__logo {
   display: inline-flex;
   align-items: center;
@@ -134,9 +140,10 @@ html.is-dark .grain { mix-blend-mode: soft-light; opacity: calc(var(--grain-opac
   white-space: nowrap;
   text-align: right;
   min-width: 4.5em;
-  background: var(--ground);           /* design system: the readout sits on a ground backing, never on a tick */
+  background: var(--canvas, var(--ground));   /* what is really behind it (grounds.js), never on a tick */
   padding: 2px 6px;
 }
+.ruler__marker[data-ground] .ruler__readout { background: var(--ground); }   /* over the footer's own block */
 .ruler.is-message .ruler__readout { min-width: 0; }
 
 /* ---------- scroll hint ---------- */
@@ -157,6 +164,8 @@ html.is-dark .grain { mix-blend-mode: soft-light; opacity: calc(var(--grain-opac
 .hint__label { font-size: var(--fs-micro); letter-spacing: var(--tracking-micro); font-weight: var(--fw-medium); white-space: nowrap; }
 .hint.is-dim { opacity: 0.32; transition-duration: var(--dur-base); }
 .hint.is-off { opacity: 0; }
+/* on charcoal the bench (s02) and the board (s03) run under it: the same backing as the s03 status line */
+.is-dark:not(.is-ink) .hint { bottom: 15px; padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ground) 84%, transparent); }
 
 /* ---------- s00 loader: crop marks + dimension lines registered to the sheet's first pose ---------- */
 .loader {

@@ -43,9 +43,9 @@ function wrapWords(el) {
     for (const ch of [...node.childNodes]) {
       if (ch.nodeType === 3) {
         const frag = document.createDocumentFragment();
-        for (const part of ch.textContent.split(/(\s+)/)) {
+        for (const part of ch.textContent.split(/([^\S\u00a0]+)/)) {
           if (!part) continue;
-          if (/^\s+$/.test(part) && !/\u00a0/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); continue; }
           const w = document.createElement('span'); w.className = 'press__w'; w.textContent = part;
           frag.appendChild(w); words.push(w);
         }
@@ -109,7 +109,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   for (const el of $$('[data-reveal]')) io ? io.observe(el) : el.classList.add('is-in');
 
   /* ---------------------------------------------------------------- nav */
-  const navLinks = $$('.nav__links a[data-nav]');
+  const navEl = $('.nav'), navLinks = $$('.nav__links a[data-nav]');
   let navGroup = -1;
   function setNav(g) {
     if (g === navGroup) return;
@@ -149,11 +149,12 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
 
   /* ---------------------------------------------------------------- ruler */
   const ruler = $('#ruler'), marker = $('#ruler-marker'), readout = $('#ruler-readout');
+  const rlabs = [];
   if (ruler) {
     const ticks = $('.ruler__track', ruler);
     for (const n of [50, 100, 150, 200, 250]) {
       const l = document.createElement('span'); l.className = 'ruler__lab'; l.textContent = String(n);
-      l.style.top = (n / 297 * 100) + '%'; ticks.appendChild(l);
+      l.style.top = (n / 297 * 100) + '%'; ticks.appendChild(l); rlabs.push([l, n]);
     }
   }
   let rulerH = 0, reachedEnd = false, rulerText = '';
@@ -206,7 +207,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   /* ---------------------------------------------------------------- geometry measured on refresh */
   const outputs = $$('#outputs .output');
   const claims = $('#claims'), plate = $('.s11__plate');
-  const claimsCtl = createClaims({ scroll: S, reduce });     // T23: the darkroom develop, 2.5D, captions, focus
+  const claimsCtl = createClaims({ scroll: S, reduce: () => reduce });     // T23: the darkroom develop, 2.5D, captions, focus
   createDeckle(document.getElementById('s15-footer'), { reduce });   // T39: the page ends on a paper edge
   const s12col = $('#s12-col'), s12cmp = $('#s12-cmp'), pdims = [...document.querySelectorAll('#s12-dims .pdim')], riffleHint = $('#s12-riffle');
   const cues = $$('#changelog [data-cue]').map((el) => ({ el, cue: el.dataset.cue, y: 0 }));
@@ -314,7 +315,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   const groundOut = { dark: false };
   let introDone = false;
   const s01 = S.byKey('s01'), heroFoot = $('.hero__foot'), heroL2 = $('.hero__l2'), heroSteps = {};
-  const s07ink = createS07Ink({ scroll: S, world, reduce });   // T14: scale bar, timer, text that inverts under the ink
+  const s07ink = createS07Ink({ scroll: S, world, reduce: () => reduce });   // T14: scale bar, timer, text that inverts under the ink
   const folds = $$('#hero-folds .fold-l'), FEET = [{}, {}, {}, {}, {}];
   function frame() {
     const Y = S.Y, cur = S.current;
@@ -330,6 +331,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     // ruler
     const pr = S.progress;
     setVar(marker, '--ruler-y', (pr * rulerH).toFixed(1));
+    for (const [l, n] of rlabs) l.classList.toggle('is-under', Math.abs(n - pr * 297) < 8.5);
     if (pr > 0.997) { reachedEnd = true; setReadout(copy('ruler.end')); ruler && ruler.classList.toggle('is-message', true); }
     else if (reachedEnd && pr < 0.003) { setReadout(copy('ruler.top')); ruler && ruler.classList.toggle('is-message', true); }
     else { setReadout(copy('ruler.readout', { n: Math.round(pr * 297) })); ruler && ruler.classList.toggle('is-message', false); }
@@ -338,8 +340,10 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       if (k !== marker.__g) { marker.__g = k; if (k) marker.setAttribute('data-ground', k); else marker.removeAttribute('data-ground'); }
     }
     // hint: hidden in s13–s15, dimmed while moving fast or during a hand-over
-    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || (cur.key === 's10' && !!E.arena.voted) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
+    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || cur.key === 's10' || (cur.key === 's11' && cur.raw < 0) || (cur.key === 's12' && cur.p > 2.2) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
+    // page content that scrolls under the nav: the s11 cards lifting away, the s12 table
+    navEl && navEl.classList.toggle('is-backed', (s11.raw > 6 && s11.raw < 7.1) || (s12.raw > 3 && s12.raw < s12.len + 0.1));
     setHint(late || root.classList.contains('is-loading') ? 'off' : moving ? 'dim' : 'on');
     hero();
     sections();
@@ -388,6 +392,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   const s14 = S.byKey('s14'), stage14 = $('#s14-stage');
   const revItems = [...document.querySelectorAll('.reviews .review')];   // T19
   let revShown = -2;
+  const hint09 = $('#s09-hint');
   const s10 = S.byKey('s10'), lb10 = $('#s10-lb'), labs10 = [$('.s10__label--a'), $('.s10__label--b')].filter(Boolean);   // T16
   // T37: s13b, the session count. The h3 ticks as the debris lands (choreo's ctx.clean.n; the final value at once on
   // the static page and in reduced motion); the body line follows the final count; the total is announced once
@@ -411,16 +416,17 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       const o = world ? world.outputs() : null;
       const p = s04.p, w = vw;
       const off = o ? o.off : 7 * seg(p, 3.2, 7.6, ease.linear);
-      const lineY = o ? o.lineY : 18 - 32 * seg(p, 7.6, 8);
+      const lineY = o ? o.lineY : 18 - 56 * seg(p, 7.6, 8);
       const spacing = o ? o.spacing : (w <= 600 ? 74 : w <= 1024 ? 40 : 26);
       outputs.forEach((el, i) => {
         const x = (i - off) * spacing;
         const op = (1 - smoothstep(38, 52, Math.abs(x))) * (i === 7 ? 1 - seg(p, 7.55, 7.75) : 1);
         setVar(el, '--ox', (x / 100 * vw).toFixed(1));
-        setVar(el, '--oy', ((Math.min(lineY, 18) - 18) / 100 * vh).toFixed(1) + 'px');
+        setVar(el, '--oy', ((lineY - 18) / 100 * vh).toFixed(1) + 'px');
         setVar(el, '--oo', op.toFixed(3));
       });
     }
+    if (!near(s09) && hint09 && hint09.__on) { hint09.__on = false; hint09.classList.remove('is-in'); }   // a jump past s09
     if (!near(s06) && head06 && head06.__on) { head06.__on = false; head06.classList.remove('is-in'); }   // T30: a jump past s06 (into s06b)
     if (near(s06)) {
       const yc = window.scrollY + vh / 2;
@@ -428,7 +434,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       let f = 0;
       for (let i = 0; i < entryY.length - 1; i++) { if (yc >= entryY[i]) f = i + Math.min(1, (yc - entryY[i]) / Math.max(1, entryY[i + 1] - entryY[i])); }
       E.print.f = f;
-      const Pr = world && world.ctx && world.ctx.print, live = !!(Pr && Pr.live && Pr.on);
+      const Pr = world && world.ctx && world.ctx.print, live = !!(Pr && Pr.live) && !reduce && !world.ctx.M;   // from the approach on: the list never shows, then vanishes
       E.print.live = live;
       if (live !== sec06.__live) { sec06.__live = live; sec06.classList.toggle('has-printer', live); }
       if (head06) {
@@ -463,7 +469,12 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       // T19: one quote at a time: the reviewer in focus (choreo: the pointer's standee, else the scroll's quote, one per
       // 0.55 vh from 0.55 vh); the static page follows the scroll alone. The shredder's quote (the fourth) dog-ears the sheet
       const Rv = world && world.ctx && world.ctx.revs, p = s09.p;
-      const cur = Rv && Rv.on ? Rv.show : (p < 0.55 ? -1 : Math.min(5, Math.floor((p - 0.55) / 0.55)));
+      const cur = p < 0.45 || p > 3.75 ? -1 : Rv && Rv.on ? Rv.show : (p < 0.55 ? -1 : Math.min(5, Math.floor((p - 0.55) / 0.55)));   // once the heading has gone; before the arena
+      if (hint09) {                                              // until the visitor has pointed at one
+        if (Rv && Rv.hover >= 0) E.cues.pointed = true;
+        const on = !!(Rv && Rv.on) && E.pointer.on && !E.cues.pointed && p > 0.6 && p < 3.4;
+        if (on !== hint09.__on) { hint09.__on = on; hint09.classList.toggle('is-in', on); }
+      }
       if (cur !== revShown) { revShown = cur; revItems.forEach((el, i) => el.classList.toggle('is-cur', i === cur)); }
       if (dogCue) {
         const v = seg(p, 2.2, 2.5);
@@ -481,9 +492,9 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       }
     }
     if (near(s08) && genLabels.length && world && world.ctx && world.ctx.gens) {
-      const G = world.ctx.gens;
+      const G = world.ctx.gens, gone = Math.max(0, s08.raw - (s08.len - 1)) * vh;   // the stage's own way up (the points are on screen)
       genLabels.forEach((b, i) => {
-        if (G.on) { setVar(b, '--x', G.dom[i].x.toFixed(1)); setVar(b, '--y', G.dom[i].y.toFixed(1)); }
+        if (G.on) { setVar(b, '--x', G.dom[i].x.toFixed(1)); setVar(b, '--y', (G.dom[i].y + gone).toFixed(1)); }
         const lit = G.lit[i] > 0.5; if (lit !== b.__lit) { b.__lit = lit; b.classList.toggle('is-lit', lit); }
       });
     }
@@ -503,16 +514,16 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       setVar(s12col, '--colO', (1 - seg(p, 2.3, 2.75)).toFixed(3));
       setVar(s12cmp, '--cmpY', (-seg(p, 2.3, 3.0) * vh * 0.52).toFixed(1));   // T24: it stops below the family portrait
       // T24: the thickness callouts follow their stacks; the chosen model's reads darker; the riffle hint by the ream
-      const P = world && world.ctx && world.ctx.port, on = !!(P && P.on && p > 2.62 && p < 3.5);
+      const P = world && world.ctx && world.ctx.port, on = !!(P && P.on && p > 2.62 && p < 3.5), gone = Math.max(0, p - 3) * vh;
       const selI = { base: 0, pro: 1, max: 2 }[E.size.model] ?? 0;
       pdims.forEach((el, i) => {
-        if (on) { setVar(el, '--x', P.dom[i].x.toFixed(1)); setVar(el, '--y', P.dom[i].y.toFixed(1)); }
+        if (on) { setVar(el, '--x', P.dom[i].x.toFixed(1)); setVar(el, '--y', (P.dom[i].y + gone).toFixed(1)); }
         if (on !== el.__on) { el.__on = on; el.classList.toggle('is-in', on); }
         const sel = i === selI; if (sel !== el.__sel) { el.__sel = sel; el.classList.toggle('is-sel', sel); }
       });
       if (riffleHint) {
         const hon = on && !reduce && E.pointer.on && !E.cues.riffled;
-        if (hon) { setVar(riffleHint, '--x', P.hint.x.toFixed(1)); setVar(riffleHint, '--y', P.hint.y.toFixed(1)); }
+        if (hon) { setVar(riffleHint, '--x', P.hint.x.toFixed(1)); setVar(riffleHint, '--y', (P.hint.y + gone).toFixed(1)); }
         if (hon !== riffleHint.__on) { riffleHint.__on = hon; riffleHint.classList.toggle('is-in', hon); }
         if (P && P.rk > 0.6) E.cues.riffled = true;          // once riffled, the hint has done its job
       }
@@ -524,5 +535,6 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     /** the intro's DOM beats: 'l1' (eyebrow), 'foot' (side + spec); no step: everything at once */
     intro(step) { if (!step || step === 'foot') introDone = true; heroSteps[step || 'all'] = true; for (const el of $$(step ? `[data-intro="${step}"]` : '[data-intro]')) el.classList.add('is-in'); },
     get destroyed() { return destroyed; },
+    setReduced(on) { reduce = on; },
   };
 }

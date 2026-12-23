@@ -192,8 +192,7 @@
 .draw-hint[data-hint="s14"] { top: 48%; }
 
 /* ======================= s04 · 4.99 g / Selected outputs ======================= */
-.s04__intro { top: calc(var(--nav-h) + 5%); left: var(--gutter); }
-.s04__intro .h2 { max-width: 14ch; }
+.s04__intro { top: calc(var(--nav-h) + 2%); left: var(--gutter); }   /* one line, clear above the giant numerals */
 .s04__copy {
   bottom: calc(var(--hint-h) + 6%);
   right: calc(var(--gutter) + 44px);
@@ -344,6 +343,7 @@
 .log { counter-reset: none; }
 /* T27: with the printer live the strip carries the changelog: the list keeps its place (it paces the feed and the cues)
    and stays readable to screen readers, but is not drawn; the entry at the print head is labelled on the printer's cover */
+.log { transition: opacity 300ms var(--ease-out); }
 .has-printer .log { opacity: 0; }
 .s06__print {
   position: fixed; left: calc(var(--x, 0) * 1px); top: calc(var(--y, 0) * 1px); transform: translate(-50%, 0);
@@ -360,6 +360,7 @@
   opacity: 0; transition: opacity 400ms var(--ease-out); pointer-events: none; z-index: 2;
 }
 .s06__lamp.is-in { opacity: 1; }
+.s09__hint { left: 50%; }                              /* between the standees, under the sheet */
 .log__e {
   display: grid;
   grid-template-columns: 7.5rem 8.5rem minmax(0, 1fr);
@@ -434,6 +435,9 @@
   background: rgb(198 202 210); opacity: 0.95; filter: blur(10px); transition: background-color 0.28s var(--ease-out);
 }
 .s07 .ink-flip.is-inked::before { background: var(--ink-now, #1F1B6E); }
+/* the furniture over the ink (s07-ink.js): each piece turns paper white as the ink reaches it */
+.ink-tint { --text: var(--color-graphite); --text-muted: var(--color-graphite-muted); transition: color 0.28s var(--ease-out), opacity 0.28s var(--ease-out); }
+.ink-tint.is-inked { --text: var(--color-on-ink); --text-muted: var(--color-on-ink-muted); }
 
 /* ======================= s08 · It comes back. (ink) · T34: the generations stage ======================= */
 .s08__head { top: calc(var(--nav-h) + 3%); left: 50%; width: min(640px, calc(100% - 2 * var(--gutter))); transform: translateX(-50%); text-align: center; }
@@ -544,7 +548,7 @@
 .lb__t th { text-align: left; font-size: var(--fs-micro); letter-spacing: var(--tracking-micro); font-weight: var(--fw-medium); color: var(--text-muted); padding: 0 0 6px; border-bottom: var(--line); }
 .lb__t td { padding: 7px 0; border-bottom: var(--line); }
 .lb__t :is(th, td):last-child { text-align: right; }
-.s10__coda { bottom: calc(var(--hint-h) + 4%); left: 50%; width: min(620px, calc(100% - 2 * var(--gutter))); transform: translateX(-50%); text-align: center; }
+.s10__coda { top: calc(var(--nav-h) + 1.5%); left: var(--gutter); width: min(440px, 31vw); }   /* in the head's place: clear of the board, the spots and the winner's way up */
 
 /* ======================= s11 · Claims (white plate rises; horizontal pin) ======================= */
 .s11__plate {   /* the fresh white page that slides up over the ink; JS fades it once the canvas is white */
@@ -620,6 +624,7 @@
 .claim--p .claim__h { font-size: clamp(1.125rem, 0.8rem + 0.9vw, 1.75rem); }
 
 /* ======================= s12 · One shape. Three sizes. ======================= */
+.stage.s12 { height: calc(1.2 * var(--vh100)); }   /* taller than the screen (--len 4.2): the table's last rows come up as it scrolls away */
 .s12__col {
   top: calc(var(--nav-h) + 3%);
   left: var(--gutter);
@@ -667,7 +672,7 @@
 .tier__t { display: grid; gap: 4px; }
 .tier__dims { color: var(--text-muted); margin-top: 4px; }
 .cmp {
-  top: 100%;
+  top: var(--vh100);
   left: 50%;
   width: min(1040px, calc(100% - 2 * var(--gutter) - 88px));
   transform: translate3d(-50%, calc(var(--cmpY, 0) * 1px), 0);
@@ -712,7 +717,7 @@
 .paper__bibhead { display: flex; align-items: center; justify-content: space-between; }
 .bib {
   margin: 0;
-  padding: var(--space-5);
+  padding: var(--space-5) var(--space-4);          /* the longest line fits: nothing cut, no scrollbar */
   overflow-x: auto;
   border: var(--line);
   background: color-mix(in srgb, var(--color-paper) 70%, transparent);
@@ -1016,7 +1021,7 @@
 .reduce-motion .flap.is-flip > span { animation: none !important; }
 
 /* s12: the tier text sits right of the sheet, clear of the tall Print dialog (desktop) */
-.s12__tier { top: 40%; right: calc(var(--gutter) + 56px); width: min(240px, 18vw); }
+.s12__tier { top: calc(0.4 * var(--vh100)); right: calc(var(--gutter) + 56px); width: min(240px, 18vw); }
 .lb.board { width: min(300px, 22vw); }                 /* the flaps need the room: two rows of 1 · AVIVA A4 · 50.0% */
 
 /* s01: the fold labels under the letters at the rest frame (T6; brief 10.1 #13, 10.3 H3-H5) */
@@ -1033,7 +1038,7 @@
 .fold-l__ln--v line { stroke-dasharray: 4 3; }                  /* valley: dashes */
 /* s05: the result lines sit on a ground-coloured backing (they can pass over the torn pieces) */
 .s05__results { padding: 8px 12px; margin: -8px -12px; }
-.s05__results:has(> .result:not([hidden])) { background: var(--ground); }   /* T32: no empty strip over the wall */
+.s05__results:has(> .result:not([hidden])) { background: var(--canvas, var(--color-studio)); }   /* T32: no empty strip over the wall */
 
 /* s02 (T8): during the micrometer beat the spec line sits top-left, clear of the bench */
 .s02__note { top: calc(var(--nav-h) + 9%); left: var(--gutter); width: min(340px, 30vw); transform: none; text-align: left; }

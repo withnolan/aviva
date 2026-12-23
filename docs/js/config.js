@@ -24,7 +24,7 @@ export const SECTIONS = [
   { id: 's09-reviews', key: 's09', len: 4, pin: false, ink: true },
   { id: 's10-arena', key: 's10', len: 3, pin: true, ink: true },
   { id: 's11-claims', key: 's11', len: 7, pin: true },
-  { id: 's12-sizes', key: 's12', len: 4, pin: true },
+  { id: 's12-sizes', key: 's12', len: 4.2, pin: true },
   { id: 's13-paper', key: 's13', len: 2, pin: false },
   { id: 's13b-session', key: 's13b', len: 1.5, pin: false },   // T37: the cleanup (brief Part 11)
   { id: 's14-release', key: 's14', len: 3, pin: true },   // T38: 2.5 + 0.5 so the scroll-scrubbed release (1.8 → 2.5) ends above the footer (10.1 #75)
@@ -66,3 +66,6 @@ export const FEATURES = {
 };
 
 export const REAM_SIZE = 500;
+
+/** for import(...).catch(): a module did not load. Reload the page once (index.html, avivaReload), else let the caller fall back */
+export const loadFailed = (e) => { if (window.avivaReload && window.avivaReload()) return new Promise(() => {}); throw e; };

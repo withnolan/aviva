@@ -142,7 +142,7 @@ export function createGrounds(scroll) {
       root.classList.toggle('is-ink', (tq >= 0.5 ? rb : ra) === 'ink');
     }
     const bg = css(out.canvas);
-    if (bg !== out._bg) { out._bg = bg; root.style.backgroundColor = bg; }
+    if (bg !== out._bg) { out._bg = bg; root.style.backgroundColor = bg; root.style.setProperty('--canvas', bg); }   // --canvas: backings match what is behind them
     return out;
   }
 
