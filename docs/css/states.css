@@ -102,7 +102,7 @@ html.is-drawing .stage, html.is-drawing .gl { touch-action: none; }
 /* gimmicks that need the sheet show their .fallback line instead */
 .no-webgl .s03__tools, .no-webgl .s03__under, .no-webgl .draw-hint, .no-webgl .tear, .no-webgl .s05__act,
 .no-webgl .loupe, .no-webgl .s07__drop, .no-webgl .s14__tools, .no-webgl .s14__status { display: none !important; }
-.no-webgl .s14__credit { opacity: 1; visibility: visible; top: auto; bottom: calc(var(--hint-h) + 6%); transform: translateX(-50%); }
+.no-webgl .s14__credit { opacity: 1; visibility: visible; }
 .no-webgl .fb-still {
   position: absolute;
   left: 50%; top: 50%;
@@ -113,7 +113,16 @@ html.is-drawing .stage, html.is-drawing .gl { touch-action: none; }
   pointer-events: none;
 }
 .no-webgl .hero { background: url(../assets/sets/hero-still.webp) 50% 60% / cover no-repeat; }      /* the opening as a photograph */
-.no-webgl .hero .fb-still { display: none; }
+.no-webgl .hero .fb-still, .no-webgl .s14 .fb-still { display: none; }
+/* the other sets are pictures too: they stand behind their sections without the live sheet */
+.no-webgl .s03 { background: url(../assets/sets/desk-lamp.webp) 50% 50% / cover no-repeat; }
+.no-webgl .s03::after {            /* the sheet lying on it (desk.js: centred at 59 % of the height, seen at 35 deg) */
+  content: ""; position: absolute; left: 50%; top: calc(var(--vh100) * 0.43); width: calc(var(--vh100) * 0.302); height: calc(var(--vh100) * 0.342);
+  transform: translateX(-50%); background: #F4F1EA; clip-path: polygon(5.7% 0, 94.3% 0, 100% 100%, 0 100%); pointer-events: none;
+}
+.no-webgl #s08-afterlife .stage, .no-webgl #s09-reviews { background: url(../assets/sets/theatre-lit.webp) 50% 100% / cover no-repeat fixed; }
+.no-webgl #s13b-session { background: url(../assets/sets/evening-sun.webp) 50% 40% / cover no-repeat; }
+.no-webgl .s14 { background: url(../assets/sets/wood-near.webp) 50% 50% / cover, url(../assets/sets/wood-mid.webp) 50% 50% / cover, url(../assets/sets/wood-far.webp) 50% 50% / cover; }
 .no-webgl .fb-still img { width: 100%; height: 100%; object-fit: contain; }
 .no-webgl .fb-still.is-drawn::after { height: 86%; }
 .no-webgl .fallback-line {
@@ -126,6 +135,9 @@ html.is-drawing .stage, html.is-drawing .gl { touch-action: none; }
   font-size: var(--fs-small);
   color: var(--text-muted);
 }
+.no-webgl .s05 .fallback-line { bottom: 46%; }       /* above the metrics */
+.no-webgl .s13b__copy { position: static; }
+.no-webgl .s13b .fallback-line { position: static; transform: none; margin-top: var(--space-4); text-align: left; }
 .no-webgl .s10 .fb-still, .no-webgl .s12 .fb-still { opacity: 0.9; }
 @media (max-width: 600px), (max-aspect-ratio: 4/5) {
   .no-webgl .fb-still { width: 84vw; top: 50%; }

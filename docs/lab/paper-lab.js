@@ -12,15 +12,13 @@
 //            tear=p1,p2top,p2bottom  tgap=m  sep=0..1 (moves torn pieces apart)  crease=1 (remembered midline crease)
 //   look     trans=0..1 wm=0..1 show=0..1 dot=0..1 bleed=0..1 grade=0..1 macro=0..1 gain=1 tooth=strength
 //   paint    draw=demo|line|lines|list|scribble  erase=1 (erase half, leaving the 12 % ghost) | 2 (erase all)  ghost=0.12 (its strength)
-//   bar=n    the sheet folded the same way n times (the c9 bar: 6 -> 210 x 4.6 mm, 64 layers)   ovl=align (c7's text blocks)
+//   bar=n    the sheet folded the same way n times (the c9 bar: 6 -> 210 x 4.6 mm, 64 layers)
 //   relief=k (s06b crease relief, 1 = 4-6 deg)  rdraw=d|d1,..,d7  rprev=n,t (preview fold n)  ovl=notation (fold-notation.svg)
-//   sets     set=c1 (claim-sets.js: the s11 claim-card sets; states claim1..3, rendered by work/scripts/paper-proto/claims.mjs)
 //   light    light=name[,name2,w2]  key=lux keycol=hex env exp back=lux keydir=x,y,z keydist=m soft=pcf sext=m (shadow extent)
 //   studio   bg=#hex  floor=y|none  print=1 printw=m printz=m  contact=0|1  cop=contact,soft  ground=ink
 //   misc     hud=1 (print params)  boat=1 moon=1 cord=1
 import * as THREE from 'three';
 import { createPaperSystem, TOKENS, GROUNDS, createPencil, folds as FOLDS } from '../js/paper/index.js';
-import { buildClaimSet, alignmentTexture } from './claim-sets.js';
 /** the s06b fold notation (the design set's SVG) as a sheet overlay, for the relief look-dev stills */
 async function notationTexture() {
   const img = new Image(); img.src = new URL('../assets/illustrations/fold-notation.svg', import.meta.url).href; await img.decode();
@@ -79,19 +77,6 @@ const STATES = {
   heroin: 'hero=1&ic=1.3&light=letters',
   // s10 arena (T15): ink ground, the two lecterns in their spots, the board housing
   arena: 'arena=1&cam=0,7,3.1&target=0,0.6,0&pos=0,0.5,-3&light=s10&ground=ink&floor=none',
-  // s04 drying line (T13): lt = seconds after a gust at x 0.42 (the cursor's breeze), lw = its strength
-  line: 'line=1&lt=0.3&lw=1.6&cam=0,4,1.5&target=0,0.55,0&pos=0,0.5,-3&light=grey&ground=grey',
-  // s11 claim cards (T20): c1 the sheet as the pane of a sash window, daylight through it; c2 four modalities on a yellow
-  // sweep, warm side light; c3 slate, raking light, the dot and an erased impression
-  claim1: 'set=c1&cam=-12,4,0.9&target=0.005,0.475,0&pos=0,0.5,0&rest=0&cockle=0.00015&light=card1&key=1.35&keycol=fff0de&keydir=-0.55,0.5,0.68&back=1.5&trans=0.5&floor=none&bg=#e8e1d5&contact=0&soft=5',
-  claim2: 'cam=-14,48,0.66&target=0.005,0,0.01&pos=0,0.0006,0&rot=-90,0,-10&bg=#f1d98a&light=card2&keydir=0.78,0.55,0.3&key=2.7&keycol=fff3e4&exp=1.04&soft=5&draw=scribble&dot=1&crease=1&tear=0.38,0,0&tgap=0.003&pencil=-0.035,0.0046,0.03,0,-28,0',
-  claim4: 'cam=-6,14,0.03&target=0.0005,0.4996,0&pos=0,0.5,0&fov=22&macro=1&light=raking&keydir=-0.92,0.2,0.34&key=4&keycol=fff6ea&env=0.3&sext=0.03&soft=2&pencil=0.0004,0.4997,0.002,0,-52.6,46.1',
-  claim5: 'set=c5&cam=12,8,2.1&target=0.02,1.18,-0.6&pos=0,1.25,0&rot=-90,22,-14&plane=7&light=card6&keycol=f2f6ff&keydir=0.2,1,0.35&key=1.5&env=0.55&back=0.6&shadow=0&floor=none&bg=#dfe3e7&contact=0',
-  claim6: 'set=c6&cam=10,4,1.05&target=0.01,0.522,0&pos=0,0.5,0.004&rot=2,0,2.5&rest=0&cockle=0.0002&light=card6&keycol=ffead6&keydir=0.6,0.55,0.6&key=2.2&env=0.25&soft=4&floor=none&bg=#9ba1a7&contact=0&draw=list',
-  claim7: 'set=c7&ovl=align&cam=-6,52,0.8&target=0.01,0.08,0.012&pos=0,0.0806,0&rot=-90,0,-4&rest=0&cockle=0.00025&trans=0.5&light=card1&key=0.45&keycol=fff4e8&keydir=-0.6,0.5,0.62&back=2.2&env=0.12&floor=0&bg=#2a2724&contact=0',
-  claim8: 'set=c8&cam=-40,32,0.034&target=0.1045,0.0006,0.002&pos=0,0.0006,0&rot=-90,0,0&rest=0&cockle=0&macro=1&fov=22&light=raking&keydir=-0.9,0.28,0.3&key=3.6&keycol=ffeedd&env=0.12&soft=2&sext=0.03&bg=#15171c&contact=0',
-  claim9: 'set=c9&bar=6&thick=0.1&cockle=0&pos=0.05,0.0006,-0.137&rot=-90,0,-20&cam=55,8,0.24&target=0.02,0.006,0&light=card1&key=1.6&keycol=ffd9b0&keydir=0.55,0.4,0.7&back=0.45&env=0.12&floor=none&bg=#0c0e15&contact=0&sext=0.3',
-  claim3: 'cam=14,54,0.6&target=0,0,0.008&pos=0,0.0006,0&rot=-90,0,9&bg=#3c434b&light=raking&keydir=-0.97,0.2,0.1&key=4.4&env=0.1&soft=4&draw=lines&erase=2&ghost=0.22&dot=1',
   // s09 office after hours (T19): rfocus = the spotlit standee (-1 all), rlook = the point the standees turn to
   reviews: 'reviews=1&rfocus=3&rlook=0.45,0.3,1.1&cam=0,6,1.9&target=0,0.28,-0.15&pos=0,0.36,0.08&rot=0,-14,0&light=s09&key=0.55&env=0.22&bg=#120F45&contact=0',
   // s06 machine room (T27): the dot-matrix printer; pfeed = feed 0..1 (demo lines: the brief's entry titles, two stand-in doodles)
@@ -104,8 +89,6 @@ const STATES = {
   cleanup: 'cleanup=1&ct=5&cam=-18,20,1.15&target=0.12,0.1,0&aim=0.15,0.08,0&light=card6&ground=studio&contact=1',
   // s13 printout (T36): phover = the cursor on the floor (x, z); objv = the .obj viewer at objpos
   printout: 'printout=1&phover=-0.03,-0.07&objv=1&objpos=0.33,0.17,0.3&cam=0,35,1.3&target=0,0,0.03&aim=0,0,0&light=studio&ground=studio&contact=1',
-  // s04 weights case (T12)
-  weights: 'weights=1&wlid=1.85&cam=-24,40,0.42&target=0,0.034,-0.01&pos=0,0.5,-3&light=weights&ground=greyLight&contact=1',
   // decision #31: the folded-letter hero (earlier lab version)
   letters: 'cam=0,12,1.32&target=0,0.07,0&pos=0,0.5,0&letters=AVIVA&lt=1&lsp=0.19&light=letters&aim=0,0.06,0',
   lettershalf: 'cam=0,20,1.32&target=0,0.05,0&pos=0,0.5,0&letters=AVIVA&lt=0.5&lsp=0.19&lslide=0.25&light=letters&aim=0,0.04,0',
@@ -168,9 +151,8 @@ scene.add(sheet.object);
 await paper.loadFloorPrint('../assets/logo/wordmark-floor.png').then((ok) => ok && console.log('[lab] using wordmark-floor.png'));
 const genMs = performance.now() - t0;
 
-const claimSets = {};
 let reviewsObj = null, printerObj = null, flockObj = null, gensObj = null, cleanupObj = null, printObj = null, objObj = null;
-let paint = null, pencilProp = null, stackObj = null, bleedOv = null, heroObj = null, heroStage = null, weightsObj = null, lineObj = null, arenaObj = null, crowdObj = null; const letterSheets = [];
+let paint = null, pencilProp = null, stackObj = null, bleedOv = null, heroObj = null, heroStage = null, arenaObj = null, crowdObj = null; const letterSheets = [];
 async function ensurePaint() { if (!paint) { paint = await paper.createPaint(); sheet.attachPaint(paint); } return paint; }
 
 /* ------------------------------------------------------------------ apply */
@@ -337,20 +319,6 @@ async function apply(search) {
     }
     arenaObj.object.visible = true; arenaObj.setSpot('A', num('spotA', 1)); arenaObj.setSpot('B', num('spotB', 1)); sheet.set({ visible: false });
   } else if (arenaObj) arenaObj.object.visible = false;
-  if (num('line', 0) > 0) {
-    if (!lineObj) {
-      lineObj = paper.createLine({ span: 1.3, sag: 0.03 }); lineObj.object.position.set(-0.65, 0.78, 0); scene.add(lineObj.object);
-      for (const [i, x] of [0.2, 0.5, 0.8, 1.1].entries()) { const sh = paper.createSheet({ name: 'out' + i, seed: 200 + i }); lineObj.add(sh.object, { x, hang: 0.152, sheet: sh }); }
-    }
-    lineObj.object.visible = true; lineObj.reset(); lineObj.wind(0.42, 0, num('lw', 1.6));
-    for (let t = 0; t < num('lt', 0.3); t += 1 / 60) lineObj.update(1 / 60);
-    sheet.set({ visible: false });
-  } else if (lineObj) lineObj.object.visible = false;
-  if (num('weights', 0) > 0) {
-    if (!weightsObj) { weightsObj = paper.createWeightsCase(); scene.add(weightsObj.object); }
-    weightsObj.object.visible = true; weightsObj.setLid(num('wlid', 1.8));
-    if (sheet.object.position.z < -1) sheet.set({ visible: false });
-  } else if (weightsObj) weightsObj.object.visible = false;
   // the HB pencil prop: pencil=x,y,z,rx,ry,rz (the graphite point, world metres; degrees)
   const pz = str('pencil', '');
   if (pz) {
@@ -365,7 +333,6 @@ async function apply(search) {
   if (draw) { const pl = await ensurePaint(); pl.clear(); demoStroke(pl, draw); const er = num('erase', 0); if (er > 0) { pl.flush(); demoErase(pl, er > 1.5); } pl.flush(); sheet.set({ paint: true }); }
   else if (paint) sheet.set({ paint: false });
   sheet.uniforms.uPaintP.value.z = num('ghost', 0.12);
-  if (str('ovl', '') === 'align') { apply._ovl = apply._ovl || await alignmentTexture(); sheet.set({ overlay: { texture: apply._ovl, opacity: 1, face: 1 } }); }
   if (str('ovl', '') === 'notation') { apply._ovlN = apply._ovlN || await notationTexture(); sheet.set({ overlay: { texture: apply._ovlN, opacity: 1, face: 1 } }); }
   // the s06b crease relief (T30): relief=k (0..1), rdraw=d or d1,..,d7, rprev=n,t (fold n previewed at t, no spring)
   if (P.has('relief')) {
@@ -376,11 +343,6 @@ async function apply(search) {
     if (P.has('rprev')) { const [n, t] = vec('rprev'); apply._relief.preview(n, t ?? 1, { instant: true }); }
     apply._relief.apply();
   }
-  // the s11 claim sets (claim-sets.js)
-  const setName = str('set', '');
-  if (setName && !claimSets[setName]) { claimSets[setName] = await buildClaimSet(setName, { sheet }); scene.add(claimSets[setName]); }
-  for (const [k, o] of Object.entries(claimSets)) o.visible = k === setName;
-  scene.fog = (setName && claimSets[setName].userData.fog) || null;
 
   // lights
   const lp = str('light', 'studio').split(',');
