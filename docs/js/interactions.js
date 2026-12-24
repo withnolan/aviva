@@ -594,7 +594,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     if (loupe && s07 && s07.w > 0) setVar(loupe, '--lx', (40 + E.loupe.x * (innerWidth - 80)).toFixed(1));
     E.loupe.box = loupe && s07 && s07.w > 0 && loupe.classList.contains('is-in') ? bar.getBoundingClientRect() : null;   // world.js draws the magnified paper here
     // s10: no vote is also a preference
-    if (s10 && s10.w > 0.5 && s10.p > 2.2 && !E.arena.voted && res.none && res.none.hidden) { showRes('none'); showBoard(); }
+    if (s10 && s10.w > 0.5 && s10.p > 1.4 && !E.arena.voted && res.none && res.none.hidden) { showRes('none'); showBoard(); }
     // s14: the release (button or scroll), the variants
     if (s14 && s14.w > 0) {
       const r = world.ctx.rel;

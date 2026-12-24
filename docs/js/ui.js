@@ -118,7 +118,8 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   }
   function jump(target) {
     if (!target) return;
-    S.scrollTo(target);
+    const s = S.secs.find((x) => x.el === target);
+    S.scrollTo(s && s.pin && s.top > 0 ? S.yOf(s, 0.4) : target);      // a pinned section opens on its hand-over: land where its heading is in
     const focusAfter = () => {
       if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
       try { target.focus({ preventScroll: true }); } catch { /* old browsers */ }
@@ -339,6 +340,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       const k = grounds.keyUnder(Y, (pr * rulerH + ruler.offsetTop) / S.vh);
       if (k !== marker.__g) { marker.__g = k; if (k) marker.setAttribute('data-ground', k); else marker.removeAttribute('data-ground'); }
     }
+    ruler && ruler.classList.toggle('is-quiet', cur.key === 's11');      // the cards pass under it
     // hint: hidden in s13–s15, dimmed while moving fast or during a hand-over
     const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || cur.key === 's10' || (cur.key === 's11' && cur.raw < 0) || (cur.key === 's12' && cur.p > 2.2) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
@@ -375,7 +377,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       }
     }
     if (heroL2) {
-      const on = E.intro.started && p >= 1.5;
+      const on = E.intro.started && p >= 1.1;
       if (on !== heroL2.__on) { heroL2.__on = on; heroL2.classList.toggle('is-in', on); if (on) { heroL2.classList.remove('is-pressed'); void heroL2.offsetWidth; heroL2.classList.add('is-pressed'); } }
     }
   }
