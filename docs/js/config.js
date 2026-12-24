@@ -41,7 +41,8 @@ export const FLAGS = {
   nogl: q.has('nogl'),
   paper: q.get('paper') || 'real',
   debug: q.has('debug'),
-  nointro: q.has('nointro'),
+  nointro: q.has('nointro') || q.has('perf'),
+  perf: q.has('perf'),                // the speed test: scrolls by itself, then shows a table (perf.js)
   reduce: q.has('reduce'),            // force the reduced-motion version (testing; the media query does it for real)
 };
 

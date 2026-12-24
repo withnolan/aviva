@@ -307,18 +307,19 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   }
 
   /* ------------------------------------------------------------------ rendering */
-  /** performance governor: while frames render back to back, a running average of the frame interval; if it stays
-   *  under ~40 fps the render resolution steps down (1.5 → 1.25 → … → 0.75), never back up (no flicker). */
-  const gov = { n: 0, sum: 0, last: 0, hold: 20 };
+  /** performance governor: the typical (median) frame interval over 30 frames rendered back to back, once the intro and the
+   *  warm-up are over; under 50 fps the render resolution steps down (1.5 → 1.25 → 1), never back up (no flicker). The median,
+   *  because each step rebuilds the drawing buffers: with an average, one 90 ms hitch counted as a slow computer. */
+  const gov = { t: [], last: 0, hold: 20, ready: false };
   if (PROFILE) window.__gov = gov;
   function govern(dt) {
     const now = performance.now(), back2back = now - gov.last < 1100; gov.last = now;
+    if (!gov.ready) return;
     if (gov.hold > 0) { gov.hold--; if (PROFILE) gov.held = (gov.held || 0) + 1; return; }             // let first-use shader compiles settle
     if (!back2back || dt <= 0 || dt > 1) { if (PROFILE) gov.skip = (gov.skip || 0) + 1; return; }        // idle gaps, tab switches and one-off hitches don't count
-    gov.sum += dt; gov.n++;
-    if (gov.n < 20) return;
-    const avg = gov.sum / gov.n; gov.sum = 0; gov.n = 0;
-    if (PROFILE) console.log('[aviva] gov avg ms', Math.round(avg * 1000), 'skipped', gov.skip || 0);
+    if (gov.t.push(dt) < 30) return;
+    const avg = gov.t.sort((a, b) => a - b)[15]; gov.t = [];
+    if (PROFILE) console.log('[aviva] gov median ms', Math.round(avg * 1000), 'skipped', gov.skip || 0);
     if (avg > 1 / 50 && stage.lowerDpr(avg > 1 / 15 ? 0.5 : 0.25)) { dirty = Math.max(dirty, 1); gov.hold = 10; if (PROFILE) console.log('[aviva] slow GPU: dpr now', stage.size.dpr); }
   }
 
@@ -503,7 +504,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   dotLabel.until = 0;
 
   return {
-    stage, frame, render, veil, warm,
+    stage, frame, render, veil, warm, governOn: () => { gov.ready = true; },
     get paint() { return W.paint; },
     get ctx() { return W.choreo.ctx; },
     get paper() { return W.paper; },

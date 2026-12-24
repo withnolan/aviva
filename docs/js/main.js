@@ -298,7 +298,8 @@ async function boot() {
     for (const c of reduce ? [0, 0] : [1, 2.3, INTRO.end - 0.1, 0, 0]) { if (I.started) break; I.clock = c; world.markDirty(); world.frame(1 / 60, scroll, g); await new Promise((res) => setTimeout(res, 30)); }
   }
   log('warm-up frames done');
-  if (world && world.warm) world.warm().then((ok) => log('site warmed, crumple', !!ok));   // in the background; it pauses for the intro
+  if (world && world.warm) world.warm().then((ok) => log('site warmed, crumple', !!ok)).finally(() => world.governOn());   // in the background; it pauses for the intro
+  if (world && FLAGS.perf) import('./perf.js').then((m) => m.runPerf(aviva)).catch((e) => console.warn('[aviva] perf:', e && e.message));
   loader.progress(1);
   await timeout(loader.finish(), 8000, 'loader').catch(() => {});
   reveal();                                 // H1: the intro takes over the loader (playIntro → loader.handOff)

@@ -151,13 +151,11 @@
   /* ── Elevation ─────────────────────────────────────────────────────────────────── */
   --z-canvas: 0;
   --z-content: 10;
-  --z-grain: 90;             /* [added] the film-grain overlay, under the nav */
   --z-nav: 100;
   --z-overlay: 1000;
   --shadow-contact: 0 1px 1px rgba(42, 41, 38, 0.05), 0 14px 28px -18px rgba(42, 41, 38, 0.32); /* [added] a sheet resting on a surface */
   --shadow-lift: 0 2px 4px rgba(42, 41, 38, 0.06), 0 24px 48px -24px rgba(42, 41, 38, 0.30);   /* [added] a sheet held just above */
   --edge-light: inset 0 1px 0 rgba(255, 255, 255, 0.9);  /* [added] the 1 px highlight on a paper edge (s11 ground) */
-  --grain-opacity: 0.05;     /* [added] 4–6 % per the brief */
 
   /* ── Motion ────────────────────────────────────────────────────────────────────── */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -184,7 +182,6 @@
     --dur-press: 240ms;               /* the reveal becomes a short fade */
     --dur-draw: 1ms;                  /* drawings appear in one step */
     --stagger: 0ms;
-    --grain-opacity: 0;               /* grain off */
   }
 }
 
