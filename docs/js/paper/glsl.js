@@ -72,8 +72,8 @@ vec3 paperDeform(vec2 rest) {
     vec2 q = rest / (0.5 * uSheet);
     p.z += uRest.x * q.x * q.x + uRest.y * (q.x * q.y + 1.0) * 0.5;      // the centre stays put (a lying sheet touches there)
     vec2 cs = vec2(mod(uRest.w, 2.0) < 0.5 ? 1.0 : -1.0, uRest.w < 1.5 ? -1.0 : 1.0);   // 0 BR, 1 BL, 2 TR, 3 TL
-    float cd = length(max(vec2(0.0), q * cs - vec2(0.55)) / 0.45);
-    p.z += uRest.z * cd * cd;
+    float cd = max(0.0, dot(q, cs) * 0.5 - 0.2) / 0.8;                   // along the diagonal: 0 past the middle .. 1 at the corner
+    p.z += uRest.z * cd * cd * cd;                                       // (a real corner curls about a diagonal line; its two edges only follow)
   }
   if (uTape.x != 0.0) {                                // taped (s03): a curl can only lift the middle of its edge; the corners stay down
     vec2 q = rest / (0.5 * uSheet), e = uTape.y < 0.5 ? q : q.yx;

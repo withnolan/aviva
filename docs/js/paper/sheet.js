@@ -275,7 +275,9 @@ export class Sheet {
       edgeOn = THREE.MathUtils.smoothstep(Math.abs(_n.dot(_vd)), 0.12, 0.4);
     }
     const r = (S.rest ?? 1) * (1 - foldT) * (S.crumple > 0 ? 0 : 1) * (S.boat > 0 ? 0 : 1) * edgeOn;
-    U.uRest.value.set(0.0045 * r, 0.0008 * r * (this.restTwist > 0 ? 1 : 0), 0.0055 * r, S.restCorner ?? 0);
+    // a sheet in the air (contact.js: its shadow is on the wall) bows toward the viewer and lifts a corner; a lying one stays low
+    const ct = this.sys.contact, air = ct ? ct.wallK * Math.min(1, ct.wall / 0.4) : 0, mix = THREE.MathUtils.lerp;
+    U.uRest.value.set(mix(0.0045, -0.008, air) * r, 0.0008 * r * (this.restTwist > 0 ? 1 : 0), mix(0.0055, 0.03, air) * r, S.restCorner ?? 0);
     // taped at its corners: the curl's lift goes to the untaped middle of its edge (a corner curl: its short edge), off the mount
     const taped = 1 - Math.min(1, Math.max(0, S.rest ?? 1)), c = S.curl;
     if (c && taped > 0) {

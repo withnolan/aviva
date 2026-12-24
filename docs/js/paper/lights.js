@@ -22,7 +22,7 @@ const base = {
   rim: { dir: D(-0.9, 0.2, -0.4), color: '#ffffff', intensity: 0 },
   env: 0.48, exposure: 0.92,                   // whites sit below the tone curve's shoulder: gradient + mottle survive
   backdrop: { gain: 1, pool: 0.07, poolAdd: 0, poolColor: '#fff8f0', poolOffset: [-0.25, 0.25, -0.6], poolRadius: 1.4 },
-  contact: { contact: 0.34, mid: 0.2, soft: 0.16, reach: 0.35 },
+  contact: { contact: 0.34, mid: 0.2, soft: 0.16, reach: 0.35, wall: 0 },   // wall: a floating sheet's shadow on a wall just behind it (contact.js place)
 };
 
 const merge = (a, b) => {
@@ -77,13 +77,13 @@ export const LIGHT_PRESETS = {
 
   // drying line (s04), card by card (brief 5.4)
   card1: P({ key: { intensity: 0.34, color: '#eef2ff' }, back: { dir: D(0.05, 0.45, -1), intensity: 1.66, color: '#f0f4ff' }, fill: { intensity: 0.09 }, env: 0.27 }),            // cool back-light: glow + formation clouds
-  card2: P({ key: { dir: D(0.94, 0.2, 0.28), dist: 1.6, color: '#ffe9cc', intensity: 1.64, softness: 2 }, fill: { intensity: 0.1 }, env: 0.35 }),                                    // warm raking key from the right, crisp wing shadows
+  card2: P({ key: { dir: D(0.94, 0.2, 0.28), dist: 1.6, color: '#fff8f0', intensity: 1.64, softness: 2 }, fill: { intensity: 0.1 }, env: 0.35 }),                                    // warm raking key from the right, crisp wing shadows
   card3: P({ key: { dir: D(0, 0.97, 0.22), dist: 1.3, intensity: 1.47, softness: 10 }, fill: { intensity: 0.13 }, env: 0.39 }),                                                      // soft overhead key, deep soft shadow under the curl
   card4: P({ key: { dir: D(-0.96, 0.12, 0.25), dist: 1.8, color: '#dfe9ff', intensity: 1.41, softness: 5 }, fill: { color: '#fff3e0', intensity: 0.1 }, env: 0.33 }),             // low, cool light from the left (late-afternoon water light)
   card5: P({ key: { dir: D(0, 0.35, 0.94), dist: 3.0, color: '#ffffff', intensity: 1.12, shadow: 0 }, fill: { dir: D(0, -0.2, 1), intensity: 0.39, color: '#ffffff' }, env: 0.68 }), // bright, even, shadowless "office" light
-  card6: P({ key: { dir: D(-0.1, 0.96, 0.28), dist: 1.4, color: '#ffeccf', intensity: 1.58, softness: 2 }, fill: { intensity: 0.12 }, env: 0.37 }),                                  // warm top light, pleats cast fine stripes
+  card6: P({ key: { dir: D(-0.1, 0.96, 0.28), dist: 1.4, color: '#fff8f0', intensity: 1.58, softness: 2 }, fill: { intensity: 0.12 }, env: 0.37 }),                                  // warm top light, pleats cast fine stripes
   card7: P({ key: { dir: D(-0.97, 0.06, 0.2), dist: 3.0, color: '#ffffff', intensity: 1.68, angle: 0.3, softness: 0.6 }, fill: { intensity: 0.05 }, env: 0.26 }),                     // hard side light, one long sharp shadow
-  card8: P({ key: { dir: D(-0.2, 0.75, 0.62), dist: 1.2, color: '#ffd9a8', intensity: 1.75, angle: 0.24, penumbra: 0.55, softness: 4 }, fill: { intensity: 0.04 }, env: 0.18, backdrop: { pool: 0.16, poolColor: '#ffe2bf', poolRadius: 0.55, poolOffset: [0, 0.1, -0.9] } }),  // a warm gallery spotlight
+  card8: P({ key: { dir: D(-0.2, 0.75, 0.62), dist: 1.2, color: '#fffaf3', intensity: 1.75, angle: 0.24, penumbra: 0.55, softness: 4 }, fill: { intensity: 0.04 }, env: 0.18, backdrop: { pool: 0.16, poolColor: '#ffe2bf', poolRadius: 0.55, poolOffset: [0, 0.1, -0.9] } }),  // a warm gallery spotlight
 
   // charcoal: the sheet glowing on the dark (s15 footer, any dark beat): soft key, rim, a little light through the paper
   charcoal: P({ key: { dir: D(-0.6, 0.52, 0.6), dist: 0.75, intensity: 1.12, color: '#fbfaf8', angle: 0.7, softness: 7 }, rim: { dir: D(-0.8, 0.3, -0.5), intensity: 0.7, color: '#eef3ff' },
@@ -99,6 +99,12 @@ export const LIGHT_PRESETS = {
   // turns every A and V to be seen from 12 deg left of its end, so each shows a key-lit panel and a shaded inside.
   letters: P({ key: { dir: D(-0.6, 0.55, 0.58), dist: 1.6, color: '#fff7ef', intensity: 1.5, angle: 0.75, softness: 9 }, fill: { dir: D(0.9, 0.25, 0.35), color: '#eaf0ff', intensity: 0.3 },
     rim: { dir: D(0.3, 0.5, -0.8), intensity: 0.2, color: '#ffffff' }, env: 0.48, exposure: 1.0, backdrop: { pool: 0.06 }, contact: { contact: 0.45, mid: 0.36, soft: 0.26 } }),
+
+  // the lone sheet, face-on in the white studio (s01's last beat, "Ours stopped there.", and the s02 lead-in): a soft key
+  // raking in from the top left, close enough to fall off across the sheet, the room half a stop down behind it, and the
+  // sheet's shadow on the wall. The centre meters at ~0.9 of white, so the curl, the edge and the tooth keep their tones
+  sheet: P({ key: { dir: D(-0.78, 0.46, 0.42), dist: 1.2, color: '#fffefb', intensity: 1.34, angle: 0.75, softness: 9 }, fill: { dir: D(0.9, 0.15, 0.45), color: '#e4ecff', intensity: 0.06 },
+    env: 0.28, exposure: 0.94, backdrop: { gain: 0.92, pool: -0.05, poolOffset: [0.1, -0.05, -2.3], poolRadius: 0.8 }, contact: { contact: 0.45, mid: 0.36, soft: 0.26, wall: 0.4 } }),
 
   // s02 metrology bench (brief 5.12): a cool overhead key (~5600 K), a left rim on the sheet's edge, charcoal ground
   bench: P({ key: { dir: D(-0.2, 0.92, 0.33), dist: 1.4, color: '#f3f6ff', intensity: 1.35, angle: 0.8, softness: 6 }, rim: { dir: D(-0.95, 0.15, -0.25), intensity: 1.1, color: '#eef3ff' },
@@ -215,7 +221,7 @@ export class LightRig {
       U.uPoolC.value[0].set(pc.r, pc.g, pc.b, (b.pool ?? 0) * lit);
       if (U.uPoolAdd) U.uPoolAdd.value.x = (b.poolAdd ?? 0) * lit;
     }
-    if (contact && S.contact) { contact.setStrength(S.contact.contact, S.contact.soft, S.contact.mid); contact.setReach(S.contact.reach ?? 0.35); }
+    if (contact && S.contact) { contact.setStrength(S.contact.contact, S.contact.soft, S.contact.mid); contact.setReach(S.contact.reach ?? 0.35); contact.wall = S.contact.wall ?? 0; }
     return this;
   }
   /** world-space direction FROM the target TOWARD the key light (used to shear the contact shadow) */

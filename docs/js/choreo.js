@@ -91,6 +91,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     merge: [[0.80, 1.25], [0.95, 1.35], null, [0.95, 1.35], [0.80, 1.25]],
     back: [0.004, 0.002, 0, 0.002, 0.004],
   };
+  const TILT = { rx: 5, ry: -12, rz: 1.5 };                              // the lone sheet's pose at H9 and the s02 lead-in: seen a little from the side
   const REST = hero ? hero.restLayout() : null, STAGE_H = hero ? hero.restStage() : null;
   const CONTACT0 = paper.contact ? paper.contact.uniforms.uCS.value.z : 0, EXTENT0 = paper.lights.raw ? paper.lights.raw.shadowExtent : 0.6;
   ctx.heroL = [0, 1, 2, 3, 4].map(() => ({ visible: false, fold: 1, pose: 1, x: 0, z: 0, lift: 0, yaw: 0, flutter: 0 }));
@@ -174,25 +175,26 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         S.set('hero.lx', live ? P.nx : 0); S.set('hero.lon', live ? 1 : 0);
         S.set('hero.glint', live && Math.abs(P.nx) < 0.06 ? 1 : 0);
       }
-      S.many('A.', { on: hero ? (p >= 1.1 || (R && p > 0.1) ? 1 : 0) : 1, op: 1, world: 1 - h9, x: 50, y: 52, size: 46, rx: 0, ry: 0, rz: 0 });
+      S.many('A.', { on: hero ? (p >= 1.1 || (R && p > 0.1) ? 1 : 0) : 1, op: 1, world: 1 - h9, x: 50, y: 52, size: 46, ...TILT });
       S.set('world.print', 0); S.set('world.shadow', 1);
       const k1 = R ? 1 : seg(c, 0, 0.4);                                   // H1: the studio fades up under the drawing
       // backs and inner faces turned away from the key read as grey card: while the sheets fall and turn (H2, H6-H8) a
       // soft, even fill (card5) joins the letters' key; at rest and for the product (H9) it is the letters' key alone
       const fillB = R ? 0 : 0.4 * Math.max(seg(c, 0.3, 0.6) * (1 - seg(c, 2.2, 2.9)), seg(p, 0.05, 0.3) * (1 - seg(p, 1.25, 1.5)));
-      S.light('s00', 1 - k1); S.light('letters', k1 * (1 - fillB)); S.light('card5', k1 * fillB);
+      const one = R ? (p > 0.1 ? 1 : 0) : seg(p, 0.45, 1.15);             // the letters open into flat sheets: their light turns to the lone sheet's
+      S.light('s00', 1 - k1); S.light('letters', k1 * (1 - fillB) * (1 - one)); S.light('sheet', k1 * (1 - fillB) * one); S.light('card5', k1 * fillB);
       S.setEnum('A.gen', 'h' + (E.regen.gen || 0));
     },
     s02(S, p) {
       // from the hero's end frame (10.3 H9): upright at (50, 52), 46 vh%, level camera; push-in to (50, 50), 52 vh%
       S.set('cam.floor', 0); S.set('cam.pitch', 0);
       S.set('cam.push', ctx.reduce ? 0 : 0.04 * seg(p, 0.8, 3, ease.linear));
-      S.many('A.', { on: 1, op: 1, world: 0, x: 50, y: kf(p, [[0, 52], [0.8, 50, ease.inOut]]), size: kf(p, [[0, 46], [0.8, 52, ease.inOut]]), rx: 0, rz: 0 });
-      S.set('A.ry', kf(p, [[0.8, 0], [1.6, 90, ease.inOut], [2.2, 90], [3, 180, ease.inOut]]));
+      S.many('A.', { on: 1, op: 1, world: 0, x: 50, y: kf(p, [[0, 52], [0.8, 50, ease.inOut]]), size: kf(p, [[0, 46], [0.8, 52, ease.inOut]]), rx: TILT.rx * (1 - seg(p, 0.8, 1.5)), rz: TILT.rz * (1 - seg(p, 0.8, 1.5)) });
+      S.set('A.ry', kf(p, [[0.8, TILT.ry], [1.6, 90, ease.inOut], [2.2, 90], [3, 180, ease.inOut]]));
       S.set('world.print', 0); S.set('world.shadow', 0);
       S.set('bg.dark', seg(p, 1.3, 1.6) * (1 - seg(p, 2.2, 2.5)));
       const k = seg(p, 0.6, 1.4);
-      S.light('letters', 1 - k); S.light('bench', k);                     // T8: the bench's cool overhead key and left rim
+      S.light('sheet', 1 - k); S.light('bench', k);                     // T8: the bench's cool overhead key and left rim
       // T8, the micrometer beat (11.1 row s02): parked until the sheet is edge-on (1.6 vh); slides in, closes to 0.1 mm
       // while the readout counts down, holds 0.100, then opens and parks again before the second turn (2.2 vh)
       const R = ctx.reduce, closeK = ease.inOut(seg(p, 1.75, 1.98, ease.linear)), reopen = seg(p, 2.08, 2.17);
@@ -1028,7 +1030,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
     if (hero && ctx.heroLetters) {                                     // the letters' light and contact window (restStage)
-      paper.lights.aim(STAGE_H.aim);
+      paper.lights.aim(aOn ? _v.copy(A.object.position).lerp(STAGE_H.aim, g('cam.hero')) : STAGE_H.aim);   // H9: the key follows the sheet up from the row
       if (paper.contact) paper.contact.uniforms.uCS.value.z = STAGE_H.contactHalf;
       if (paper.lights.raw) paper.lights.raw.shadowExtent = STAGE_H.shadowExtent;
     } else {

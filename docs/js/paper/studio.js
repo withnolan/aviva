@@ -68,6 +68,7 @@ uniform vec4 uPoolC[3];          // rgb tint, a gain (0 = off): multiplies the g
 uniform vec4 uPoolAdd;           // per pool: added light (linear) on top: what makes a lamp pool read on charcoal
 uniform sampler2D uContactA; uniform sampler2D uContactB; uniform sampler2D uContactM;
 uniform vec4 uCS;                // xy centre (world xz), z half extent, w floor y
+uniform mat4 uCSMat; uniform vec4 uCSR;   // the shadow's receiver (contact.js): world -> its plane; x half extent (m), y 1 = the wall
 uniform vec4 uShadowP;           // x contact opacity, y soft opacity, z on (0/1), w mid opacity
 uniform vec4 uLeanA;             // xy world xz lean of the contact lobe, zw of the mid lobe (away from the key, m)
 uniform vec2 uSoftShift;         // world xz shift of the soft lobe, away from the key (m)
@@ -94,15 +95,21 @@ void main(){
       col = mix(col, uPrintColor * (1.0 + pool * 0.35), ink);
     }
   }
-  if (uShadowP.z > 0.5 && onFloor > 0.0) {
-    vec2 c = (vWorld.xz - uCS.xy) / uCS.z;
+  float recv = max(onFloor, uCSR.y);
+  if (uShadowP.z > 0.5 && recv > 0.0) {
+    vec2 q = vWorld.xz - uCS.xy;
+    if (uCSR.y > 0.5) {                                       // a sheet in the air: where the view ray crosses the wall behind it
+      vec3 rc = (uCSMat * vec4(cameraPosition, 1.0)).xyz, rp = (uCSMat * vec4(vWorld, 1.0)).xyz;
+      q = mix(rc.xy, rp.xy, rc.z / (rc.z - rp.z));
+    }
+    vec2 c = q / uCSR.x;
     if (abs(c.x) < 1.0 && abs(c.y) < 1.0) {
       float edge = smoothstep(1.0, 0.85, max(abs(c.x), abs(c.y)));
-      vec2 ca = (vWorld.xz - uLeanA.xy - uCS.xy) / uCS.z, cm = (vWorld.xz - uLeanA.zw - uCS.xy) / uCS.z, cb = (vWorld.xz - uSoftShift - uCS.xy) / uCS.z;
+      vec2 ca = (q - uLeanA.xy) / uCSR.x, cm = (q - uLeanA.zw) / uCSR.x, cb = (q - uSoftShift) / uCSR.x;
       float a = texture2D(uContactA, vec2(ca.x, -ca.y) * 0.5 + 0.5).r * uShadowP.x;
       float m = texture2D(uContactM, vec2(cm.x, -cm.y) * 0.5 + 0.5).g * uShadowP.w;
       float b = texture2D(uContactB, vec2(cb.x, -cb.y) * 0.5 + 0.5).b * uShadowP.y;
-      float sh = (1.0 - (1.0 - a) * (1.0 - m) * (1.0 - b)) * edge * onFloor;
+      float sh = (1.0 - (1.0 - a) * (1.0 - m) * (1.0 - b)) * edge * recv;
       col *= mix(vec3(1.0), uShadowTint, sh);
     }
   }
@@ -120,7 +127,7 @@ export function createBackdrop({ studio = '#ECEBE7', graphite = '#2A2926', floor
     uPoolC: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] },
     uPoolAdd: { value: new THREE.Vector4(0, 0, 0, 0) },
     uContactA: { value: null }, uContactB: { value: null }, uContactM: { value: null },
-    uCS: { value: new THREE.Vector4(0, 0, 0.45, floorY) },
+    uCS: { value: new THREE.Vector4(0, 0, 0.45, floorY) }, uCSMat: { value: new THREE.Matrix4() }, uCSR: { value: new THREE.Vector4(0.45, 0, 0, 0) },   // contact.bind() shares its own
     uShadowP: { value: new THREE.Vector4(0.5, 0.3, 0, 0.3) },
     uLeanA: { value: new THREE.Vector4(0, 0, 0, 0) },
     uSoftShift: { value: new THREE.Vector2(0, 0) },

@@ -58,7 +58,7 @@ export { Printout, ObjViewer } from './printout.js';
 // pass the final values with createPaperSystem(renderer, { colors }) or setColors() / setGround().
 export const TOKENS = {
   paper: '#F7F5F0', studio: '#ECEBE7', graphite: '#2A2926', ink: '#1F1B6E', inkDeep: '#120F45',   // ink: decisions #42/#43 (darker)
-  sheet: '#F3F4F1',                 // the 3D sheet's albedo: a cooler, truer copy-paper white than the page ground
+  sheet: '#F4F5F5',                 // the 3D sheet's albedo: neutral office white; #F3F4F1 read cream, #F3F5F8 lavender on the warm grounds
   charcoal: '#1F2328', grey: '#CDD1D6', greyLight: '#E3E5E8',
   pencil: '#F2B820', pencilDeep: '#C98A0B', blueprint: '#2F6DB5',
 };
@@ -297,8 +297,9 @@ export async function createPaperSystem(renderer, opts = {}) {
       for (const s of sheets) { s.shadowOffset(lights.shadowOffset || 3); s.update(camera, dt); }
       for (const st of this.stacks) st.update(camera, dt);
       if (contact.enabled) {
-        contact.setLight(lights.keyDirection(_kd), 1);
         contact.follow(lights.focus.x, lights.focus.z);
+        contact.place(camera, sheets);
+        contact.setLight(lights.keyDirection(_kd), 1);
         contact.update(scene);
         contact.syncBackdrop();
       }

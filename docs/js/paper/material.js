@@ -402,18 +402,20 @@ export function createPaperDepthMaterial(uniforms, variant = 'slab', { instanced
 }
 
 /* ------------------------------------------------------------------------------------------------ contact-shadow caster */
-// Projects the sheet straight onto the floor's shadow map (world xz), sheared along the key light so a floating sheet's
-// shadow slides away from the light. Writes R = contact term (only very near the floor), G = soft term (fades with height).
+// Projects the sheet straight onto the receiver's shadow map (the floor, or the wall behind a floating sheet: contact.js),
+// sheared along the key light so a floating sheet's shadow slides away from the light. Writes R = contact term (only very near the floor), G = soft term (fades with height).
 // MAX blending: overlapping layers never darken beyond one sheet.
 const CASTER_VERT_COMMON = /* glsl */`
 uniform vec4 uCS;        // xy: centre (world xz), z: half extent (m), w: floor height (world y)
+uniform mat4 uCSMat;     // world -> the receiver: xy in its plane (m), z the height above it
+uniform vec4 uCSR;       // x: half extent of the receiver's window (m), y: 1 = the wall
 uniform vec4 uCSShear;   // xy: shear (dx/dh, dz/dh) toward away-from-light, z: contact falloff (m), w: mid falloff (m)
 uniform vec4 uCSRange;   // x: max height, y: soft falloff, z: soft rise, w: mid rise (m)
 varying float vH;
 vec4 casterClip(vec3 wp) {
-  float h = max(wp.y - uCS.w, 0.0); vH = h;
-  vec2 xz = wp.xz + uCSShear.xy * h;
-  vec2 c = (xz - uCS.xy) / uCS.z;
+  vec3 r = (uCSMat * vec4(wp, 1.0)).xyz;
+  float h = max(r.z, 0.0); vH = h;
+  vec2 c = (r.xy + uCSShear.xy * h) / uCSR.x;
   return vec4(c.x, -c.y, 0.0, 1.0);
 }
 `;
