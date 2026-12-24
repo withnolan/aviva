@@ -487,10 +487,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     },
     s13b(S, p) {
       // the debris lands from 0.1 vh; 1.2 -> 1.5 vh the camera lifts back to the stage, where the s14 sheet is already
-      // coming down (it waits above the frame in its first pose, so the hand-over is seamless)
+      // rising from below, under the heading: no empty screen between the two
       const lift = seg(p, 1.2, 1.5);
       cleanClaim(S, 1 - smooth(lift), p >= 0.1);
-      S.many('A.', { on: lift > 0.02 ? 1 : 0, op: 1, x: 50, y: -32, size: ctx.M ? 32 : 42, rx: 0, ry: 180, rz: 0, plane: 0, paint: 1, dot: 1 });
+      S.many('A.', { on: lift > 0.75 ? 1 : 0, op: 1, x: 50, y: lerp(126, 88, lift), size: ctx.M ? 32 : 42, rx: 0, ry: 180, rz: 0, plane: 0, paint: 1, dot: 1 });
       S.setEnum('A.paintFace', -1);
       S.light('card6', 1 - lift); if (lift > 0) S.light('s14', lift);
       S.setEnum('A.gen', 's14');
@@ -504,7 +504,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const fade = R ? Math.min(Rl.fade, 1 - seg(p, 2.2, 2.45)) : 1;
       Object.assign(ctx.rel, { plane, fly, fade });
       S.many('A.', { on: fly < 0.995 && fade > 0.01 ? 1 : 0, op: fade,
-        x: 50 + 78 * fly * fly, y: kf(p, [[0, -32], [0.6, M ? 47 : 52, ease.out]]) - 72 * fly ** 1.3, size: lerp(M ? 32 : 42, M ? 18 : 24, fly),
+        x: 50 + 78 * fly * fly, y: kf(p, [[0, 88], [0.5, M ? 47 : 52, ease.out]]) - 72 * fly ** 1.3, size: lerp(M ? 32 : 42, M ? 18 : 24, fly),
         rx: 14 * fly, ry: 180, rz: -52 * smooth(clamp(plane / 7)) * (1 - 0.3 * fly) - 18 * fly,
         plane, paint: 1, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
       S.setEnum('A.paintFace', -1);

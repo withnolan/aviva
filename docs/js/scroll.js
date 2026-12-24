@@ -18,6 +18,16 @@ export { gsap, ScrollTrigger };
 
 const BLEND = 0.08;   // half-width (vh) of the claim cross-blend between neighbouring sections
 
+// pace: a pinned section may let the scroll run faster through a stretch where nothing changes. data-pace="p:y …" lists where
+// progress p sits in its real height y (both in viewports; straight lines between, slope 1 outside). p, raw, len and h stay in
+// progress units, so the choreography keeps its keys; only top, bot and yOf are real scroll.
+const warp = (K, x, a, b) => {
+  if (!K) return x;
+  if (x <= K[0][a]) return K[0][b] + x - K[0][a];
+  for (let i = 1; i < K.length; i++) if (x <= K[i][a]) return K[i - 1][b] + (x - K[i - 1][a]) * (K[i][b] - K[i - 1][b]) / (K[i][a] - K[i - 1][a]);
+  return K[K.length - 1][b] + x - K[K.length - 1][a];
+};
+
 export function createScroll({ reduce = false } = {}) {
   const lenis = new Lenis({
     lerp: reduce ? 1 : 0.1, smoothWheel: !reduce, syncTouch: false, autoRaf: false, allowNestedScroll: true,
@@ -33,8 +43,10 @@ export function createScroll({ reduce = false } = {}) {
     len: parseFloat(el.style.getPropertyValue('--len')) || 1,
     pin: el.classList.contains('sec--pin'),
     ground0: el.getAttribute('data-ground') || 'paper',
+    pace: el.dataset.pace ? el.dataset.pace.trim().split(/\s+/).map((k) => k.split(':').map(Number)) : null,
     top: i, bot: i + 1, h: 1, p: 0, raw: 0, w: i === 0 ? 1 : 0, active: i === 0,
   }));
+  for (const s of secs) { s.cut = s.pace ? s.pace.at(-1)[0] - s.pace.at(-1)[1] : 0; s.len += s.cut; }
   const S = {
     lenis, secs, Y: 0, y: 0, lastY: -1, vh: window.innerHeight, max: 1, progress: 0, velocity: 0, changed: true,
     current: secs[0], refreshCount: 0, onRefresh: [],
@@ -45,7 +57,7 @@ export function createScroll({ reduce = false } = {}) {
     const sy = window.scrollY;
     for (const s of secs) {
       const r = s.el.getBoundingClientRect();
-      s.top = (r.top + sy) / S.vh; s.h = Math.max(0.01, r.height / S.vh); s.bot = s.top + (s.pin ? Math.min(s.h, s.len) : s.h);
+      s.top = (r.top + sy) / S.vh; s.h = Math.max(0.01, r.height / S.vh) + s.cut; s.bot = s.top - s.cut + (s.pin ? Math.min(s.h, s.len) : s.h);
     }
     S.max = Math.max(1, document.documentElement.scrollHeight - S.vh);
     S.changed = true; S.refreshCount++;
@@ -66,12 +78,12 @@ export function createScroll({ reduce = false } = {}) {
     S.changed = Math.abs(y - S.lastY) > 0.05;
     S.lastY = y;
     S.velocity = lenis.velocity || 0;
-    const Y = S.Y, n = secs.length;
+    const Y = S.Y + 1e-4, n = secs.length;      // never exactly on a border: there both neighbours' sheets would be off
     let cur = secs[n - 1];
     const Yc = Y + 0.5;
     for (let i = 0; i < n; i++) {
       const s = secs[i];
-      s.raw = Y - s.top;
+      s.raw = warp(s.pace, Y - s.top, 1, 0);
       // flow sections may be taller than the brief's length (copy wraps): normalise so the choreography keys hold
       s.p = clamp(s.pin ? s.raw : s.raw * (s.len / s.h), 0, s.len);
       const wIn = i === 0 ? 1 : smoothstep(s.top - BLEND, s.top + BLEND, Y);
@@ -93,7 +105,7 @@ export function createScroll({ reduce = false } = {}) {
     lenis.scrollTo(y + offset, { immediate: immediate || reduce, duration: duration ?? Math.min(2.4, 0.9 + d * 0.06), easing: easeInOut, force: true });
   }
   /** the y (px) at which a section has progress p */
-  const yOf = (s, p) => (s.top + (s.pin ? p : p * (s.h / s.len))) * S.vh;
+  const yOf = (s, p) => (s.top + (s.pin ? warp(s.pace, p, 0, 1) : p * (s.h / s.len))) * S.vh;
 
   S.update = update;
   S.measure = measure;

@@ -64,7 +64,7 @@ export const LIGHT_PRESETS = {
   // (a grazing key lights a face weakly: it is stronger, and the env and a cool fill keep the macro white, not grey)
   s07: P({ key: { dir: D(-0.96, 0.12, 0.25), dist: 0.9, color: '#f8faff', intensity: 2.2, angle: 0.8, softness: 3 }, fill: { dir: D(0.6, 0.3, 0.75), color: '#eef3ff', intensity: 0.12 }, env: 0.3, exposure: 0.88 }),
   // s08 glow on ink: back-light dominant, soft front fill
-  s08: P({ key: { intensity: 0.31, color: '#f2f4ff' }, back: { dir: D(0.05, 0.3, -1), intensity: 1.88, color: '#fff0d8' }, fill: { intensity: 0.12 }, env: 0.29, contact: { contact: 0, mid: 0, soft: 0 } }),
+  s08: P({ key: { intensity: 0.31, color: '#f2f4ff' }, back: { dir: D(0.05, 0.3, -1), intensity: 1.88, color: '#e9efff' }, fill: { intensity: 0.12 }, env: 0.29, contact: { contact: 0, mid: 0, soft: 0 } }),
   // s09 evening on ink: soft overhead key + low back-light
   s09: P({ key: { dir: D(-0.15, 0.95, 0.25), dist: 1.6, intensity: 1.12, color: '#fff4e6', softness: 9 }, back: { dir: D(0, -0.15, -1), intensity: 0.62 }, fill: { intensity: 0.1 }, env: 0.35 }),
   // s10 a fair fight: two identical soft spots (the developer duplicates the key per sheet if needed)
@@ -73,7 +73,7 @@ export const LIGHT_PRESETS = {
   s11: P({ exposure: 0.86 }),
   s12: P({ key: { dir: D(-0.7, 0.55, 0.46), dist: 1.05, color: '#fdfdfc', intensity: 1.45, softness: 3 }, fill: { intensity: 0.18 }, exposure: 0.88 }),
   // s14 the end of the day: a low, warm, golden key from the right
-  s14: P({ key: { dir: D(0.86, 0.3, 0.42), dist: 1.2, color: '#ffe7cc', intensity: 1.5, softness: 6 }, fill: { dir: D(-0.8, 0.3, 0.5), color: '#dfe6ff', intensity: 0.14 }, back: { dir: D(0.6, 0.2, -1), intensity: 0.35, color: '#ffe6c8' }, env: 0.4, backdrop: { pool: 0.08, poolColor: '#fff0dc', poolOffset: [0.8, 0.2, -0.6] } }),
+  s14: P({ key: { dir: D(0.86, 0.3, 0.42), dist: 1.2, color: '#fff8f0', intensity: 1.5, softness: 6 }, fill: { dir: D(-0.8, 0.3, 0.5), color: '#dfe6ff', intensity: 0.14 }, back: { dir: D(0.6, 0.2, -1), intensity: 0.35, color: '#fff6ea' }, env: 0.4, backdrop: { pool: 0.08, poolColor: '#fff0dc', poolOffset: [0.8, 0.2, -0.6] } }),
 
   // drying line (s04), card by card (brief 5.4)
   card1: P({ key: { intensity: 0.34, color: '#eef2ff' }, back: { dir: D(0.05, 0.45, -1), intensity: 1.66, color: '#f0f4ff' }, fill: { intensity: 0.09 }, env: 0.27 }),            // cool back-light: glow + formation clouds
