@@ -20,8 +20,6 @@ import { Sheet } from './sheet.js';
 import { Stack } from './stack.js';
 import { createBleed } from './bleed.js';
 import { Letters, LETTER_LAYOUT } from './letters.js';
-import { Bench } from './bench.js';
-import { DraftingBoard } from './board.js';
 import { WeightsCase } from './weights.js';
 import { DryingLine } from './line.js';
 import { Arena } from './arena.js';
@@ -40,8 +38,6 @@ export { LIGHT_PRESETS, blendPresets, folds, Sheet, Stack };
 export { createPencil } from './pencil.js';
 export { createBleed } from './bleed.js';
 export { Letters, LETTER_LAYOUT } from './letters.js';
-export { Bench, BENCH, BENCH_TOP_Y } from './bench.js';
-export { DraftingBoard, BOARD } from './board.js';
 export { WeightsCase, WEIGHTS } from './weights.js';
 export { DryingLine } from './line.js';
 export { Arena, ARENA } from './arena.js';
@@ -172,9 +168,6 @@ export async function createPaperSystem(renderer, opts = {}) {
     createStack(o = {}) { return new Stack(sys, o); },
     /** the hero: AVIVA in five folded sheets + the graphite "4" (letters.js; brief 10.3) */
     createLetters(o = {}) { return new Letters(sys, o); },
-    /** the s02 metrology bench (bench.js; brief 5.12, T7): granite plate, micrometer, 10-sheet stack */
-    createBench(o = {}) { return new Bench(sys, o); },
-    /** the s03 drafting board (board.js; brief 5.12, T9): board, parallel rule, tape, lamp; its frame = the sheet's mount */
     /** the s04 calibration-weights case (weights.js; T12): eight weights = 4.99 g, walnut case, tweezers */
     /** the s04 drying line (line.js; T13): clips, swinging outputs, the cursor's breeze */
     /** the s10 arena (arena.js; T15): stage, lecterns A / B with easels, spotlight cones, the board housing */
@@ -199,7 +192,6 @@ export async function createPaperSystem(renderer, opts = {}) {
     createArena(o = {}) { return new Arena(sys, o); },
     createLine(o = {}) { return new DryingLine(sys, o); },
     createWeightsCase(o = {}) { return new WeightsCase(sys, o); },
-    createDraftingBoard(o = {}) { const b = new DraftingBoard(sys, o); this.boards.add(b); if (this.uv) b.setUV(this.uv); return b; },
     /** The Bleed's full-screen carry (bleed.js): a drop-in for the site's props.createBleed(), in the module's ink colours */
     createBleed(o = {}) { return createBleed({ ink: colors.ink, inkDeep: colors.inkDeep, ...o }); },
     stacks: new Set(),
@@ -229,18 +221,17 @@ export async function createPaperSystem(renderer, opts = {}) {
       return this;
     },
     groundLuminance: 0.83,
-    uv: 0, boards: new Set(),
+    uv: 0,
     /**
      * s03 dark mode (T10): 0 = the room as lit, 1 = blacklight. The ground and background go violet-black, the rig's
-     * lights and the environment dim, every sheet fluoresces one cool blue-white (graphite stays dark), and every
-     * drafting board's materials go dim violet. Crossfade it with the switch; call it after setGround / lights.set.
+     * lights and the environment dim, every sheet fluoresces one cool blue-white (graphite stays dark).
+     * Crossfade it with the switch; call it after setGround / lights.set.
      */
     setUV(k = 0) {
       k = Math.min(1, Math.max(0, k)); this.uv = k; shared.uUV.value.x = k; lights.uv = k;
       const g = _gc.copy(this._ground || backdrop.userData.uniforms.uStudio.value).lerp(UV_ROOM, k);
       backdrop.userData.uniforms.uStudio.value.copy(g);
       if (this.scene && this.scene.background && this.scene.background.isColor) this.scene.background.copy(g);
-      for (const b of this.boards) b.setUV(k);
       return this;
     },
     /** the floor print (the giant wordmark): texture (alpha = ink) placed on the floor, centre (x, z) and width in metres */

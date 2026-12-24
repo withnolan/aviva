@@ -77,9 +77,6 @@ const STATES = {
   herorestturn: 'hero=1&hyaw=16&light=letters',
   // the H2 fold-in on the intro clock (ic = E.intro.clock, s; H2 runs 0.4 -> 2.0; brief 3.5 s = ic 1.3)
   heroin: 'hero=1&ic=1.3&light=letters',
-  // s03 drafting board (T9): the sheet on the 35 deg slope, taped, the pencil drawing
-  board: 'board=1&cam=0,12,1.25&pos=0,0.5,0&rot=-35,0,0&light=s03&ground=charcoal&floor=none&draw=line&pencil=0.02,0.5,0.03,-35,20,10',
-  boarduv: 'board=1&uv=1&cam=0,12,1.25&pos=0,0.5,0&rot=-35,0,0&light=s03&ground=charcoal&floor=none&draw=line&pencil=0.02,0.5,0.03,-35,20,10',
   // s10 arena (T15): ink ground, the two lecterns in their spots, the board housing
   arena: 'arena=1&cam=0,7,3.1&target=0,0.6,0&pos=0,0.5,-3&light=s10&ground=ink&floor=none',
   // s04 drying line (T13): lt = seconds after a gust at x 0.42 (the cursor's breeze), lw = its strength
@@ -109,8 +106,6 @@ const STATES = {
   printout: 'printout=1&phover=-0.03,-0.07&objv=1&objpos=0.33,0.17,0.3&cam=0,35,1.3&target=0,0,0.03&aim=0,0,0&light=studio&ground=studio&contact=1',
   // s04 weights case (T12)
   weights: 'weights=1&wlid=1.85&cam=-24,40,0.42&target=0,0.034,-0.01&pos=0,0.5,-3&light=weights&ground=greyLight&contact=1',
-  // s02 metrology bench (T7) at ~2 vh: the sheet edge-on, the micrometer closing (bopen = gap mm, bread = LCD)
-  bench: 'bench=1&cam=0,0,1.0682&target=0,0.5,0&pos=0,0.5,0&rot=0,90,0&light=bench&ground=charcoal&floor=none&bopen=4.2&bread=4.200',
   // decision #31: the folded-letter hero (earlier lab version)
   letters: 'cam=0,12,1.32&target=0,0.07,0&pos=0,0.5,0&letters=AVIVA&lt=1&lsp=0.19&light=letters&aim=0,0.06,0',
   lettershalf: 'cam=0,20,1.32&target=0,0.05,0&pos=0,0.5,0&letters=AVIVA&lt=0.5&lsp=0.19&lslide=0.25&light=letters&aim=0,0.04,0',
@@ -175,7 +170,7 @@ const genMs = performance.now() - t0;
 
 const claimSets = {};
 let reviewsObj = null, printerObj = null, flockObj = null, gensObj = null, cleanupObj = null, printObj = null, objObj = null;
-let paint = null, pencilProp = null, stackObj = null, bleedOv = null, heroObj = null, heroStage = null, benchObj = null, boardObj = null, weightsObj = null, lineObj = null, arenaObj = null, crowdObj = null; const letterSheets = [];
+let paint = null, pencilProp = null, stackObj = null, bleedOv = null, heroObj = null, heroStage = null, weightsObj = null, lineObj = null, arenaObj = null, crowdObj = null; const letterSheets = [];
 async function ensurePaint() { if (!paint) { paint = await paper.createPaint(); sheet.attachPaint(paint); } return paint; }
 
 /* ------------------------------------------------------------------ apply */
@@ -282,10 +277,6 @@ async function apply(search) {
     heroStage = heroObj.restStage();
     paper.contact.uniforms.uCS.value.z = heroStage.contactHalf; paper.lights.shadowExtent = heroStage.shadowExtent;
   } else { heroStage = null; if (heroObj) heroObj.object.visible = false; }
-  if (num('board', 0) > 0) {
-    if (!boardObj) { boardObj = paper.createDraftingBoard(); scene.add(boardObj.object); }
-    boardObj.object.visible = true; boardObj.object.position.copy(sheet.object.position); boardObj.object.quaternion.copy(sheet.object.quaternion);
-  } else if (boardObj) boardObj.object.visible = false;
   if (num('printout', 0) > 0) {
     if (!printObj) { printObj = paper.createPrintout(); scene.add(printObj.object); await printObj.ready; }
     printObj.object.visible = true; if (P.has('phover')) printObj.hover(...vec('phover')); else printObj.hover(null);
@@ -360,13 +351,6 @@ async function apply(search) {
     weightsObj.object.visible = true; weightsObj.setLid(num('wlid', 1.8));
     if (sheet.object.position.z < -1) sheet.set({ visible: false });
   } else if (weightsObj) weightsObj.object.visible = false;
-  // the s02 bench (T7): the sheet's bottom-edge centre at the bench origin
-  if (num('bench', 0) > 0) {
-    if (!benchObj) { benchObj = paper.createBench(); scene.add(benchObj.object); }
-    benchObj.object.visible = true; benchObj.object.position.set(0, 0.5 - 0.1485, 0);
-    benchObj.micrometer.set({ open: num('bopen', 4.2) / 1000, slide: num('bslide', 1) }); benchObj.micrometer.setReadout(str('bread', '4.200'));
-    paper.lights.shadowExtent = 1.2;
-  } else if (benchObj) benchObj.object.visible = false;
   // the HB pencil prop: pencil=x,y,z,rx,ry,rz (the graphite point, world metres; degrees)
   const pz = str('pencil', '');
   if (pz) {

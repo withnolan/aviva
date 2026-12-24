@@ -9,9 +9,8 @@
 //   const G = await createGallery({ paper, hero });   scene.add(G.object)
 //   G.set({ sun, full, wipe, plate: [0..1 x 5], four, fade, ground });     // every frame it shows
 import * as THREE from 'three';
-import { paperShadowChunk } from './paper/material.js';
+import { plateView, picture, shadowedMaterial } from './photo.js';
 
-const DEG = Math.PI / 180, DIR = 'assets/sets/';
 // the numbers of hero.py: the plate camera's eye, pitch and frustum (tangents), the wall, the sun, the pool of light
 export const ROOM = {
   eye: [0, 0.16687, 0.97723], pitch: -6, x: 0.74, bottom: -0.285, top: 0.60, wallZ: -0.95,
@@ -19,11 +18,6 @@ export const ROOM = {
   pool: { o: [-0.66, 0.30], u: [1.42, 0.06], w: [-0.16, -0.86], nu: 4, nw: 2, bar: 0.026 },
   crop: [0.17, 0.20, 0.66, 0.24],            // the letters' picture: its rectangle in the plate (x, y from the bottom, w, h)
 };
-
-const load = (loader, name) => loader.loadAsync(DIR + name).then((t) => {
-  t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4;   // display values go straight to the canvas
-  return t;
-});
 
 /** the pool of window light, for the live sheets: uniforms shared by every paper material (glsl.js paperCookie) */
 export function poolUniforms(P = ROOM) {
@@ -40,8 +34,6 @@ const PARS = /* glsl */`
 uniform sampler2D tEmpty, tShade, tFull;
 uniform vec4 uRoom;       // sun 0..1, full 0..1, wipe (m, along the row), fade to the ground 0..1
 uniform vec3 uGroundS;    // the ground colour (display values)
-varying vec4 vPl; varying vec3 vW;
-float roomGrain(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 `;
 const BODY = /* glsl */`
   vec2 uv = vPl.xy / vPl.w * 0.5 + 0.5;
@@ -52,32 +44,17 @@ const BODY = /* glsl */`
   vec3 c = sqrt(mix(A * A, L * L, k * inb.x * inb.y * getShadowMask()));
   // the letters' own shadows and reflections, wiped in along the row as they land
   c = mix(c, F, uRoom.y * smoothstep(-0.12, 0.0, uRoom.z - (vW.x - 0.7 * max(vW.z - 0.08, 0.0))));
-  c = mix(c, uGroundS, uRoom.w);
-  gl_FragColor = vec4(c + (roomGrain(gl_FragCoord.xy) - 0.5) / 160.0, 1.0);
-`;
+  c = mix(c, uGroundS, uRoom.w);`;
 
 export async function createGallery({ paper, hero }) {
-  const loader = new THREE.TextureLoader();
-  const [empty, shade, full, letters] = await Promise.all(['hero-empty.webp', 'hero-shade.webp', 'hero-full.webp', 'hero-letters.webp'].map((n) => load(loader, n)));
-  const near = 0.05, proj = new THREE.Matrix4().makePerspective(-ROOM.x * near, ROOM.x * near, ROOM.top * near, ROOM.bottom * near, near, 50);
-  const view = new THREE.Matrix4().makeRotationX(ROOM.pitch * DEG).setPosition(...ROOM.eye).invert();
-  const PV = new THREE.Matrix4().multiplyMatrices(proj, view);
+  const [empty, shade, full, letters] = await Promise.all(['hero-empty', 'hero-shade', 'hero-full', 'hero-letters'].map(picture));
+  const PV = plateView(ROOM);
 
   const U = {
     tEmpty: { value: empty }, tShade: { value: shade }, tFull: { value: full }, uPV: { value: PV },
-    uRoom: { value: new THREE.Vector4(1, 1, 9, 0) }, uGroundS: { value: new THREE.Color(0, 0, 0) }, uShadowK: { value: 1 },
+    uRoom: { value: new THREE.Vector4(1, 1, 9, 0) }, uGroundS: { value: new THREE.Color(0, 0, 0) },
   };
-  const mat = new THREE.ShadowMaterial({ transparent: false, toneMapped: false, side: THREE.DoubleSide });
-  mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uPV; varying vec4 vPl; varying vec3 vW;')
-      .replace('#include <fog_vertex>', '#include <fog_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz; vPl = uPV * vec4(vW, 1.0);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uShadowK;\n' + PARS)
-      .replace('#include <shadowmap_pars_fragment>', paperShadowChunk())
-      .replace(/gl_FragColor = vec4\( color[^;]*;/, BODY)
-      .replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', '');
-  };
-  mat.customProgramCacheKey = () => 'aviva-gallery-v2';
+  const mat = shadowedMaterial('room', U, PARS, BODY, true);
 
   const object = new THREE.Group(); object.name = 'gallery'; object.visible = false;
   const quad = (verts) => {

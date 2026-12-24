@@ -1,56 +1,7 @@
-// props.js: the few scene objects that are not the sheet: the fit-width "4.99 g" type plane (s04), the drying
-// line and its clips (s04), the ink drop (s07) and the screen-space Bleed (s07, the signature transition).
+// props.js: the few scene objects that are not the sheet: the ink drop (s07), its pipette, the ink room and the screen-space
+// Bleed (s07, the signature transition).
 // All positions are set each frame by choreo.js in screen space (see scene.js: screenToWorld).
 import * as THREE from 'three';
-
-const GRAPHITE = '#2A2926';
-
-/** A text plane drawn into a canvas (the numerals). Redraw after fonts load. */
-export function createTypePlane(text, { font = '"Hanken Grotesk", "Helvetica Neue", Arial, sans-serif', weight = 300 } = {}) {
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
-  const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: true, alphaTest: 0.02, toneMapped: false, opacity: 1 });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
-  mesh.name = 'prop.numerals'; mesh.renderOrder = 1; mesh.visible = false;
-  const plane = { mesh, aspect: 3, draw };
-  function draw() {
-    const fs = 420;
-    ctx.font = `${weight} ${fs}px ${font}`;
-    const m = ctx.measureText(text);
-    const asc = m.actualBoundingBoxAscent || fs * 0.72, desc = m.actualBoundingBoxDescent || fs * 0.2;
-    const left = m.actualBoundingBoxLeft || 0, right = m.actualBoundingBoxRight || m.width;
-    const w = Math.ceil(left + right) + 8, h = Math.ceil(asc + desc) + 8;
-    canvas.width = w; canvas.height = h;
-    ctx.font = `${weight} ${fs}px ${font}`;
-    ctx.fillStyle = GRAPHITE;
-    ctx.textBaseline = 'alphabetic';
-    if ('letterSpacing' in ctx) ctx.letterSpacing = `${-0.035 * fs}px`;
-    ctx.fillText(text, left + 4, asc + 4);
-    texture.needsUpdate = true;
-    plane.aspect = w / h;
-  }
-  draw();
-  return plane;
-}
-
-/** The drying line: a thin graphite cord and minimalist spring clips. */
-export function createDryingLine(count = 8) {
-  const group = new THREE.Group(); group.name = 'prop.line'; group.visible = false;
-  const mat = new THREE.MeshStandardMaterial({ color: GRAPHITE, roughness: 0.55, metalness: 0.1 });
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.0006, 0.0006, 1, 8, 1), mat);
-  cord.rotation.z = Math.PI / 2;
-  group.add(cord);
-  const clipGeo = new THREE.BoxGeometry(0.018, 0.026, 0.004);
-  const clips = [];
-  for (let i = 0; i < count; i++) {
-    const c = new THREE.Mesh(clipGeo, mat);
-    c.visible = false; group.add(c); clips.push(c);
-  }
-  return { group, cord, clips, material: mat };
-}
 
 /** The ink drop: a small, slightly elongated glossy droplet. */
 export function createDrop() {
@@ -101,7 +52,7 @@ export function createPipette() {
   // the rubber bulb: graphite, matte, a little sheen
   const BULB = [[0.0038, 0.082], [0.0046, 0.084], [0.0062, 0.092], [0.0066, 0.104], [0.0058, 0.114], [0.0036, 0.119], [0.0001, 0.1205]];
   const bulb = new THREE.Mesh(new THREE.LatheGeometry(BULB.map(([r, y]) => new THREE.Vector2(r, y)), 32),
-    new THREE.MeshPhysicalMaterial({ color: GRAPHITE, roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#6b6a66') }));
+    new THREE.MeshPhysicalMaterial({ color: '#2A2926', roughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color('#6b6a66') }));
   group.add(ink, men, bead, tube, bulb);
   const api = {
     group,
@@ -116,27 +67,6 @@ export function createPipette() {
   };
   api.setInk(1);
   return api;
-}
-
-/**
- * s08 (T34): the generations stage's floor: lit ink, not a flat wash. A wide plane under the row whose colour rises from
- * the ink token at its edges (it melts into the ink background) to a lighter, lit ink under the row. Not tone-mapped:
- * its edges are exactly the CSS ink ground.
- */
-export function createInkFloor({ ink = '#1F1B6E', lit = '#2F2B8C', deep = '#1A165F' } = {}) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 640;
-  const x = c.getContext('2d');
-  x.fillStyle = ink; x.fillRect(0, 0, c.width, c.height);
-  const g = x.createRadialGradient(512, 430, 10, 512, 440, 400);           // the far edge (canvas top) stays the token
-  g.addColorStop(0, lit); g.addColorStop(0.32, lit); g.addColorStop(0.62, ink); g.addColorStop(1, ink);
-  x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
-  const v = x.createLinearGradient(0, 640, 0, 380);           // the near edge falls a touch darker (a vignette toward the viewer)
-  v.addColorStop(0, deep); v.addColorStop(1, 'rgba(26,22,95,0)');
-  x.fillStyle = v; x.fillRect(0, 380, c.width, 260);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 4.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
-  mesh.position.set(0, -0.0008, -0.55); mesh.renderOrder = -2; mesh.name = 'prop.inkFloor';
-  return mesh;
 }
 
 /** s09 (T19): the ink room's background, a full-screen gradient (ink at the centre, deep ink, then near-black at the

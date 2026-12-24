@@ -92,6 +92,7 @@ def write(name, svg):
 # ═══════════════════════════════ T31 · the ISO 216 wall (s05) ═══════════════════════════════
 # Units are CSS px of the 1440 x 900 frame the drawing is designed for (k = 0.48 px per mm).
 def iso_wall():
+    GRAPHITE, MUTED, INK, BLUEPRINT = '#EDF3FF', '#C3D4F5', '#FFE27A', '#A9C6FA'       # white on the blueprint wall of s05
     L = Lettering()
     K = 0.48
     SIZES = [('A0', 841, 1189), ('A1', 594, 841), ('A2', 420, 594), ('A3', 297, 420), ('A4', 210, 297),
@@ -155,13 +156,13 @@ def iso_wall():
         'and #wall-active-label to #wall-a4 ... #wall-a8 (empty to hide); its draw-on is stroke-dashoffset 1 to 0 (every '
         'size has pathLength 1). Lettering: Hanken Grotesk (SIL OFL 1.1, see assets/fonts/OFL-HankenGrotesk.txt) as outlines. -->'
         '<style>'
-        f'#wall-sizes{{fill:none;stroke:{GRAPHITE};stroke-opacity:.55;stroke-width:.75}}'
+        f'#wall-sizes{{fill:none;stroke:{GRAPHITE};stroke-opacity:.75;stroke-width:.75}}'
         f'#wall-sizes #wall-a0{{stroke-opacity:.8}}'
         f'#wall-labels,#wall-title{{fill:{GRAPHITE}}}#wall-src,#wall-note{{fill:{MUTED}}}'
         f'#wall-dims-txt{{fill:{BLUEPRINT}}}'
         f'#wall-diagonal{{fill:none;stroke:{BLUEPRINT};stroke-width:.75}}'
         f'#wall-tb{{fill:none;stroke:{GRAPHITE};stroke-opacity:.8;stroke-width:.75}}#wall-mark{{fill:none;stroke:{GRAPHITE}}}'
-        f'#wall-active{{fill:{INK};fill-opacity:.05;stroke:{INK};stroke-width:2;stroke-dasharray:1;stroke-dashoffset:0}}'
+        f'#wall-active{{fill:{INK};fill-opacity:.14;stroke:{INK};stroke-width:2;stroke-dasharray:1;stroke-dashoffset:0}}'
         f'#wall-active-label{{fill:{INK}}}'
         '</style>'
         f'<defs>{L.defs_svg()}</defs>'

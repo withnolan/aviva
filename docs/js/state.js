@@ -23,7 +23,7 @@ const CHANNELS = [
   ['pr.w', 0, 3.2],
   ['hero.lx', 0, 4.5], ['hero.lon', 0, 3], ['hero.glint', 0, 7],
   // ground, studio
-  ['bg.ink', 0, 0], ['bg.dark', 0, 4], ['bg.warm', 0, 3], ['world.print', 0, 6], ['world.shadow', 1, 6], ['bg.grad', 0, 4],
+  ['bg.ink', 0, 0], ['world.print', 0, 6], ['world.shadow', 1, 6], ['bg.grad', 0, 4],
   // ink: drop, absorption front, the screen-space bleed, grade
   ['ink.dropOn', 0, 0], ['ink.drop', 0, 0], ['ink.front', 0, 0], ['ink.grade', 0, 8], ['ink.bleed', 0, 0],
   // the hero sheet A (screen-space pose: x/y in % of the viewport, size = long side of an A4 at that depth in % of
@@ -35,10 +35,10 @@ const CHANNELS = [
   ['A.halving', 0, 10], ['A.plane', 0, 0], ['A.crumple', 0, 0], ['A.show', 0, 10], ['A.trans', 0.24, 6], ['A.wm', 0, 6],
   ['A.map', 0, 6], ['A.dot', 0, 6], ['A.paint', 0, 0], ['A.macro', 0, 6], ['A.thick', 0.0001, 8], ['A.gain', 1, 6],
   ['A.creaseMid', 0, 0], ['A.creaseDog', 0, 0],
-  // s03: the drafting board, the sheet's mount (the writing slope's pose; the same springs as A.x/y/size, so the
-  // board and the taped sheet move as one when the set reframes for the dark-mode coda)
+  // s03: the desk, where the sheet lies (the same springs as A.x/y/size, so the desk and the sheet move as one when the
+  // set reframes for the dark-mode coda)
   ['Bd.x', 50, 7], ['Bd.y', 59, 7], ['Bd.size', 40, 7],
-  // the sheet's rest shape (bow, twist, lifting corner; paper/sheet.js `rest`): 0 = dead flat, e.g. taped to the board
+  // the sheet's rest shape (bow, twist, lifting corner; paper/sheet.js `rest`): 0 = dead flat, e.g. lying on the desk
   ['A.rest', 1, 8],
   // the second instance B (Arena, the release-notes "known issue")
   ['B.on', 0, 0], ['B.op', 1, 10], ['B.x', 65, 7], ['B.y', 50, 7], ['B.size', 40, 7], ['B.rx', 0, 7], ['B.ry', 0, 7],
@@ -48,8 +48,10 @@ const CHANNELS = [
   // the drying line (s04): the falling sheet F (it becomes output 1), the line, its offset, card 8's drop
   ['O.on', 0, 0], ['O.line', 0, 8], ['O.lineY', 118, 7], ['O.offset', 0, 7], ['O.drop', 0, 8], ['O.catch', 0, 0],
   ['F.on', 0, 0], ['F.x', 50, 9], ['F.y', -20, 9], ['F.size', 30, 9], ['F.rx', 0, 9], ['F.ry', 0, 9], ['F.rz', 0, 9], ['F.dz', 0, 9],
-  // the fit-width numerals "4.99 g" (a WebGL type plane)
-  ['N.on', 0, 0], ['N.op', 0, 8], ['N.y', 50, 7],
+  // the numerals painted on s04's wall: their height on screen (%), which pans the wall
+  ['N.y', 50, 7],
+  // the wall behind the sheet (wall.js): there or not, its distance (m), the light (0 noon, 1 dusk, 2 plain, 3 the office, 4 the studio), what is on it
+  ['W.on', 0, 0], ['W.d', 1.3, 0], ['W.sun', 2, 0], ['W.relief', 0, 0], ['W.leaf', 0, 0], ['W.grid', 0, 0], ['W.blind', 0, 0], ['W.text', 0, 0], ['W.burn', 0, 0],
   // the dart plane flight (s14): 0 → 1 along the path; fade for reduced motion
   ['P.fly', 0, 0], ['P.fade', 1, 0],
 ];
@@ -62,7 +64,7 @@ const ENUMS = [
 
 // Presence channels: a section that does not claim one implicitly claims its default, so a sheet owned by one
 // section (the drying line, the twin, the tear pieces) hands over at the exact midpoint of the blend window.
-const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'N.on', 'ink.dropOn', 'shot.w', 'pr.w']);
+const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'W.on', 'ink.dropOn', 'shot.w', 'pr.w']);
 
 export class SceneState {
   constructor() {

@@ -111,7 +111,7 @@ export function createGrounds(scroll) {
       } else if (n.key === 's15') {
         // the footer paints its own charcoal: the studio behind it stays as it is
       } else if (nb !== ca) {
-        const t = smoothstep(n.top - 1, n.top, Y);
+        const t = smoothstep(n.top - (n.key === 's14' ? 0.4 : 1), n.top, Y);      // the bin before s14 keeps its daylight
         cb = nb; rb = nb; tc = t; tr = t;
       }
     }

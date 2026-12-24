@@ -1,4 +1,4 @@
-"""Turns the renders into the site's WebP pictures: plates.py <in dir> <out dir>. `letters` keeps its alpha and gets its colours
+"""Turns the renders into the site's WebP pictures: plates.py <in dir> <out dir> [name=quality[/alpha quality] ...]. `letters` keeps its alpha and gets its colours
 bled outward, so a texture lookup at a sheet's edge never picks up black."""
 import sys, os
 from PIL import Image, ImageFilter
@@ -18,7 +18,7 @@ for f in sorted(os.listdir(src)):
     if not f.endswith('.png'): continue
     im = Image.open(os.path.join(src, f)); n = f[:-4]
     if im.mode in ('I;16', 'I'): im = im.convert('RGB')
-    out = os.path.join(dst, n + '.webp'); q = int(Q.get(n, Q.get('q', 82)))
-    if im.mode == 'RGBA' and np.asarray(im)[..., 3].min() < 250: bleed(im).save(out, quality=q, method=6, exact=True, alpha_quality=90)
+    out = os.path.join(dst, n + '.webp'); q, aq = map(int, (Q.get(n, Q.get('q', '82')) + '/90').split('/')[:2])
+    if im.mode == 'RGBA' and np.asarray(im)[..., 3].min() < 250: bleed(im).save(out, quality=q, method=6, exact=True, alpha_quality=aq)
     else: im.convert('RGB').save(out, quality=q, method=6)
     print(n, im.size, os.path.getsize(out) // 1024, 'KB')
