@@ -61,7 +61,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       if (U && I) { U.uFormP.value.copy(I.uFormP.value); U.uCockle.value.z = I.uCockle.value.z; }
     }
     let gallery = null;
-    try { if (paper.raw && hero) { gallery = await (await roomP).createGallery({ paper: paper.raw, hero }); stage.scene.add(gallery.object); if (hero.four) hero.object.remove(hero.four.mesh); document.documentElement.classList.add('has-gallery'); } }
+    try { if (paper.raw && hero) { gallery = await (await roomP).createGallery({ paper: paper.raw, hero, lone: [hero.items[2].sheet, A.raw] }); stage.scene.add(gallery.object); if (hero.four) hero.object.remove(hero.four.mesh); document.documentElement.classList.add('has-gallery'); } }
     catch (e) { console.warn('[aviva] gallery:', e && e.message); }      // without its pictures the hero stands in the plain studio
     const bench = createBench(); bench.object.position.copy(BENCH_AT); stage.scene.add(bench.object);     // s02: its pictures load in warm()
     await breathe();

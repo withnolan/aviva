@@ -46,7 +46,7 @@ const BODY = /* glsl */`
   c = mix(c, F, uRoom.y * smoothstep(-0.12, 0.0, uRoom.z - (vW.x - 0.7 * max(vW.z - 0.08, 0.0))));
   c = mix(c, uGroundS, uRoom.w);`;
 
-export async function createGallery({ paper, hero }) {
+export async function createGallery({ paper, hero, lone = [] }) {
   const [empty, shade, full, letters] = await Promise.all(['hero-empty', 'hero-shade', 'hero-full', 'hero-letters'].map(picture));
   const PV = plateView(ROOM);
 
@@ -88,19 +88,21 @@ export async function createGallery({ paper, hero }) {
     }
   }
   const cookie = poolUniforms(), sh = paper.shared;
+  const own = { value: cookie.O.clone() };                   // the sheets that rise out of the pool carry their own patch of light
+  for (const s of lone) s.uniforms.uCookO = own;
   sh.uCookO.value.copy(cookie.O); sh.uCookM.value.copy(cookie.M); sh.uCookN.value.copy(cookie.N); sh.uCookB.value.copy(cookie.B);
 
   return {
     object, four, textures: [empty, shade, full, letters],
     /** sun 0..1 up; full, wipe: the letters' baked shadows; plate[i]: letter i wears its picture; four 0..1; fade 0..1 to `ground`;
-     *  window: { k 0..1 the pool falls on the live sheets, dx, dz (m): moved from where it falls on the floor } */
+     *  window: { k 0..1 the pool falls on the live sheets, dx, dz (m): on the `lone` ones, moved from where it falls on the floor } */
     set({ sun = 1, full: f = 0, wipe = 9, plate = [], four: k4 = 0, fade = 0, ground = null, window: w = null }) {
       U.uRoom.value.set(sun, f, wipe, fade);
       if (ground) U.uGroundS.value.copy(ground).convertLinearToSRGB();
       four.material.uniforms.uK.value = k4 * (1 - fade); four.visible = k4 > 0.003;
       sheets.forEach((s, i) => { s.uniforms.uPlateK.value = plate[i] || 0; });
-      sh.uCookO.value.set(cookie.O.x + (w ? w.dx || 0 : 0), cookie.O.y + (w ? w.dz || 0 : 0), cookie.O.z, w ? w.k : 0);
+      sh.uCookO.value.w = w ? w.k : 0; own.value.set(cookie.O.x + (w ? w.dx || 0 : 0), cookie.O.y + (w ? w.dz || 0 : 0), cookie.O.z, w ? w.k : 0);
     },
-    off() { object.visible = false; sh.uCookO.value.w = 0; for (const s of sheets) s.uniforms.uPlateK.value = 0; },
+    off() { object.visible = false; sh.uCookO.value.w = own.value.w = 0; for (const s of sheets) s.uniforms.uPlateK.value = 0; },
   };
 }

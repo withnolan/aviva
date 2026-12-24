@@ -88,10 +88,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const HERO = {
     start: 0.4, gap: 0.12, fall: 1.1, drop: 0.5, leanDeg: 3,
     xn: [-0.53, -0.21, 0, 0.21, 0.53],                                   // the letters' screen x at rest (NDC)
-    turn: [[0.10, 0.40], [0.25, 0.55], [0.40, 0.70], [0.25, 0.55], [0.10, 0.40]],
-    open: [[0.40, 0.80], [0.55, 0.95], [0.70, 1.10], [0.55, 0.95], [0.40, 0.80]],
-    merge: [[0.80, 1.25], [0.95, 1.35], null, [0.95, 1.35], [0.80, 1.25]],
-    back: [0.004, 0.002, 0, 0.002, 0.004],
+    // the product was in the name all along: the I, a sheet seen edge-on, rises clear of the others, turns and opens (p);
+    // the A's and V's lie down on the floor, moving apart just as far as they open, so no sheet ever meets another
+    rise: 0.2, up: [0.02, 0.42], turn: [0.28, 0.66], open: [0.68, 1.02], own: 1.04, down: [[0.05, 0.62], [0.14, 0.7]], keep: 0.1,
   };
   const LONE = gallery ? { y: 58.5, size: 43 } : { y: 52, size: 46 };     // on the photograph the headline is white: the sheet stays clear of it
   const TILT = { rx: 5, ry: -12, rz: 1.5 };                              // the lone sheet's pose at H9 and the s02 lead-in: seen a little from the side
@@ -112,31 +111,33 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     G.full = live; G.wipe = R ? 9 : lerp(-0.6, 0.9, seg(c, 1.6, 2.8, ease.linear));
     for (let i = 0; i < 5; i++) G.plate[i] = live * (R ? 1 : seg(c, 1.8 + 0.12 * i, 2.5 + 0.12 * i));
     G.four = (R ? 1 : seg(c, 2.4, 3.0)) * (1 - seg(p, 0, 0.15));
-    // the window's light on the live sheets; for the lone sheet, which floats above the pool, the beam rises with it and drifts
-    const up = R ? (p > 0.1 ? 1 : 0) : seg(p, 0.9, 1.5);
+    // the window's light on the live sheets; on the lone one, which floats above the pool, the beam rises with it and drifts
+    const up = R ? (p > 0.1 ? 1 : 0) : 0.7 * seg(p, 0.02, 0.5) + 0.3 * seg(p, 1, 1.5);
     G.window.k = 1; G.window.dx = lerp(0, 0.62 + 0.10 * (p - 1.5), up); G.window.dz = lerp(0, 0.60, up);
     S.light('gallery', G.sun); S.light('galleryShade', 1 - G.sun);
     S.set('A.trans', lerp(0.42, 0.24, seg(q, 0.2, 0.6)));
   }
   ctx.heroCam = null; ctx.heroLetters = false; ctx.heroP = 0; ctx.heroIntro = 0; ctx.heroDone = false;
   const _hcT = new THREE.Vector3();
-  ctx.heroPose = { pos: new THREE.Vector3(REST ? REST.xs[2] : 0, A4.h / 2, REST ? REST.zs[2] : 0), quat: new THREE.Quaternion() };
+  ctx.heroPose = { pos: new THREE.Vector3(REST ? REST.xs[2] : 0, A4.h / 2 + HERO.rise, REST ? REST.zs[2] : 0), quat: new THREE.Quaternion() };
+  const legs = (fold) => (A4.h / 2) * Math.cos(0.4 * Math.PI * smooth(fold));      // half a letter's width as it opens (letterPose: 144 deg)
   function heroClaim(c, p) {
-    const R = ctx.reduce;
+    const R = ctx.reduce, at = (k, e = ease.inOut) => (R ? (p > 0.1 ? 1 : 0) : e(seg(p, k[0], k[1], ease.linear)));
     ctx.heroLetters = true; ctx.heroP = p;
-    for (let i = 0; i < 5; i++) {
-      const o = ctx.heroL[i];
-      const open = R ? (p > 0.1 ? 1 : 0) : seg(p, HERO.open[i][0], HERO.open[i][1]);     // H7
-      const turn = R ? 0 : seg(p, HERO.turn[i][0], HERO.turn[i][1]);                     // H6
-      const mw = HERO.merge[i], m = mw ? (R ? (p > 0.1 ? 1 : 0) : smooth(seg(p, mw[0], mw[1], ease.linear))) : 0;   // H8
-      o.visible = m < 0.999 && !(i === 2 && p >= 1.1);                 // the I hands over to A at H9
-      o.fold = 1 - open;
-      o.pose = 1 - open;                                                 // pose 0 = upright, recto to the camera (airQuat)
-      o.lift = (A4.h / 2) * open;                                        // unfolded, it stands on its edge
-      o.flutter = 0;
-      o.yaw = lerp(REST.yaws[i], i < 2 || i === 2 ? Math.PI / 2 : -Math.PI / 2, turn);
-      o.lean = 1 - turn;
-      o.x = lerp(REST.xs[i], REST.xs[2], m); o.z = lerp(REST.zs[i], REST.zs[2] - HERO.back[i], m);
+    {
+      // folded, it hangs from its crease; facing the visitor, the front half stays put and the back half swings up behind it
+      const o = ctx.heroL[2], turn = at(HERO.turn), pose = 1 - at([HERO.turn[1], HERO.turn[1] + 0.04]);
+      Object.assign(o, { visible: p < HERO.own && !(R && p > 0.1), fold: 1 - at(HERO.open), pose, lift: HERO.rise * at(HERO.up) + (A4.h / 2) * (1 - pose),
+        yaw: lerp(REST.yaws[2], -Math.PI / 2, turn), lean: 1 - turn, x: REST.xs[2], z: REST.zs[2] });
+    }
+    for (const side of [-1, 1]) {
+      let x = 0.008;                                                     // how far from the middle this side is taken
+      for (const n of [1, 2]) {
+        const i = 2 + side * n, o = ctx.heroL[i], k = at(HERO.down[2 - n]), fold = 1 - (1 - HERO.keep) * k, yaw = REST.yaws[i] * (1 - 0.7 * k);
+        const reach = legs(fold) * Math.cos(yaw) + (A4.w / 2) * Math.abs(Math.sin(yaw));
+        Object.assign(o, { visible: true, fold, pose: 1, lift: 0.0005 * k, yaw, lean: 1 - k, x: lerp(REST.xs[i], side * (x + reach), seg(k, 0, 0.4)), z: lerp(REST.zs[i], 0.02 * side * (3 - 2 * n), k) });
+        x += 2 * reach + 0.012;
+      }
     }
     // H3: the "4"; it leaves by 0.15 vh (H5)
     ctx.heroFour.opacity = (R ? 1 : seg(c, 2.1, 2.5)) * (1 - seg(p, 0, 0.15));
@@ -180,16 +181,15 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       // brief 10.3. H1-H4 run on E.intro.clock (main.js playIntro), H5-H9 on scroll inside the 2 vh hold.
       const I = E.intro, R = ctx.reduce, c = R ? INTRO.end : I.clock;
       if (I.started && !I.done) ctx.loop = true;
-      const h9 = R ? (p > 0.1 ? 1 : 0) : seg(p, 1.1, 1.5);                // H9: the product stands free, the camera levels
+      const h9 = R ? (p > 0.1 ? 1 : 0) : seg(p, HERO.own, 1.5);           // H9: the product stands free, the camera levels
       S.set('cam.floor', 0); S.set('cam.pitch', 0); S.set('cam.push', 0); S.set('cam.panY', 0);
       if (hero) {
         const C0 = hero.introCamera(c, size.aspect);
-        // H7-H8: an upright, unfolded sheet is 297 mm tall, twice a letter. The camera eases back while they open, so
-        // the baseline stays at 66 % and the top edge never rises above 25 % (under the h1)
-        const k7 = R ? 0 : ease.inOut(seg(p, 0.3, 0.9, ease.linear));
+        // the I rises over the others: the camera eases back and up with it, the floor they lie on stays in view below
+        const k7 = R ? 0 : ease.inOut(seg(p, 0.02, 0.56, ease.linear));
         if (k7 > 0) {
-          const Fw = Math.max(C0.dist * 2 * Math.tan(C0.fov * DEG / 2), A4.h / (0.66 - 0.25)), dw = Fw / (2 * Math.tan(C0.fov * DEG / 2));
-          _hcT.set(C0.target.x, lerp(C0.target.y, (0.66 - 0.5) * Fw, k7), C0.target.z);
+          const Fw = Math.max(C0.dist * 2 * Math.tan(C0.fov * DEG / 2), (HERO.rise + A4.h) / 0.55), dw = Fw / (2 * Math.tan(C0.fov * DEG / 2));
+          _hcT.set(C0.target.x, lerp(C0.target.y, (0.885 - 0.5) * Fw, k7), C0.target.z);
           ctx.heroCam = { target: _hcT, dist: lerp(C0.dist, dw, k7), pitch: C0.pitch, fov: C0.fov };
         } else ctx.heroCam = C0;
         ctx.heroIntro = c;
@@ -200,7 +200,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         S.set('hero.lx', live ? P.nx : 0); S.set('hero.lon', live ? 1 : 0);
         S.set('hero.glint', live && Math.abs(P.nx) < 0.06 ? 1 : 0);
       }
-      S.many('A.', { on: hero ? (p >= 1.1 || (R && p > 0.1) ? 1 : 0) : 1, op: 1, world: 1 - h9, x: 50, ...LONE, ...TILT });
+      S.many('A.', { on: hero ? (p >= HERO.own || (R && p > 0.1) ? 1 : 0) : 1, op: 1, world: 1 - h9, x: 50, ...LONE, ...TILT });
       S.set('world.print', 0); S.set('world.shadow', 1);
       const k1 = R ? 1 : seg(c, 0, 0.4);                                   // H1: the studio fades up under the drawing
       // backs and inner faces turned away from the key read as grey card: while the sheets fall and turn (H2, H6-H8) a
@@ -874,7 +874,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         if (ctx.heroDone) for (let i = 0; i < 5; i++) {
           const o = ctx.heroL[i];
           const lean = HERO.leanDeg * DEG * lon * o.lean * clamp((lx - HERO.xn[i]) * 1.6, -1, 1);
-          hero.set(i, { visible: o.visible, fold: o.fold, pose: o.pose, x: o.x, z: o.z, lift: o.lift, flutter: o.flutter, yaw: o.yaw + (i === 2 ? 0.5 * lean : lean),
+          hero.set(i, { visible: o.visible, fold: o.fold, pose: o.pose, airQuat: ctx.heroPose.quat, x: o.x, z: o.z, lift: o.lift, flutter: o.flutter, yaw: o.yaw + (i === 2 ? 0.5 * lean : lean),
             sheet: i === 2 ? { gain: 1 + 0.32 * glint } : undefined });
         }
         if (ctx.heroDone) hero.setFour(ctx.heroFour);

@@ -32,7 +32,8 @@
 
 /* ======================= s01 · hero ======================= */
 .hero { height: var(--vh100); }                       /* the s01 stage (sticky) */
-.hero__merge { left: var(--gutter); bottom: calc(var(--hint-h) + 6px); margin: 0; color: var(--text); }
+.hero__merge { left: calc(50% + 15vh); top: 56%; margin: 0; color: var(--text); }      /* beside the one that rises */
+.hero__merge::before { content: ""; display: inline-block; width: 34px; height: 1px; margin-right: 12px; vertical-align: middle; background: currentColor; opacity: 0.6; }
 .hero__eyebrow {
   position: absolute;
   top: calc(var(--nav-h) + 4.5%);
