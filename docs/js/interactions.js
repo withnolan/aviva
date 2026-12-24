@@ -31,7 +31,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   const pencil = $('#pencil'), hintS03 = $('.draw-hint[data-hint="s03"]'), hintS14 = $('.draw-hint[data-hint="s14"]');
   const st03 = $('#s03-status'), echo03 = $('#s03-echo'), sr03 = $('#s03-sr'), sr14 = $('#s14-sr'), st14 = $('#s14-status');
   const D = { zone: null, over: false, stroking: false, toggle: false, eraser: false, everDrew: false, tipShown: false,
-    x: -999, y: -999, lastMove: 0, hoverTimer: 0, timers: [], row: { s03: 0, s14: 0 }, enteredS03: false, leftS03: false };
+    x: -999, y: -999, lastMove: 0, hoverTimer: 0, timers: [], row: 0, enteredS03: false, leftS03: false };
 
   function zoneNow() {
     if (!world || !world.heroOn()) return null;
@@ -150,27 +150,31 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     }
   });
 
-  // keyboard: "Type a line" draws a pre-baked line of quick handwriting (never the typed text)
-  function typeLine(form, zone) {
+  // keyboard: "Type a line": the pencil writes it on the sheet by hand (decision #52), below the lines already there
+  async function typeLine(form, zone) {
     const input = $('input', form);
     const text = sanitise(input.value, 80);
     if (!world || !paint()) return;
+    if (!text) { if (zone === 's03') ui.say(st03, copy('s03.status.none')); input.focus(); return; }
     const p = paint();
     if (zone === 's03') {
       if (echo03) { echo03.hidden = !text; echo03.textContent = text ? copy('s03.kb.echo', { text }) : ''; }
       clearTimers(); ui.say(st03, copy('s03.status.receiving'));
     }
     input.value = '';
-    const row = D.row[zone]++ % 5;
+    const path = p.textLine ? await p.constructor.textPath(text).catch(() => null) : null;   // no font, or none of its characters: the scribble
+    const rows = path ? path.rows : 1, row = D.row + rows > (path ? 9 : 5) ? 0 : D.row;
+    D.row = row + rows;
     const prog = { t: 0 }; let last = 0;
-    const face = world.paintFace();
+    const face = world.paintFace(), o = { row, mirror: face < 0 };
+    const write = (a, b) => (path ? p.textLine(path, a, b, o) : p.bakedLine(a, b, o));
     D.everDrew = true;
     p.setEraser(false);
     tween(prog, {
-      t: 1, duration: reduce ? 0.01 : 1.5, ease: 'none',
-      onUpdate() { p.bakedLine(last, prog.t, { row, mirror: face < 0 }); last = prog.t; world.markDirty(); },
+      t: 1, duration: reduce ? 0.01 : 1.2 + text.length * 0.045, ease: 'none',
+      onUpdate() { write(last, prog.t); last = prog.t; world.markDirty(); },
       onComplete() {
-        p.bakedLine(last, 1, { row, mirror: face < 0 }); p.end(); p.setEraser(D.eraser); world.markDirty();
+        write(last, 1); p.end(); p.setEraser(D.eraser); world.markDirty();
         const sr = zone === 's03' ? sr03 : sr14;
         if (sr) { sr.textContent = ''; setTimeout(() => { sr.textContent = copy('s03.kb.sr'); }, 50); }
         if (zone === 's03') thinkSequence();
@@ -189,7 +193,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     R.busy = true; clearTimers();
     ui.say(st03, copy('s03.status.regen.1'));
     ui.consume(world.heroAnchor(), ['crumple']);
-    const swap = () => { R.gen = (R.gen || 0) + 1; paint() && paint().clear(); if (echo03) echo03.hidden = true; world.markDirty(); };
+    const swap = () => { R.gen = (R.gen || 0) + 1; paint() && paint().clear(); D.row = 0; if (echo03) echo03.hidden = true; world.markDirty(); };
     if (reduce) {
       timeline({ onComplete() { R.busy = false; ui.say(st03, copy('s03.status.regen.2')); } })
         .to(R, { fade: 0, duration: 0.3, ease: 'power1.out' }).call(swap).to(R, { fade: 1, duration: 0.3, ease: 'power1.in' });

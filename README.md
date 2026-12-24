@@ -37,7 +37,7 @@ Mouse effects run through the whole page. There is a calmer version for `prefers
 - Static site, no build step. Everything the site needs is in [`docs/`](docs/), published by GitHub Pages.
 - [three.js](https://threejs.org) 0.186.1, [GSAP](https://gsap.com) 3.15.0 with ScrollTrigger, [Lenis](https://lenis.darkroom.engineering) 1.3.26, self-hosted in `docs/vendor/` (with their licence files) and loaded through an import map.
 - The paper is a custom shader material with GPU folds, bends, tears, a baked crumple, a pencil paint layer, an ink-bleed shader and back-light translucency (`docs/js/paper/`).
-- Fonts: Hanken Grotesk and DM Mono, self-hosted in `docs/assets/fonts/` (SIL Open Font License); STIX Two is used in the research paper PDF.
+- Fonts: Hanken Grotesk, DM Mono and EMS Felix (the pencil's handwriting), self-hosted in `docs/assets/fonts/` (SIL Open Font License); STIX Two is used in the research paper PDF.
 
 ## Folders
 

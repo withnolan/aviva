@@ -298,9 +298,9 @@ Reduced motion: the rotation stays (it's scroll-driven), with no push-in and no 
 | `s03.btn.regen` | REGENERATE | "Regenerate: crumple this sheet and start again with a fresh one." It also triggers `ream.status` |
 | `s03.kb.label` | Type a line | keyboard and no-fine-pointer alternative; a visible `<label>` for the input |
 | `s03.kb.placeholder` | Ask AVIVA anything | |
-| `s03.kb.submit` | WRITE IT | "Write it: the pencil writes a line of quick handwriting on the sheet." The stroke is **pre-baked** and never renders the typed text (avoids #36) |
+| `s03.kb.submit` | WRITE IT | "Write it: the pencil writes your line on the sheet." The pencil writes the visitor's words by hand (decision #52, replaces the pre-baked scribble) |
 | `s03.kb.echo` | You asked: "{text}" | DOM only, shown above the status line. Sanitised; max 80 characters, then "…" |
-| `s03.kb.sr` | The pencil wrote a line of quick handwriting on the sheet. | visually hidden, announced after the stroke |
+| `s03.kb.sr` | The pencil wrote your line on the sheet. | visually hidden, announced after the stroke |
 | `s03.touch.draw` | DRAW | touch toggle: "Start drawing. Scrolling pauses while you draw." |
 | `s03.touch.done` | DONE | "Stop drawing and continue scrolling." |
 | `s03.touch.hint` | Tap Draw, then write with your finger. | shown on touch devices instead of `s03.hint.pointer` |
