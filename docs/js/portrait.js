@@ -8,6 +8,7 @@
 //   choreo places P.object (camera-relative, like the drafting board) and calls P.set({ sel, riffle, time })
 // Local frame: y up, the plinth tops at y = 0, the middle plinth at x = 0, the fronts facing +z.
 import * as THREE from 'three';
+import { copy } from './copy.js';
 
 const PL = { w: 0.4, h: 0.12, d: 0.4, gap: 0.12 };
 const SHEET = { w: 0.21, h: 0.297, t: 0.0001 };
@@ -35,6 +36,42 @@ function shadowTexture() {      // three soft footprints under the plinths
   return t;
 }
 
+/** The ream's paper wrapper, torn open at one end: a sleeve round a stack (y 0..h, the page's foot at +z), `len` m of its long
+ *  side, open toward the page's head, or (foot: true) toward its foot. One texture and one draw: the sides take the label's edge. */
+function createWrap({ h, len, foot = false }) {
+  const e = 0.0022, K = 4000, c = document.createElement('canvas'), x = c.getContext('2d');
+  const W = c.width = Math.round((SHEET.w + 2 * e) * K), L = c.height = Math.round(len * K);
+  // the paper, with a torn end: a white, fibrous rim, then the ink
+  const tear = (inset, amp) => { x.beginPath(); x.moveTo(0, L); let r = 7; for (let i = 0; i <= W; i += 6) { r = (r * 16807) % 2147483647; x.lineTo(i, inset + 14 * Math.sin(i / 71) + 9 * Math.sin(i / 23 + 2) + amp * (r / 2147483647)); } x.lineTo(W, L); x.closePath(); x.fill(); };
+  x.save(); if (foot) { x.translate(0, L); x.scale(1, -1); }
+  x.fillStyle = '#f1f0ec'; tear(24, 9); x.fillStyle = '#1F1B6E'; tear(36, 13);
+  x.restore();
+  const [name, model, n, unit, spec, small] = copy('s12.wrap').split('|'), font = (w, px) => { x.font = `${w} ${px}px "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif`; };
+  const y0 = foot ? 0 : 70, m = 60;
+  x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+  font(400, 58); x.fillText(name, m, y0 + 96); font(500, 24); if ('letterSpacing' in x) x.letterSpacing = '4px'; x.textAlign = 'right'; x.fillText(model, W - m, y0 + 94);
+  if ('letterSpacing' in x) x.letterSpacing = '0px'; x.textAlign = 'left'; x.fillRect(m, y0 + 126, W - 2 * m, 2);
+  if (foot) { font(300, 190); x.fillText(n, m - 8, 330); font(400, 44); x.fillText(unit, m + 350, 330); }
+  else {
+    font(300, 330); x.fillText(n, m - 16, y0 + 420); font(400, 58); x.fillText(unit, m + 590, y0 + 420);
+    x.fillRect(m, L - 158, W - 2 * m, 2); font(400, 27); x.fillText(spec, m, L - 106); x.fillText(small, m, L - 62);
+  }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const pos = [], nrm = [], uv = [], idx = [], X0 = -SHEET.w / 2 - e, X1 = -X0, T = h + e;
+  const z1 = foot ? -SHEET.h / 2 - e + len : SHEET.h / 2 + e, z0 = z1 - len, end = foot ? z0 : z1, ve = foot ? 0.999 : 0.001;
+  const quad = (P, N, U) => { const o = pos.length / 3; P.forEach((p, i) => { pos.push(...p); nrm.push(...N); uv.push(...U[i]); }); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+  quad([[X0, T, z1], [X1, T, z1], [X1, T, z0], [X0, T, z0]], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);                    // the label
+  quad([[X0, 0, z0], [X0, 0, z1], [X0, T, z1], [X0, T, z0]], [-1, 0, 0], [[0.004, 1], [0.004, 0], [0.004, 0], [0.004, 1]]);   // the two sides
+  quad([[X1, 0, z1], [X1, 0, z0], [X1, T, z0], [X1, T, z1]], [1, 0, 0], [[0.996, 0], [0.996, 1], [0.996, 1], [0.996, 0]]);
+  const s = foot ? -1 : 1, xs = [X0 * s, X1 * s];
+  quad([[xs[0], 0, end], [xs[1], 0, end], [xs[1], T, end], [xs[0], T, end]], [0, 0, s], [[0.02, ve], [0.03, ve], [0.03, ve], [0.02, ve]]);   // the closed end
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.55, transparent: true, alphaTest: 0.5 }));
+  mesh.name = 'ream.wrap'; mesh.receiveShadow = true;
+  return mesh;
+}
+
 export function createPortrait({ sys, names = ['AVIVA', 'AVIVA Notebook Pro', 'AVIVA Ream Pro Max'] }) {
   if (!sys || !sys.createStack || !sys.createSheet) return null;
   const object = new THREE.Group(); object.name = 'portrait'; object.visible = false;
@@ -59,15 +96,17 @@ export function createPortrait({ sys, names = ['AVIVA', 'AVIVA Notebook Pro', 'A
     s.object.position.set(x, 0.00005, 0);
     object.add(s.object); stacks.push(s);
   }
+  stacks[2].topSheet.set({ rest: 0 });                      // pressed flat by the wrapper
   // the riffle: the ream's top sheet and two more above it lift their front edges under the cursor
   const ream = stacks[2], riffle = [ream.topSheet];
   for (let j = 1; j < 3; j++) {
     const sh = sys.createSheet({ name: 'portrait.riffle' + j, width: SHEET.w, height: SHEET.h, seed: 61 + j });
     sh.object.rotation.x = -Math.PI / 2;
     sh.object.position.y = ream.height + SHEET.t * (j - 0.5);
-    sh.set({ rest: 0.18, cockle: 0.0002 });
+    sh.set({ rest: 0, cockle: 0.0002 });
     ream.object.add(sh.object); riffle.push(sh);
   }
+  ream.object.add(createWrap({ h: ream.height + 0.0006, len: 0.135, foot: true }));      // open at the front, where the sheets riffle
   // soft footprints, and the spot that picks out the chosen model
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(PORTRAIT.span + 0.5, (PORTRAIT.span + 0.5) * 320 / 1024),
     new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: shadowTexture(), transparent: true, opacity: 0.32, depthWrite: false }));
@@ -90,8 +129,8 @@ export function createPortrait({ sys, names = ['AVIVA', 'AVIVA Notebook Pro', 'A
       if (k > 0.002 || lastRiffle > 0.002) {
         riffle.forEach((sh, j) => {
           const a = k * (0.95 - 0.27 * j) + 0.05 * k * Math.sin(time * 9 + j * 1.7);   // the top sheet lifts most
-          // a lying sheet (rest 0.18) only lifts its edge's middle a few mm: riffled, the top sheets are free (rest 1)
-          const free = 0.18 + 0.82 * Math.min(1, k * 4);
+          // a pressed sheet (rest 0) only lifts its edge's middle a few mm: riffled, the top sheets are free (rest 1)
+          const free = Math.min(1, k * 4);
           sh.set({ rest: free, curl: a > 0.003 ? { edge: 'bottom', at: 0.13 + 0.03 * j, r: 0.012, angle: a, toward: 1 } : null });
         });
       }
@@ -124,11 +163,15 @@ export function createLineup({ sys }) {
   stack.topSheet.set({ visible: false });                  // the hero sheet is the top of this stack
   const bind = new THREE.Mesh(new THREE.BoxGeometry(0.0007, 1, SHEET.h), new THREE.MeshStandardMaterial({ color: '#46443f', roughness: 0.7, transparent: true, opacity: 0 }));
   bind.position.x = -SHEET.w / 2 - 0.0002;
-  stack.object.add(bind); stack.object.visible = false;
+  // the ream's wrapper: this stack runs back from its front sheet, so the sleeve is turned over
+  const H = 499 * SHEET.t, wrap = createWrap({ h: H, len: 0.19 }); wrap.rotation.x = Math.PI; wrap.position.y = H;
+  stack.object.add(bind, wrap); stack.object.visible = false;
   return {
     stack, object: stack.object,
-    /** fan progress from `from` to `to` sheets (a deal down plays the deal up backwards); bind 0..1 draws the binding on */
-    set({ from, to, t, bind: b = 0 }) {
+    /** fan progress from `from` to `to` sheets (a deal down plays the deal up backwards); bind 0..1 draws the binding on;
+     *  wrap 0..1 slides the ream into its wrapper from below */
+    set({ from, to, t, bind: b = 0, wrap: w = 0 }) {
+      wrap.visible = w > 0.004; wrap.position.z = -0.12 * (1 - w) ** 2; wrap.material.opacity = Math.min(1, w * 2.5);
       if (to >= from) stack.set({ fan: t, from, to }); else stack.set({ fan: 1 - t, from: to, to: from });
       const h = Math.max(0, stack.height - SHEET.t);         // the block under the (hidden) top sheet
       bind.visible = b > 0.002 && h > 0.0005;

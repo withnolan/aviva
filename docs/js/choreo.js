@@ -136,7 +136,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   ctx.gens = { on: false, was: false, y: 134, px: 0, py: 0, px0: 0, py0: 0, lit: [0, 0, 0, 0, 0, 0, 0], tilt: 0, settle: 0, busy: false,
     dom: Array.from({ length: 7 }, () => ({ x: 0, y: 0 })), bal: { x: 0, y: 0 }, pans: { sheet: { x: 0, y: 0 }, jar: { x: 0, y: 0 } } };
   const _gp = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gv = new THREE.Vector3(), _gw = new THREE.Vector3(), _gsc = {};
-  ctx.lineup = { on: false, model: 'base', count: 1, from: 1, to: 1, t: 1, dur: 0.9, bind: 0, busy: false };
+  ctx.lineup = { on: false, model: 'base', count: 1, from: 1, to: 1, t: 1, dur: 0.9, bind: 0, wrap: 0, busy: false };
   const _lq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), _lv = new THREE.Vector3();
   ctx.port = { on: false, y: 107, sel: 0, rk: 0, t: 0, busy: false, px: 0, py: 0, dom: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], hint: { x: 0, y: 0 }, ream: { x: 0, y: 0 } };
   const _pp = new THREE.Vector3(), _pq = new THREE.Quaternion(), _pv = new THREE.Vector3(), _psc = {};
@@ -460,7 +460,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       Lu.on = !M && away < 0.995;
       if (Lu.busy) ctx.loop = true;
       S.many('A.', { on: away < 0.995 ? 1 : 0, op: 1, x: M ? 50 : 62, y: lerp(M ? 64 : 52, -36, ease.in(away)), size: lerp(lerp(M ? 26 : 44, 40.5, ream), 36, away),
-        rx: -8 - 6 * ream, ry: 12 * grow, rz: 0, scale: SIZE_SCALE[choice], dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
+        rx: -8 - 6 * ream, ry: 12 * grow, rz: 0, rest: 1 - ream, scale: SIZE_SCALE[choice], dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
       ctx.sizeChoice = choice;
       S.setEnum('D.mode', away < 0.1 ? 'size' : 'none');
       const P = ctx.port, Pq = E.pointer;
@@ -1006,11 +1006,13 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       Lu.count = Lu.from + (Lu.to - Lu.from) * smooth(clamp((Lu.t - 0.03) / 0.92));
       const bt = Lu.model === 'pro' && Lu.t >= 1 ? 1 : 0;             // the binding draws on once the notebook has settled
       Lu.bind = ctx.reduce ? bt : Lu.bind + (bt - Lu.bind) * (1 - Math.exp(-(bt ? 2.6 : 6) * Math.min(dt, 0.1)));
-      Lu.busy = show && (Lu.t < 1 || Math.abs(bt - Lu.bind) > 0.003);
+      const wt = Lu.model === 'max' && Lu.t >= 1 ? 1 : 0;             // the ream goes into its wrapper, and out of it before the sheets leave
+      Lu.wrap = ctx.reduce ? wt : Lu.wrap + (wt - Lu.wrap) * (1 - Math.exp(-(wt ? 4 : 14) * Math.min(dt, 0.1)));
+      Lu.busy = show && (Lu.t < 1 || Math.abs(bt - Lu.bind) > 0.003 || Math.abs(wt - Lu.wrap) > 0.003);
       const vis = show && (Lu.count > 1.02 || Lu.t < 1);
       lineup.object.visible = vis;
       if (vis) {
-        lineup.set({ from: Lu.from, to: Lu.to, t: Lu.t, bind: Lu.bind });
+        lineup.set({ from: Lu.from, to: Lu.to, t: Lu.t, bind: Lu.bind, wrap: Lu.wrap });
         const o = lineup.object, q = A.object.quaternion, sc = A.object.scale.x;
         o.quaternion.copy(q).multiply(_lq); o.scale.setScalar(sc);
         o.position.copy(A.object.position).add(_lv.set(0, 0, -0.00008 * sc).applyQuaternion(q));
