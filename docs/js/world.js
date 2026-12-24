@@ -10,7 +10,9 @@ import * as THREE from 'three';
 import { createStage, A4 } from './scene.js';
 import { createPaper } from './sheet-adapter.js';
 import { SceneState, Springs } from './state.js';
-import { createChoreo } from './choreo.js';
+import { createChoreo, BENCH_AT } from './choreo.js';
+import { createBench } from './bench.js';
+import { createDesk } from './desk.js';
 import { createTypePlane, createDryingLine, createDrop, createBleed, createPipette, createInkFloor, createInkBackdrop } from './props.js';
 import { createPortrait, createLineup } from './portrait.js';
 import { E, isAnimating } from './events.js';
@@ -57,17 +59,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     let gallery = null;
     try { if (paper.raw && hero) { gallery = await (await roomP).createGallery({ paper: paper.raw, hero }); stage.scene.add(gallery.object); if (hero.four) hero.object.remove(hero.four.mesh); document.documentElement.classList.add('has-gallery'); } }
     catch (e) { console.warn('[aviva] gallery:', e && e.message); }      // without its pictures the hero stands in the plain studio
-    // s02 (T8): the metrology bench, and the point light the cursor slides along the 0.1 mm edge (always in the
-    // scene at intensity 0 elsewhere: the light count is part of every material's program, so it never recompiles)
+    const bench = createBench(); bench.object.position.copy(BENCH_AT); stage.scene.add(bench.object);     // s02: its pictures load in warm()
     await breathe();
-    let bench = null;
-    try { bench = paper.createBench({ stackCount: 10 }); } catch (e) { console.warn('[aviva] bench:', e && e.message); }
-    if (bench) { stage.scene.add(bench.object); bench.object.visible = false; }
-    await breathe();
-    let board = null;                                      // s03 (T9): the drafting board under the writing slope
-    try { board = paper.createDraftingBoard(); } catch (e) { console.warn('[aviva] board:', e && e.message); }
-    if (board) { stage.scene.add(board.object); board.object.visible = false; if (board.setRule) board.setRule(-0.215); }   // the rule parks low, clear of the status line
-    await breathe();
+    const desk = createDesk(); stage.scene.add(desk.object);                                              // s03: so do its
     let portrait = null;                                   // s12 (T24): the family portrait, three plinths and stacks
     try { portrait = createPortrait({ sys: paper.raw }); } catch (e) { console.warn('[aviva] portrait:', e && e.message); }
     if (portrait) stage.scene.add(portrait.object);
@@ -95,6 +89,8 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     } catch (e) { console.warn('[aviva] arena:', e && e.message); arena = null; }
     const inkBack = createInkBackdrop();                    // s09 (T19): the ink room's gradient
     stage.scene.add(inkBack);
+    // s02: the point light the cursor slides along the 0.1 mm edge (always in the scene at intensity 0 elsewhere: the light
+    // count is part of every material's program, so it never recompiles)
     const rim = new THREE.PointLight('#eef3ff', 0, 0.3, 2); rim.name = 's02.rim'; stage.scene.add(rim);
     const numerals = createTypePlane('4.99 g');
     const line = createDryingLine(8), drop = createDrop(), pipette = createPipette();   // s07 (T14): the glass dropper
@@ -111,9 +107,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const springs = new Springs(state);
     springs.direct = reduced;
     const props = { numerals, line, drop, bleed, pipette, inkBack };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, board, portrait, lineup, gens, flock, arena, gallery } });
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, arena, gallery } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
-    return { paper, A, B, F, O, hero, gallery, bench, boardObj: board && board.object, props, paint, state, springs, choreo };
+    return { paper, A, B, F, O, hero, gallery, bench, desk, props, paint, state, springs, choreo };
   }
 
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
@@ -296,9 +292,10 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       const q = []; root && root.traverse((o) => { const k = o.material && o.material.uuid; if (k && !seen.has(k)) { seen.add(k); q.push(o); } });
       await Promise.all([0, 1, 2].map(async () => { for (let m; !gone() && (m = q.shift());) { if (E.intro.started) await landed(); await precompile(m); } }));
     };
-    await each(w.bench && w.bench.object);
-    await each(w.boardObj);
+    await each(w.bench.object); await each(w.desk.object);
     await landed();
+    // the photographed sets, in scroll order; without its pictures a section plays on the plain dark ground
+    for (const set of [w.bench, w.desk]) try { await set.load(r); dirty = Math.max(dirty, 1); } catch (e) { console.warn('[aviva] set:', e && e.message); }
     try { w.paper.ensureMacro(); } catch { /* optional: the fibre layers The Bleed needs */ }
     await each(p.numerals.mesh); await each(p.line.group);
     try { await r.compileAsync(lensScene, stage.camera); } catch { /* built on first use */ }
@@ -497,14 +494,10 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     for (let i = 0; i < 5; i++) { const p = proj(_v.set(R.front[i], 0, R.frontZ)); out[i].x = p.x; out[i].y = p.y; }
     return true;
   }
-  /** s02 (T8): screen points for the readout caption (beside the LCD) and the stack label, plus the reading */
+  /** s02: the screen point of the ten sheets, while their label shows */
   function benchOverlay(out) {
-    const B = W && W.bench, b = W && W.choreo.ctx.bench;
-    if (!B || !b || !b.on || !B.object.visible) return false;
-    B.object.updateMatrixWorld(true);
-    const r = proj(B.object.localToWorld(_v.copy(B.focus.readout))); out.rx = r.x; out.ry = r.y;
-    const s = proj(B.object.localToWorld(_v.copy(B.stack.object.position).setY(B.stack.object.position.y + 0.002))); out.sx = s.x; out.sy = s.y;
-    out.text = b.text; out.lcd = b.lcd; out.stackOn = b.stackOn;
+    if (!W || !W.bench.object.visible || !W.choreo.ctx.bench.stackOn) return false;
+    const p = proj(W.bench.object.localToWorld(_v.copy(W.bench.label))); out.x = p.x; out.y = p.y;
     return true;
   }
   function dotLabel() {

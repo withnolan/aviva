@@ -7,6 +7,7 @@ import { kf, seg, clamp, lerp, smooth, smoothstep, ease } from './util.js';
 import { E, INTRO } from './events.js';
 import { DEG, A4, STAGE, DMAX, heroFraming } from './scene.js';
 import { PORTRAIT } from './portrait.js';
+import { SHOT } from './bench.js';
 import { FEATURES } from './config.js';
 
 const FLOOR_ANCHOR = new THREE.Vector3(0, 0, 0);
@@ -33,6 +34,10 @@ const SHOT13B = { x: 0.1, y: 0.1, z: 0.02, dist: 1.5, pitch: -20, yaw: -16, sx: 
 // its model at `fill` of the slot; extent: the key's shadow window over the grid
 const PRINT = { at: new THREE.Vector3(0, 0, 1.0), dist: 1.62, pitch: -35, syMin: -36, syMax: 130, extent: 1.15, vd: 0.5, fill: 0.62, size: 0.12 };
 
+// s02: the micrometer stands under the lone sheet's place on the stage (52 vh% tall at the screen's centre), LIFT below its bottom edge
+const LIFT = 0.05;
+export const BENCH_AT = new THREE.Vector3(0, STAGE.anchor.y - A4.h / 2 - LIFT, STAGE.dist - A4.h / (0.52 * 2 * Math.tan(15 * DEG)));
+
 // s04: the drying line's lamps: at least this far (m) and this wide (rad), whatever the card's preset
 const LINE_LAMP = { dist: 4.5, angle: 0.5 };
 // s05 (T32): the ISO 216 wall, where T31 drew it in the 1440 x 900 frame (x, top, width in % of the viewport; ar = its
@@ -44,7 +49,7 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, board = null, portrait = null, lineup = null, gens = null, flock = null, arena = null, gallery = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, arena = null, gallery = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
@@ -142,12 +147,12 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     ctx.heroFour.visible = ctx.heroFour.opacity > 0.002;
   }
 
-  /* ------------------------------------------------------------------ the s02 bench (T8; bench.js) */
-  ctx.bench = { on: false, rise: 0, slide: 0, open: 0.0125, lcd: '12.500', text: '', stackOn: false };
+  /* ------------------------------------------------------------------ the s02 micrometer (bench.js) */
+  // key, fade: its light and its fade in from the ground; open: mm between the jaws; px, py, lamp: the cursor, a little behind (apply)
+  ctx.bench = { on: false, key: 0, fade: 0, open: 3.1, stackOn: false, px: 0, py: 0, lamp: 0 };
   ctx.rimOn = 0;
   const _bp = new THREE.Vector3(), _be = new THREE.Vector3();
-  const EXTENT_BENCH = 1.2;
-  ctx.boardOn = false; ctx.boardRise = 1;
+  ctx.desk = { on: false, fade: 0, lamp: 0, aim: 0 };                     // s03's desk (desk.js): in from the ground, its lamp, how far the key holds still over it
   // s12 (T24): the family portrait: on, its screen y (%), the chosen model (damped 0..2), the riffle (damped 0..1),
   // the callouts' screen points, and whether it still needs frames (the spot sliding, the riffle settling)
   // s12: the lineup's stack: the model it shows, its displayed count, the deal in progress (from -> to over t 0..1), the
@@ -207,40 +212,38 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.setEnum('A.gen', 'h' + (E.regen.gen || 0));
     },
     s02(S, p) {
-      // from the hero's end frame (10.3 H9): upright at (50, 52), 46 vh%, level camera; push-in to (50, 50), 52 vh%
-      S.set('cam.floor', 0); S.set('cam.pitch', 0);
-      S.set('cam.push', ctx.reduce ? 0 : 0.04 * seg(p, 0.8, 3, ease.linear));
-      S.many('A.', { on: 1, op: 1, world: 0, x: 50, y: kf(p, [[0, LONE.y], [0.8, 50, ease.inOut]]), size: kf(p, [[0, LONE.size], [0.8, 52, ease.inOut]]), rx: TILT.rx * (1 - seg(p, 0.8, 1.5)), rz: TILT.rz * (1 - seg(p, 0.8, 1.5)) });
-      S.set('A.ry', kf(p, [[0.8, TILT.ry], [1.6, 90, ease.inOut], [2.2, 90], [3, 180, ease.inOut]]));
+      // from the hero's end frame (10.3 H9): upright at (50, 58), then (50, 50), 52 vh%, a level camera. It turns edge-on while the
+      // camera goes in to the micrometer below it and the lights come up; it sinks between the jaws, they close on 0.100 mm;
+      // then all of it in reverse, and the second half of the turn
+      const R = ctx.reduce, b = ctx.bench, P = E.pointer, flat = 1 - seg(p, 0.8, 1.5);
+      const ry = kf(p, [[0.8, TILT.ry], [1.5, 90, ease.inOut], [2.65, 90], [3.4, 180, ease.inOut]]);
+      const lift = LIFT * (1 - seg(p, 1.4, 1.72) + seg(p, 2.5, 2.8));
+      S.set('cam.floor', 0); S.set('cam.pitch', 0); S.set('cam.push', 0);
+      S.many('A.', { on: 1, op: 1, x: 50, y: kf(p, [[0, LONE.y], [0.7, 50, ease.inOut]]), size: kf(p, [[0, LONE.size], [0.7, 52, ease.inOut]]), rx: TILT.rx * flat, ry, rz: TILT.rz * flat,
+        world: seg(p, 0.7, 0.8) * (1 - seg(p, 3.25, 3.35)), wx: BENCH_AT.x, wy: BENCH_AT.y + A4.h / 2 + lift, wz: BENCH_AT.z, wrx: -TILT.rx * flat, wry: ry, wrz: TILT.rz * flat });
+      const go = R ? (p > 0.8 && p < 3 ? 1 : 0) : ease.inOut(seg(p, 0.78, 1.45, ease.linear)) * (1 - ease.inOut(seg(p, 2.65, 3.25, ease.linear)));
+      S.many('shot.', { w: go, x: BENCH_AT.x + SHOT.at[0], y: BENCH_AT.y + SHOT.at[1], z: BENCH_AT.z + SHOT.at[2], sx: 50, sy: SHOT.sy, dist: SHOT.dist, pitch: SHOT.pitch + 1.2 * b.py, yaw: 2.6 * b.px });
       S.set('world.print', 0); S.set('world.shadow', 0);
-      S.set('bg.dark', seg(p, 1.3, 1.6) * (1 - seg(p, 2.2, 2.5)));
-      const k = seg(p, 0.6, 1.4);
+      const k = seg(p, 0.7, 1.3);
       if (gallery && p < 0.62) roomClaim(S, INTRO.end, 2, p);
-      else { S.light(gallery ? 'galleryShade' : 'sheet', 1 - k); S.light('bench', k); }                     // T8: the bench's cool overhead key and left rim
-      // T8, the micrometer beat (11.1 row s02): parked until the sheet is edge-on (1.6 vh); slides in, closes to 0.1 mm
-      // while the readout counts down, holds 0.100, then opens and parks again before the second turn (2.2 vh)
-      const R = ctx.reduce, closeK = ease.inOut(seg(p, 1.75, 1.98, ease.linear)), reopen = seg(p, 2.08, 2.17);
-      const gap = lerp(0.0125, 0.0001, closeK);
-      const b = ctx.bench;
-      b.on = true; b.rise = R ? 1 : seg(p, 0.15, 0.85) * (1 - seg(p, 2.4, 2.95));   // it sinks away before s03 takes over
-      b.slide = seg(p, 1.6, 1.74) * (1 - seg(p, 2.15, 2.22));
-      b.open = lerp(gap, 0.0125, reopen);
-      b.lcd = (b.open * 1000).toFixed(3);                                 // the LCD reads the real gap: down to 0.100, back up
-      b.text = '';
-      b.stackOn = p >= 1.6 && p < 2.2;
-      ctx.rimOn = p > 1.3 && p < 2.4 ? 1 : 0;
+      else { S.light(gallery ? 'galleryShade' : 'sheet', 1 - k); S.light('bench', k); }
+      b.on = p > 0.6 && p < 3.12; b.fade = seg(p, 0.75, 1) * (1 - seg(p, 2.9, 3.12)); b.key = seg(p, 1.1, 1.6) * (1 - seg(p, 2.7, 3));
+      b.open = lerp(3.1, 0.1, ease.inOut(seg(p, 1.75, 2.1, ease.linear)) * (1 - seg(p, 2.38, 2.5)));
+      b.stackOn = p >= 1.7 && p < 2.6;
+      if (b.on && !R && Math.abs((P.on ? P.nx : 0) - b.px) + Math.abs((P.on ? P.ny : 0) - b.py) + Math.abs((P.on ? 1 : 0) - b.lamp) > 0.004) ctx.loop = true;   // the lamp is still on its way to the cursor
+      ctx.rimOn = p > 1.3 && p < 2.7 ? 1 : 0;
       S.setEnum('A.gen', 'h' + (E.regen.gen || 0));
     },
     s03(S, p) {
       const M = ctx.M, inn = seg(p, 0, 0.8), out = seg(p, 6.6, 7);     // 7 vh: the dark-mode coda 5.4-6.6 (Part 11)
       S.set('cam.pitch', -12 * inn * (1 - out));
       const R = E.regen;
-      // The sheet stays taped to the board's 35° slope through the coda (it glows there, the tape and board dark).
+      // The sheet comes down on the desk as its lamp goes on and lies there through the coda (it glows under the blacklight).
       // 5-5.4 vh the set reframes right of the coda's text column with a slight push-in; 6.6-7 vh the sheet lifts off
-      // and exits upwards while the board drops away. Bd.* is the board's copy of the slope pose (no entry/exit moves).
+      // and exits upwards while the room goes dark. Bd.* is where the desk has it lying (no entry/exit moves).
       const bx = M ? 50 : kf(p, [[5, 50], [5.4, 58]]), by = M ? 47 : kf(p, [[5, 59], [5.4, 58]]), bs = M ? 32 : kf(p, [[5, 40], [5.4, 41]]);
       S.set('Bd.x', bx); S.set('Bd.y', by); S.set('Bd.size', bs);
-      S.set('A.rest', 1 - inn * (1 - out));      // taped flat to the board: its rest bow would sink the long edges into it (ry 180)
+      S.set('A.rest', 1 - inn * (1 - out));      // flat on the desk: its rest bow would sink the long edges into it (ry 180)
       const x = kf(p, [[6.6, bx], [7, 50]]);
       const y = kf(p, [[0, 50], [0.8, by], [6.6, by], [7, M ? -28 : -25]]);
       const sz = kf(p, [[0, 52], [0.8, bs], [6.6, bs], [7, M ? 24 : 30]]);
@@ -248,8 +251,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         rx: kf(p, [[0, 0], [0.8, 35], [6.6, 35], [7, 0]]) + 60 * R.roll, ry: 180, rz: 160 * R.roll, crumple: R.crumple,
         flutter: ctx.reduce ? 0 : 0.006 * (R.drop < 1 ? 1 : 0), paint: 1, curl: ctx.reduce ? 0 : E.think.curl });
       S.setEnum('A.paintFace', -1); S.setEnum('A.curlCorner', 'tr');
-      S.set('bg.warm', inn * (1 - seg(p, 5, 5.4)));
-      ctx.boardOn = true; ctx.boardRise = ease.inOut(inn) * (1 - out);            // rises in with the slope, leaves with the section
+      const D = ctx.desk; D.on = true; D.fade = seg(p, 0.05, 0.5) * (1 - seg(p, 6.55, 6.95)); D.lamp = seg(p, 0.4, 0.85); D.aim = seg(p, 0.1, 0.7) * (1 - out);
       S.light('s03', 1);
       S.setEnum('A.gen', 'h' + (R.gen || 0));
     },
@@ -587,7 +589,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   function claim(secs, frame) {
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.bench.on = false; ctx.rimOn = 0; ctx.boardOn = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.pip.on = false; ctx.gal.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
+    ctx.heroLetters = false; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.pip.on = false; ctx.gal.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -828,12 +830,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     }
     stage.applyRig();
 
-    /* ground colour (the studio, the ink world, the s02 edge-on darkening, the s03 warmth) */
+    /* ground colour (the studio, the ink world) */
     // the page ground (grounds.js: the section map, cross-faded with the scroll), else the studio / ink fallback
     if (ctx.ground) bg.copy(ctx.ground); else bg.copy(STUDIO).lerp(INK, clamp(g('bg.ink')));
-    const wm = g('bg.warm');
-    if (wm > 0.001) { bg.r *= 1 + 0.06 * wm; bg.g *= 1 + 0.015 * wm; bg.b *= 1 - 0.05 * wm; }
-    if (paper.kind === 'placeholder' && g('bg.dark') > 0.001) bg.multiplyScalar(1 - 0.045 * g('bg.dark'));   // the module's s02 preset does it
     paper.setGround(bg);
 
     /* the hero sheet */
@@ -956,33 +955,30 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       L.d0 ??= L.dist ?? 1.5; L.a0 ??= L.angle ?? 0.6;                 // the blended preset's own (kept while it is cached)
       L.dist = lerp(L.d0, Math.max(L.d0, LINE_LAMP.dist), ctx.lineK); L.angle = lerp(L.a0, Math.max(L.a0, LINE_LAMP.angle), ctx.lineK);
     }
-    /* s02 (T8): the bench under the edge-on sheet's bottom edge (where the sheet is at 1.6-2.2 vh), turned with the
-       camera's yaw; the micrometer; the cursor's rim light on the 0.1 mm edge */
+    /* s02: the micrometer; the cursor is a lamp over it and leans the camera, both a little behind the hand */
     const bo = ctx.bench;
     if (bench) {
-      bench.object.visible = bo.on;
-      if (bo.on) {
-        stage.screenPlace(50, 50, 52, A4.h, 0, _bp);
-        bench.object.position.set(_bp.x, _bp.y - A4.h / 2 - 0.36 * (1 - smooth(bo.rise)), _bp.z);
-        bench.object.rotation.set(0, rig.yaw * DEG, 0);
-        bench.micrometer.set({ open: bo.open, slide: bo.slide }); bench.micrometer.setReadout(bo.lcd);
-        bench.object.updateMatrixWorld(true);
-        if (paper.lights.raw) paper.lights.raw.shadowExtent = EXTENT_BENCH;
+      const P = E.pointer, live = bo.on && P.on && !ctx.reduce, k = 1 - Math.exp(-5 * Math.min(dt, 0.1));
+      bo.px += ((live ? P.nx : 0) - bo.px) * k; bo.py += ((live ? P.ny : 0) - bo.py) * k; bo.lamp += ((live ? 1 : 0) - bo.lamp) * k;
+      bench.object.visible = bo.on && bench.ready;
+      if (bench.object.visible) {
+        const w = size.w * size.dpr, h = size.h * size.dpr;
+        bench.set({ key: bo.key * smoothstep(0.7, 0.98, g('shot.w')), fade: bo.fade, open: bo.open, ground: bg, lamp: [(0.5 + 0.5 * bo.px) * w, (0.5 - 0.5 * bo.py) * h, 0.24 * h, bo.lamp] });
       }
     }
-    /* s03 (T9/T10): the drafting board is the writing slope's mount: the sheet's writing pose (rx 35, without its ry 180
-       turn), on the Bd.* springs, which track the same targets as the sheet's (s03 above); it rises in with the slope,
-       carries the taped sheet through the coda, and drops away as the sheet exits */
-    if (board) {
-      board.object.visible = ctx.boardOn;
-      if (ctx.boardOn) {
-        const k = stage.screenPlace(g('Bd.x'), g('Bd.y'), g('Bd.size'), A4.h, 0, _bp);
-        stage.screenQuat(35, 0, 0, _bq);
-        board.object.position.copy(_bp); board.object.position.y -= 0.6 * (1 - ctx.boardRise);
-        board.object.quaternion.copy(_bq); board.object.scale.setScalar(k);
+    /* s03: the desk is the plane the sheet lies on (rx 35, without the sheet's ry 180 turn), on the Bd.* springs, which track the
+       same targets as the sheet's. How close the sheet is to it decides its contact shadow */
+    if (desk) {
+      const D = ctx.desk;
+      if (desk.object.visible = D.on && desk.ready) {
+        const o = desk.object;
+        o.scale.setScalar(stage.screenPlace(g('Bd.x'), g('Bd.y'), g('Bd.size'), A4.h, 0, _bp)); stage.screenQuat(35, 0, 0, _bq);
+        o.position.copy(_bp); o.quaternion.copy(_bq); o.updateMatrixWorld(true);
+        const at = o.worldToLocal(_v.copy(A.object.position)), lies = aOn ? (1 - smoothstep(0.001, 0.014, at.length())) * (1 - clamp(6 * g('A.crumple'))) * g('A.op') : 0;
+        desk.set({ lamp: D.lamp, uv: E.uv.k, fade: D.fade, sheet: lies, ground: bg });
       }
     }
-    /* s12 (T24): the family portrait, camera-relative like the board: seen from 30 deg above, its 1.44 m span at about
+    /* s12 (T24): the family portrait, camera-relative like the desk: seen from 30 deg above, its 1.44 m span at about
        two thirds of the width; the spot slides to the chosen model; the ream riffles under the cursor */
     if (portrait) {
       const P = ctx.port, o = portrait.object;
@@ -1044,19 +1040,16 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     if (rim) {
       const on = ctx.rimOn * (E.pointer.on ? 1 : 0.35);
       rim.intensity = 0.9 * on;
-      if (on > 0 && bench) {                                              // up the edge with the cursor's height
-        const h = clamp(0.5 - 0.5 * E.pointer.ny) * A4.h;
-        rim.position.copy(bench.object.localToWorld(_be.set(-0.035, h, 0.135)));
-      }
+      if (on > 0) rim.position.copy(BENCH_AT).add(_be.set(-0.035, clamp(0.5 - 0.5 * E.pointer.ny) * A4.h, 0.135));   // up the edge with the cursor's height
     }
     if (hero && ctx.heroLetters) {                                     // the letters' light and contact window (restStage)
       paper.lights.aim(aOn ? _v.copy(A.object.position).lerp(STAGE_H.aim, g('cam.hero')) : STAGE_H.aim);   // H9: the key follows the sheet up from the row
       if (paper.contact) paper.contact.uniforms.uCS.value.z = STAGE_H.contactHalf;
       if (paper.lights.raw) paper.lights.raw.shadowExtent = STAGE_H.shadowExtent;
     } else {
-      paper.lights.aim(aOn ? A.object.position : _v.set(0, STAGE.anchor.y, 0));
+      paper.lights.aim(_v.copy(aOn ? A.object.position : _v.set(0, STAGE.anchor.y, 0)).lerp(_bp, desk && desk.object.visible ? ctx.desk.aim : 0));   // s03: the lamp stands still over the desk
       if (paper.contact) paper.contact.uniforms.uCS.value.z = CONTACT0;
-      if (paper.lights.raw && !(bench && bo.on)) paper.lights.raw.shadowExtent = EXTENT0;
+      if (paper.lights.raw) paper.lights.raw.shadowExtent = EXTENT0;
     }
     if (printout && ctx.pr.w > 0.0005) {                                // T36: the key over the printout, its shadow window on the grid
       const L = paper.lights.raw;
@@ -1208,7 +1201,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (G.on && G.fade < 0.999) { G.ground = bg; gallery.object.visible = true; gallery.set(G); } else if (gallery.object.visible) gallery.off();
       if (paper.contact) paper.contact.enabled = !gallery.object.visible;      // the photograph brings its own soft shadows
     }
-    if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !((reviews && reviews.object.visible) || (arena && arena.object.visible) || (gallery && gallery.object.visible));
+    if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !((reviews && reviews.object.visible) || (arena && arena.object.visible) || (gallery && gallery.object.visible) || (bench && bench.object.visible) || (desk && desk.object.visible));
 
     /* s13 (T36): the printout. The pages lie on the floor at PRINT.at; the page under the cursor lifts the corner nearest
        to it (the pointer's ray meets the floor). The .obj viewer is camera-relative, held in its DOM slot (ui.js measures

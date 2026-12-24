@@ -221,16 +221,13 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   const issue = $('#s06-issue');
   let claimsMax = 0, dogY = 0;
   const head10 = $('.s10__head');
-  /* s02 (T8): the micrometer's reading beside its LCD, and the stack's label on its leader */
-  const benchRead = $('#bench-read'), benchStack = $('#bench-stack'), BO = {}, s02sec = S.byKey('s02');
+  /* s02: the label of the ten sheets beside the micrometer */
+  const benchStack = $('#bench-stack'), BO = {}, s02sec = S.byKey('s02');
   function benchOv() {
-    if (!benchRead || !world || !world.benchOverlay) return;
-    const ok = world.benchOverlay(BO), p = s02sec ? s02sec.p : 0, w = s02sec ? s02sec.w : 0;
-    const onR = false, onS = ok && w > 0.5 && BO.stackOn;
-    if (onR) { setVar(benchRead, '--x', (BO.rx + 30).toFixed(1)); setVar(benchRead, '--y', BO.ry.toFixed(1)); if (benchRead.__t !== BO.text) { benchRead.__t = BO.text; benchRead.textContent = BO.text; } }
-    if (onS) { setVar(benchStack, '--x', BO.sx.toFixed(1)); setVar(benchStack, '--y', (BO.sy - 70).toFixed(1)); }
-    if (onR !== benchRead.__on) { benchRead.__on = onR; benchRead.classList.toggle('is-in', onR); }
-    if (onS !== benchStack.__on) { benchStack.__on = onS; benchStack.classList.toggle('is-in', onS); }
+    if (!benchStack || !world || !world.benchOverlay) return;
+    const on = world.benchOverlay(BO) && s02sec.w > 0.5;
+    if (on) { setVar(benchStack, '--x', Math.max(90, BO.x).toFixed(1)); setVar(benchStack, '--y', BO.y.toFixed(1)); }
+    if (on !== benchStack.__on) { benchStack.__on = on; benchStack.classList.toggle('is-in', on); }
   }
   function measure() {
     rulerH = ruler ? ruler.clientHeight : 0;
