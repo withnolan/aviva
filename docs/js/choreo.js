@@ -1082,18 +1082,17 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       } else if (G.was && back) back.angle = 0.75;
       G.was = G.on;
     }
-    /* s06 (T27): the printer, close and camera-relative so its print reads: the print head at (28 %, 81 %) of the screen,
-       0.7 m away (the strip ~ 550 px wide at 1440 x 900; its body clears the sheet's lower-left corner), tipped 10 deg
-       toward the camera (the strip, leaning back 8 deg, faces it square) and turned 8 deg; Pr.rise (0..1) slides it in
-       from below the frame. The feed follows the DOM entry crossing the viewport's centre (ui.js), so the line at the
-       head is the entry the sheet's cues are playing, fed 3 cm past the head (the strip's tail) so it shows above the
-       cover instead of under it; the DOM label sits on the cover under the head */
+    /* s06 (T27): the printer, camera-relative so its print reads: the print head at (29.5 %, 66 %) of the screen, 0.97 m
+       away (the case shows its cover, front and knob, clear of the sheet), tipped 10 deg toward the camera (the strip,
+       leaning back 8 deg, faces it square) and turned 8 deg; Pr.rise (0..1) slides it in from below the frame. The feed
+       follows the DOM entry crossing the viewport's centre (ui.js), so the line at the head is the entry the sheet's cues
+       are playing, fed 3 cm past the head (the strip's tail) so it shows above the cover; the DOM label sits on the cover */
     if (printer) {
       const Pr = ctx.print, o = printer.object;
       o.visible = Pr.on && (Pr.rise ?? 0) < 0.999;
       if (o.visible) {
         o.quaternion.copy(camera.quaternion).multiply(_tq.setFromEuler(_te.set(10 * DEG, -8 * DEG, 0, 'YXZ')));
-        camPointAt(28, 81 + 48 * (Pr.rise ?? 0), 0.7, _tv);
+        camPointAt(29.5, 66 + 62 * (Pr.rise ?? 0), 0.97, _tv);
         o.position.copy(_tv).sub(_tw.copy(printer.head.position).applyQuaternion(o.quaternion)); o.updateMatrixWorld(true);
         const f = clamp(Pr.f, 0, Math.max(0, printN - 1));
         printer.feed((printer.lead + f * printer.spacing + 0.03) / printer.length);

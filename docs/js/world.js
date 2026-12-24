@@ -178,9 +178,10 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     printerP = (async () => {
       try { await document.fonts.load('bold 9px "DM Mono"'); } catch { /* the mono fallback */ }
       const pr = w.paper.raw.createPrinter();
-      const entries = [...document.querySelectorAll('#changelog .log__e')].map((el) => ({
-        text: ['.log__v', '.log__d', '.log__t'].map((q) => { const n = el.querySelector(q); return n ? n.textContent.trim() : ''; }).filter(Boolean).join('  '),
-      }));
+      const entries = [...document.querySelectorAll('#changelog .log__e')].map((el) => {
+        const t = (q) => { const n = el.querySelector(q); return n ? n.textContent.trim() : ''; };
+        return { text: [t('.log__v'), t('.log__d')].filter(Boolean).join('  '), title: t('.log__t') };
+      });
       pr.setContent({ entries, spacing: 0.07 });
       pr.object.visible = false; stage.scene.add(pr.object);
       await precompile(pr.object);
