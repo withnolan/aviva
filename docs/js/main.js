@@ -11,7 +11,7 @@ import { createGrounds } from './grounds.js';
 import { createUI, applyCredit } from './ui.js';
 import { createInteractions } from './interactions.js';
 import { setupImages, enterFallback, contextLine } from './fallback.js';
-import { createLoaderDrawing, useLetterLayout } from './loader-drawing.js';
+import { createLoaderDrawing, useLetterLayout, DRAWN } from './loader-drawing.js';
 
 const root = document.documentElement;
 const $ = (s) => document.querySelector(s);
@@ -48,68 +48,29 @@ function deviceTier(gl) {
   return mobile ? (lowMem ? 0 : 1) : 2;
 }
 
-/* ------------------------------------------------------------------ the registration-mark cursor (s00, T6) */
-// While the loader drawing is up the pointer is a registration mark (a crosshair through a circle), drawn in the
-// drawing's blueprint ink. Mouse only; it simply follows (no easing), so it is calm in reduced motion too.
-const regCursor = (() => {
-  const el = document.getElementById('reg-cursor');
-  let on = !!el, raf = 0, x = 0, y = 0;
-  if (!el) return { off() {} };
-  root.classList.add('is-reg');
-  const draw = () => { raf = 0; el.style.setProperty('--cx', x + 'px'); el.style.setProperty('--cy', y + 'px'); };
-  function move(e) {
-    if (!on || e.pointerType !== 'mouse') return;
-    x = e.clientX; y = e.clientY; el.classList.add('is-on');
-    if (!raf) raf = requestAnimationFrame(draw);
-  }
-  addEventListener('pointermove', move, { passive: true });
-  return { off() { if (!on) return; on = false; root.classList.remove('is-reg'); el.classList.remove('is-on'); removeEventListener('pointermove', move); } };
-})();
-
 /* ------------------------------------------------------------------ the loader (s00) */
+// The browser wipes the drawing in by itself (loader-drawing.js); the heavy work waits until it stands (drawn), so nothing on
+// screen moves while the machine is busy. The counter follows the real steps.
 function createLoader() {
-  const el = $('#s00-loader'), frame = $('#loader-frame'), mm = $('#loader-mm'), label = $('#loader-label'), sr = $('#loader-sr');
-  const minMs = FLAGS.nointro ? 300 : reduce ? 900 : 2200;
+  const el = $('#s00-loader'), mm = $('#loader-mm'), label = $('#loader-label'), sr = $('#loader-sr');
   const drawing = el ? createLoaderDrawing(el, { copy: (id, f) => copy(id) || f, reduce }) : null;
-  const start = performance.now();
-  let target = 0.08, shown = 0, raf = 0, done = false, resolveDone, last = performance.now();
-  const finished = new Promise((r) => { resolveDone = r; });
+  let shown = 0;
   if (sr) sr.textContent = copy('s00.sr.loading');
-  const set = (f) => {
-    const n = Math.round(f * 297);
-    if (mm) mm.textContent = String(n).padStart(3, '0');
-    if (frame) frame.style.setProperty('--climb', f.toFixed(4));
-    if (drawing) drawing.progress(f);
-  };
-  // time-based (never frame-based): the counter climbs at most 0.9 of the line per second toward what has loaded
-  function tick() {
-    const now = performance.now(), dt = Math.min(0.5, (now - last) / 1000); last = now;
-    const timeShare = Math.min(1, (now - start) / minMs);
-    const goal = Math.min(target, timeShare);
-    if (reduce) shown = goal >= 1 ? 1 : goal >= 0.5 ? 0.5 : 0;                 // 000 → 148 → 297
-    else shown = Math.min(goal, shown + Math.max((goal - shown) * (1 - Math.exp(-6 * dt)), 0.9 * dt * (goal > shown ? 0.25 : 0)));
-    set(shown);
-    if (shown >= 0.999 && target >= 1) { set(1); done = true; resolveDone(); return; }
-    raf = requestAnimationFrame(tick);
-  }
-  raf = requestAnimationFrame(tick);
   return {
     drawing,
-    progress(f) { target = Math.max(target, Math.min(1, f)); },
-    finish() { target = 1; return finished; },
+    drawn: new Promise((r) => setTimeout(r, FLAGS.nointro || reduce ? 100 : DRAWN)),
+    progress(f) { shown = Math.max(shown, Math.min(1, f)); if (mm) mm.textContent = String(Math.round(shown * 297)).padStart(3, '0'); },
     /** the hand-off to the intro (brief 10.1 #74): 'loaded' (H1: the done label; the studio fades up under the
      *  drawing), 'retract' (after the "4": crop marks and dimensions leave), 'gone' */
     handOff(step) {
       if (!el) return;
       if (step === 'loaded') {
-        cancelAnimationFrame(raf); set(1); E.loader.sheet = 1;
         if (label) label.textContent = copy('s00.done');
         if (sr) sr.textContent = copy('s00.sr.loaded');
         el.classList.add('is-clear');
       } else if (step === 'retract') el.classList.add('is-done');
-      else if (step === 'gone') { el.classList.add('is-gone'); regCursor.off(); if (drawing) drawing.destroy(); }
+      else if (step === 'gone') { el.classList.add('is-gone'); if (drawing) drawing.destroy(); }
     },
-    kill() { cancelAnimationFrame(raf); if (!done) { done = true; resolveDone(); } el && el.classList.add('is-done', 'is-clear', 'is-gone'); E.loader.sheet = 1; regCursor.off(); },
   };
 }
 
@@ -172,19 +133,20 @@ async function boot() {
   grounds.measure();
   scroll.onRefresh.push(() => grounds.measure());
   loader.progress(0.2);
+  const glInfo = FLAGS.nogl ? null : webgl2(), worldJs = glInfo && import('./world.js').catch(loadFailed);      // downloads while the drawing appears
   log('scroll ready');
 
   // the 3D world, or the static page
   let world = null;
   const ctxLine = contextLine();
-  const glInfo = FLAGS.nogl ? null : webgl2();
   if (glInfo) {
     aviva.gl = { ...glInfo, tier: deviceTier(glInfo) };
     root.classList.add('tier-' + aviva.gl.tier);
     log('webgl:', glInfo.renderer, 'tier', aviva.gl.tier);
     try {
-      const { createWorld } = await timeout(import('./world.js').catch(loadFailed), 15000, 'loading three.js');
+      const { createWorld } = await timeout(worldJs, 15000, 'loading three.js');
       loader.progress(0.35);
+      await loader.drawn;
       world = await timeout(createWorld({
         canvas: $('#gl-canvas'), tier: aviva.gl.tier, reduce,
         onProgress: (f) => loader.progress(f),
@@ -283,7 +245,6 @@ async function boot() {
     revealed = true;
     root.classList.remove('is-loading');
     scroll.start();
-    ScrollTrigger.refresh();
     intro = playIntro(ui, loader);
     aviva.ready = true;
     log('revealed');
@@ -298,11 +259,12 @@ async function boot() {
     for (const c of reduce ? [0, 0] : [1, 2.3, INTRO.end - 0.1, 0, 0]) { if (I.started) break; I.clock = c; world.markDirty(); world.frame(1 / 60, scroll, g); await new Promise((res) => setTimeout(res, 30)); }
   }
   log('warm-up frames done');
-  if (world && world.warm) world.warm().then((ok) => log('site warmed, crumple', !!ok)).finally(() => world.governOn());   // in the background; it pauses for the intro
   if (world && FLAGS.perf) import('./perf.js').then((m) => m.runPerf(aviva)).catch((e) => console.warn('[aviva] perf:', e && e.message));
+  ScrollTrigger.refresh();                  // here, not in reveal(): the opening's first frame stays light
   loader.progress(1);
-  await timeout(loader.finish(), 8000, 'loader').catch(() => {});
+  await loader.drawn;
   reveal();                                 // H1: the intro takes over the loader (playIntro → loader.handOff)
+  if (world && world.warm) world.warm().then((ok) => log('site warmed, crumple', !!ok)).finally(() => world.governOn());   // the rest of the site, once the intro is over
 }
 
 // the watchdog: whatever happens, the page is readable and scrollable within 16 s
@@ -314,7 +276,6 @@ const watchdog = setTimeout(() => {
 
 /** reveal the page whatever state the boot is in. failed: the boot threw, so show the static page too */
 function emergency(failed = false) {
-  try { aviva.loader && aviva.loader.kill(); } catch { /* */ }
   const l = $('#s00-loader'); if (l) l.classList.add('is-done', 'is-clear', 'is-gone');
   root.classList.remove('is-loading');
   try { if (aviva.scroll) aviva.scroll.start(); } catch { /* */ }
@@ -322,7 +283,6 @@ function emergency(failed = false) {
   if (failed && !aviva.world) enterFallback();
   if (aviva.reveal) aviva.reveal();                          // the normal reveal (with the hero intro) if the UI exists
   else for (const el of document.querySelectorAll('[data-intro], .hero__l1, .hero__l2')) el.classList.add('is-in');
-  E.loader.sheet = 1;
   aviva.ready = true;
 }
 

@@ -1,8 +1,12 @@
 // loader-drawing.js: the s00 construction drawing (brief 10.1 #70-#74, 10.3 H0-H3, T5). Five letter outlines and the
 // "4", projected from the letters' rest layout through the H0 pre-settle camera, so each sheet lands exactly inside
 // its outline: crop marks round the word, the 141 mm cap height and the 36 deg apex on the first A, a fold label under
-// each letter, and the chain dimension along the first A (left foot -> apex -> right foot = 2 x 148.5 = 297 mm) that
-// the loading counter runs along. One SVG group per letter; each fades over 200 ms as its sheet lands.
+// each letter, and the chain dimension along the first A (left foot -> apex -> right foot = 2 x 148.5 = 297 mm), with the
+// loading counter at its end. One SVG group per letter; each fades over 200 ms as its sheet lands.
+//
+// Nothing here is animated by script while the page loads: the finished drawing is wiped in from the left by two counter-moving
+// layers (ui.css .ld-wipe, transforms only), which the browser keeps moving whatever the page is busy with. DRAWN: how long
+// that takes; main.js starts the heavy work after it.
 //
 // The geometry mirrors docs/js/paper/letters.js (LETTER_LAYOUT, restX, restCamera) without importing it: the drawing
 // has to be on screen in the first frame, long before three.js has loaded. Keep the numbers in step with letters.js.
@@ -11,6 +15,7 @@ const L = { capMM: 141, legMM: 148.5, gapK: 0.22, letterMM: 92, depthMM: 210, fo
 const PRE = { distK: 1.06, pitchDeg: -9 };                 // H0: the pre-settle camera (letters.js introCamera at c < 2.6)
 const INTRO = { start: 0.4, gap: 0.12, fall: 1.1 };        // letters.js LETTER_INTRO: when each letter lands
 const CHARS = ['A', 'V', 'I', 'V', 'A'];
+export const DRAWN = 1300;      // ms, ui.css --ld-t
 const NS = 'http://www.w3.org/2000/svg';
 const DEG = Math.PI / 180;
 
@@ -55,10 +60,10 @@ const el = (tag, attrs = {}, parent) => {
 const d = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
 
 export function createLoaderDrawing(root, { copy = (id, f) => f, landsAt = null, reduce = false } = {}) {
-  const svg = el('svg', { class: 'ld', 'aria-hidden': 'true', focusable: 'false' });
-  root.prepend(svg);
+  const svg = el('svg', { class: 'ld', 'aria-hidden': 'true', focusable: 'false' }), wipe = document.createElement('div'), inner = document.createElement('div');
+  wipe.className = 'ld-wipe'; inner.className = 'ld-wipe__in'; inner.append(svg); wipe.append(inner); root.prepend(wipe);
   const counter = root.querySelector('.loader__counter');
-  let letters = [], four = null, chain = null, built = false;
+  let letters = [], four = null, built = false;
 
   function build() {
     const w = innerWidth, h = innerHeight, R = layout(), P = camera(w, h, R);
@@ -67,11 +72,11 @@ export function createLoaderDrawing(root, { copy = (id, f) => f, landsAt = null,
     // a point on letter i's front outline: dx along its end edge (turned with its yaw), y up (m)
     const at = (i, dx, y) => P(R.front[i] + dx * Math.cos(R.yaws[i]), y, R.frontZ - dx * Math.sin(R.yaws[i]));
     letters = CHARS.map((ch, i) => {
-      const g = el('g', { class: 'ld__l', style: `--i:${i}` }, svg);
+      const g = el('g', { class: 'ld__l' }, svg);
       const shape = ch === 'A' ? [at(i, -legH, 0), at(i, 0, capH), at(i, legH, 0)]
         : ch === 'V' ? [at(i, -legH, capH), at(i, 0, 0), at(i, legH, capH)]
           : [at(i, 0, 0), at(i, 0, (L.legMM / 1000) * 1.0)];
-      el('path', { class: 'ld__o', d: d(shape), pathLength: 1 }, g);
+      el('path', { d: d(shape) }, g);
       // the fold notation under the letter: mountain dash-dot-dot, valley dashes, the I a solid hairline (edge-on)
       const foot = at(i, 0, 0), y0 = foot[1] + 14;
       el('path', { class: 'ld__f ld__f--' + (ch === 'A' ? 'm' : ch === 'V' ? 'v' : 'i'), d: `M${(foot[0] - 14).toFixed(1)} ${y0}H${(foot[0] + 14).toFixed(1)}` }, g);
@@ -79,26 +84,26 @@ export function createLoaderDrawing(root, { copy = (id, f) => f, landsAt = null,
       t.textContent = copy(ch === 'A' ? 's00.fold.a' : ch === 'V' ? 's00.fold.v' : 's00.fold.i', ch === 'A' ? 'MOUNTAIN' : ch === 'V' ? 'VALLEY' : 'EDGE-ON');
       return g;
     });
-    // the "4": three strokes (diagonal, bar, stem), drawn on stroke by stroke at H3
+    // the "4": three strokes (diagonal, bar, stem)
     const q = (fx, fy) => P(R.four + (fx - 0.5) * 0.085, fy * capH, R.frontZ);
     four = el('g', { class: 'ld__four' }, svg);
-    four.strokes = [[q(0.66, 1), q(0.02, 0.3)], [q(0.02, 0.3), q(0.98, 0.3)], [q(0.66, 1), q(0.66, 0)]]
-      .map((s) => el('path', { class: 'ld__s', d: d(s), pathLength: 1 }, four));
+    for (const s of [[q(0.66, 1), q(0.02, 0.3)], [q(0.02, 0.3), q(0.98, 0.3)], [q(0.66, 1), q(0.66, 0)]]) el('path', { d: d(s) }, four);
     const f0 = q(0.5, 0);
     const ft = el('text', { class: 'ld__t', x: f0[0].toFixed(1), y: (f0[1] + 28).toFixed(1) }, four); ft.textContent = copy('s00.four', 'ISO 216');
     // dimensions on the first A: the cap height (141 mm) at its left, the apex angle (36 deg) above
     const dims = el('g', { class: 'ld__dims' }, svg);
     const foot0 = at(0, -legH, 0), apex0 = at(0, 0, capH), right0 = at(0, legH, 0), xL = foot0[0] - 34;
-    el('path', { d: `M${xL} ${foot0[1].toFixed(1)}V${apex0[1].toFixed(1)}M${xL - 5} ${foot0[1].toFixed(1)}H${xL + 5}M${xL - 5} ${apex0[1].toFixed(1)}H${xL + 5}`, pathLength: 1 }, dims);
+    el('path', { d: `M${xL} ${foot0[1].toFixed(1)}V${apex0[1].toFixed(1)}M${xL - 5} ${foot0[1].toFixed(1)}H${xL + 5}M${xL - 5} ${apex0[1].toFixed(1)}H${xL + 5}` }, dims);
     const th = el('text', { class: 'ld__t ld__t--v', x: xL - 10, y: ((foot0[1] + apex0[1]) / 2).toFixed(1), transform: `rotate(-90 ${xL - 10} ${((foot0[1] + apex0[1]) / 2).toFixed(1)})` }, dims);
     th.textContent = copy('s00.dim.h', '141 mm');
     const r = 26, a1 = Math.atan2(foot0[1] - apex0[1], foot0[0] - apex0[0]), a2 = Math.atan2(right0[1] - apex0[1], right0[0] - apex0[0]);
-    el('path', { d: `M${(apex0[0] + r * Math.cos(a1)).toFixed(1)} ${(apex0[1] + r * Math.sin(a1)).toFixed(1)}A${r} ${r} 0 0 0 ${(apex0[0] + r * Math.cos(a2)).toFixed(1)} ${(apex0[1] + r * Math.sin(a2)).toFixed(1)}`, pathLength: 1 }, dims);
+    el('path', { d: `M${(apex0[0] + r * Math.cos(a1)).toFixed(1)} ${(apex0[1] + r * Math.sin(a1)).toFixed(1)}A${r} ${r} 0 0 0 ${(apex0[0] + r * Math.cos(a2)).toFixed(1)} ${(apex0[1] + r * Math.sin(a2)).toFixed(1)}` }, dims);
     const ta = el('text', { class: 'ld__t', x: apex0[0].toFixed(1), y: (apex0[1] + r + 14).toFixed(1) }, dims); ta.textContent = copy('s00.dim.angle', '36°');
-    // the chain dimension: parallel to the A's two legs, offset outward; the counter runs along it
+    // the chain dimension: parallel to the A's two legs, offset outward; the counter stands at its end
     const off = 16, n1 = norm(foot0, apex0, -off), n2 = norm(apex0, right0, -off);
-    chain = [[foot0[0] + n1[0], foot0[1] + n1[1]], [apex0[0] + (n1[0] + n2[0]) / 2, apex0[1] + (n1[1] + n2[1]) / 2 - off * 0.4], [right0[0] + n2[0], right0[1] + n2[1]]];
-    el('path', { class: 'ld__chain', d: d(chain), pathLength: 1 }, dims);
+    const chain = [[foot0[0] + n1[0], foot0[1] + n1[1]], [apex0[0] + (n1[0] + n2[0]) / 2, apex0[1] + (n1[1] + n2[1]) / 2 - off * 0.4], [right0[0] + n2[0], right0[1] + n2[1]]];
+    el('path', { d: d(chain) }, dims);
+    if (counter) counter.style.transform = `translate3d(${(chain[2][0] + 10).toFixed(1)}px, ${chain[2][1].toFixed(1)}px, 0) translateY(-50%)`;
     for (const p of chain) el('path', { d: `M${(p[0] - 4).toFixed(1)} ${(p[1] + 4).toFixed(1)}L${(p[0] + 4).toFixed(1)} ${(p[1] - 4).toFixed(1)}` }, dims);
     // crop marks round the word and the "4"
     const crops = el('g', { class: 'ld__crops' }, svg);
@@ -114,26 +119,16 @@ export function createLoaderDrawing(root, { copy = (id, f) => f, landsAt = null,
   const onResize = () => { if (built) build(); };
   addEventListener('resize', onResize);
   return {
-    /** the loading progress f (0..1): the counter runs along the chain dimension, 000 -> 297 */
-    progress(f) {
-      if (!counter || !chain) return;
-      const k = Math.min(1, Math.max(0, f)), seg = k < 0.5 ? 0 : 1, u = seg ? (k - 0.5) * 2 : k * 2;
-      const a = chain[seg], b = chain[seg + 1], x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u;
-      counter.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(${seg ? '10px' : 'calc(-100% - 10px)'}, -50%)`;
-    },
-    /** the intro clock (s since loaded): each outline fades as its sheet lands; the "4" draws on stroke by stroke */
+    /** the intro clock (s since loaded): each outline fades as its sheet lands, the "4" as the brass one comes in */
     clock(c, lands = landsAt) {
       if (!built) return;
       letters.forEach((g, i) => {
         const t = lands ? lands(i) : INTRO.start + INTRO.gap * i + INTRO.fall;
         g.style.opacity = reduce ? (c > 0 ? 0 : 1) : String(1 - Math.min(1, Math.max(0, (c - t) / 0.2)));
       });
-      if (four) {
-        four.strokes.forEach((s, j) => { const a = 2.1 + j * 0.13, k = reduce ? (c > 0 ? 1 : 0) : Math.min(1, Math.max(0, (c - a) / 0.13)); s.style.strokeDashoffset = String(1 - k); });
-        four.style.opacity = String(1 - Math.min(1, Math.max(0, (c - 2.5) / 0.2)));
-      }
+      if (four) four.style.opacity = String(1 - Math.min(1, Math.max(0, (c - 2.3) / 0.3)));
     },
     rebuild() { if (built) build(); },
-    destroy() { removeEventListener('resize', onResize); svg.remove(); },
+    destroy() { removeEventListener('resize', onResize); wipe.remove(); },
   };
 }

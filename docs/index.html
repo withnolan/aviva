@@ -73,10 +73,12 @@
   }
   </script>
   <link rel="modulepreload" href="js/main.js">
+  <link rel="modulepreload" href="js/world.js">
+  <link rel="modulepreload" href="vendor/three/three.module.js">
+  <link rel="modulepreload" href="vendor/three/three.core.js">
   <script type="module" src="js/main.js" onerror="avivaReload() || (document.documentElement.className = 'no-js')"></script>
 </head>
 <body>
-  <div class="reg-cursor" id="reg-cursor" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="8.5"/><line x1="20" y1="2" x2="20" y2="38"/><line x1="2" y1="20" x2="38" y2="20"/></svg></div>
   <a class="skip-link" href="#content" data-copy="skip.link">Skip to content</a>
 
   <!-- No-WebGL banner (fallback.js shows it) -->
@@ -131,7 +133,6 @@
 
   <!-- s00: the loader. A construction drawing of the five letters (loader-drawing.js), registered to where they land. -->
   <div class="loader" id="s00-loader" aria-hidden="true">
-    <div class="loader__frame" id="loader-frame"></div>
     <span class="loader__counter" id="loader-counter" data-copy="s00.counter"><span id="loader-mm">000</span> mm</span>
     <p class="loader__label" id="loader-label" data-copy="s00.label">LOADING WEIGHTS</p>
   </div>
