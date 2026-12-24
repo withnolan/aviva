@@ -13,7 +13,9 @@ import { SceneState, Springs } from './state.js';
 import { createChoreo, BENCH_AT } from './choreo.js';
 import { createBench } from './bench.js';
 import { createDesk } from './desk.js';
-import { createTypePlane, createDryingLine, createDrop, createBleed, createPipette, createInkFloor, createInkBackdrop } from './props.js';
+import { createWall } from './wall.js';
+import { createWood } from './wood.js';
+import { createDrop, createBleed, createPipette, createInkFloor, createInkBackdrop } from './props.js';
 import { createPortrait, createLineup } from './portrait.js';
 import { E, isAnimating } from './events.js';
 import { FEATURES, FLAGS } from './config.js';
@@ -92,24 +94,25 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // s02: the point light the cursor slides along the 0.1 mm edge (always in the scene at intensity 0 elsewhere: the light
     // count is part of every material's program, so it never recompiles)
     const rim = new THREE.PointLight('#eef3ff', 0, 0.3, 2); rim.name = 's02.rim'; stage.scene.add(rim);
-    const numerals = createTypePlane('4.99 g');
-    const line = createDryingLine(8), drop = createDrop(), pipette = createPipette();   // s07 (T14): the glass dropper
+    const wall = createWall();                                                                           // s04: and its
+    const wood = createWood(); stage.scene.add(wood.object);                                              // s14: the birch wood
+    const drop = createDrop(), pipette = createPipette();   // s07 (T14): the glass dropper
     const bleed = paper.raw && paper.raw.createBleed ? paper.raw.createBleed() : createBleed();   // the module's ink front at screen scale
-    stage.scene.add(numerals.mesh, line.group, drop, pipette.group);
+    stage.scene.add(wall.object, wall.line.group, drop, pipette.group);
     const paint = await paper.createPaint();
     A.attachPaint(paint);
     if (FEATURES.floorPrint) await paper.loadFloorPrint('assets/logo/wordmark-floor.png');
     onProgress(0.78);
     if (document.fonts && document.fonts.load) {
-      document.fonts.load('300 100px "Hanken Grotesk"').then(() => { numerals.draw(); dirty = 2; }).catch(() => {});
+      document.fonts.load('300 100px "Hanken Grotesk"').then(() => { wall.draw(); dirty = 2; }).catch(() => {});
     }
     const state = new SceneState();
     const springs = new Springs(state);
     springs.direct = reduced;
-    const props = { numerals, line, drop, bleed, pipette, inkBack };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, arena, gallery } });
+    const props = { wall, line: wall.line, drop, bleed, pipette, inkBack };
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, arena, gallery, wood } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
-    return { paper, A, B, F, O, hero, gallery, bench, desk, props, paint, state, springs, choreo };
+    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, props, paint, state, springs, choreo };
   }
 
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
@@ -295,9 +298,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     await each(w.bench.object); await each(w.desk.object);
     await landed();
     // the photographed sets, in scroll order; without its pictures a section plays on the plain dark ground
-    for (const set of [w.bench, w.desk]) try { await set.load(r); dirty = Math.max(dirty, 1); } catch (e) { console.warn('[aviva] set:', e && e.message); }
+    for (const set of [w.bench, w.desk, p.wall, w.wood]) try { await set.load(r); dirty = Math.max(dirty, 1); } catch (e) { console.warn('[aviva] set:', e && e.message); }
     try { w.paper.ensureMacro(); } catch { /* optional: the fibre layers The Bleed needs */ }
-    await each(p.numerals.mesh); await each(p.line.group);
+    await each(p.wall.object); await each(p.line.group);
     try { await r.compileAsync(lensScene, stage.camera); } catch { /* built on first use */ }
     await each(stage.scene);
     if (gone()) return false;

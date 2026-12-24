@@ -13,7 +13,7 @@ import { FEATURES } from './config.js';
 const FLOOR_ANCHOR = new THREE.Vector3(0, 0, 0);
 export const SIZE_SCALE = { A5: Math.SQRT1_2, A4: 1, A3: Math.SQRT2 };
 const STUDIO = new THREE.Color('#ECEBE7'), INK = new THREE.Color('#1F1B6E');
-const LOOPED = new Set(['s04', 's08']);           // sections with time-based motion (sway, breathing)
+const LOOPED = new Set(['s04', 's08', 's14']);    // sections with time-based motion (sway, breathing, the sun's rays)
 // s14 (T38): the flock's path in screen terms at launch (x % from x0 to x1, level at y %: yA with the stage pinned, the
 // sky above the credit; yB at the end of the page, the sky above the credit once the footer covers the lower half),
 // its depth (m from the camera, in front of the studio's sweep) and its scale: the module flies real-size darts with
@@ -38,8 +38,8 @@ const PRINT = { at: new THREE.Vector3(0, 0, 1.0), dist: 1.62, pitch: -35, syMin:
 const LIFT = 0.05;
 export const BENCH_AT = new THREE.Vector3(0, STAGE.anchor.y - A4.h / 2 - LIFT, STAGE.dist - A4.h / (0.52 * 2 * Math.tan(15 * DEG)));
 
-// s04: the drying line's lamps: at least this far (m) and this wide (rad), whatever the card's preset
-const LINE_LAMP = { dist: 4.5, angle: 0.5 };
+// s04: the wall stands this far behind the line (m): the folded outputs clear it, their shadows stay close
+const WALL_GAP = 0.1;
 // s05 (T32): the ISO 216 wall, where T31 drew it in the 1440 x 900 frame (x, top, width in % of the viewport; ar = its
 // height / width), as a plane d m from the camera: behind the sheet and its pieces (~1.2 m), so they cover its lines
 const FRAME = 1.6;   // the frame's shape: in a wider, shorter window the giant numerals and the wall follow the height instead
@@ -49,7 +49,7 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, arena = null, gallery = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, arena = null, gallery = null, wood = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
@@ -151,6 +151,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   // key, fade: its light and its fade in from the ground; open: mm between the jaws; px, py, lamp: the cursor, a little behind (apply)
   ctx.bench = { on: false, key: 0, fade: 0, open: 3.1, stackOn: false, px: 0, py: 0, lamp: 0 };
   ctx.rimOn = 0;
+  ctx.wood = { on: false, fade: 0, dawn: 0, px: 0, py: 0 };                  // s14's birch wood (wood.js)
+  ctx.sun = { on: false, fade: 0, burn: 0, day: 0, pan: 0, text: 0 };      // s04's wall (wall.js)
   const _bp = new THREE.Vector3(), _be = new THREE.Vector3();
   ctx.desk = { on: false, fade: 0, lamp: 0, aim: 0 };                     // s03's desk (desk.js): in from the ground, its lamp, how far the key holds still over it
   // s12 (T24): the family portrait: on, its screen y (%), the chosen model (damped 0..2), the riffle (damped 0..1),
@@ -251,23 +253,23 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         rx: kf(p, [[0, 0], [0.8, 35], [6.6, 35], [7, 0]]) + 60 * R.roll, ry: 180, rz: 160 * R.roll, crumple: R.crumple,
         flutter: ctx.reduce ? 0 : 0.006 * (R.drop < 1 ? 1 : 0), paint: 1, curl: ctx.reduce ? 0 : E.think.curl });
       S.setEnum('A.paintFace', -1); S.setEnum('A.curlCorner', 'tr');
-      const D = ctx.desk; D.on = true; D.fade = seg(p, 0.05, 0.5) * (1 - seg(p, 6.55, 6.95)); D.lamp = seg(p, 0.4, 0.85); D.aim = seg(p, 0.1, 0.7) * (1 - out);
+      const D = ctx.desk; D.on = true; D.fade = seg(p, 0.05, 0.5) * (1 - seg(p, 6.78, 6.98)); D.lamp = seg(p, 0.4, 0.85); D.aim = seg(p, 0.1, 0.7) * (1 - out);
       S.light('s03', 1);
       S.setEnum('A.gen', 'h' + (R.gen || 0));
     },
     s04(S, p) {
       const M = ctx.M;
       S.set('A.on', 0);
-      // the fit-width numerals; "the camera pans down" = they move up out of frame while the line rises
-      const pan = seg(p, 2.5, 3.2);
-      S.many('N.', { on: p < 3.4 ? 1 : 0, op: seg(p, 0, 0.35), y: 50 - 100 * pan });
-      // the falling sheet (it becomes output 1 when the first clip catches it)
+      // the numerals are painted on the wall across the frame; the camera pans down the wall to the line, then along it
+      const pan = seg(p, 2.5, 3.2), off = 7 * seg(p, 3.2, 7.6, ease.linear), W = ctx.sun;
+      Object.assign(W, { on: true, fade: seg(p, 0, 0.12) * (1 - seg(p, 7.75, 7.95)), burn: 0.8 * (1 - seg(p, 0, 0.5)) + 0.95 * seg(p, 7.4, 7.85), day: off / 7 });
+      S.set('N.y', 50 - 100 * pan);
+      // the falling sheet (it becomes output 1 when the first peg catches it), always clear of the wall behind it
       S.many('F.', {
-        on: 1,
-        x: kf(p, [[0, M ? 58 : 70], [0.8, M ? 70 : 80], [1.6, M ? 42 : 53], [2.5, 48], [3.2, 50]]),   // on the right: clear of the heading
-        y: ctx.reduce ? kf(p, [[0, 37], [3.2, 37]]) : kf(p, [[0, -22], [0.8, 42], [1.6, 55], [2.5, 76], [3.2, 37]]),
-        size: kf(p, [[0, 30], [2.5, 30], [3.2, 34]]),
-        dz: kf(p, [[0, 0.04], [0.8, 0.12], [1.2, 0], [1.6, -0.1], [2.3, -0.05], [2.8, 0]]),
+        on: 1, size: LINE_H,
+        x: kf(p, [[0, M ? 58 : 70], [0.8, M ? 70 : 80], [1.6, M ? 42 : 53], [2.5, 46], [3.2, 50]]),   // on the right: clear of the heading
+        y: ctx.reduce ? kf(p, [[0, 37], [3.2, 37]]) : kf(p, [[0, -30], [0.8, 40], [1.6, 52], [2.5, 74], [3.2, 37]]),
+        dz: kf(p, [[0, 0.16], [0.8, 0.18], [1.6, 0.12], [2.3, 0.09], [2.8, 0]]),
         rx: ctx.reduce ? 0 : kf(p, [[0, -25], [0.8, 18], [1.6, -20], [2.5, 12], [3.2, 0]]),
         ry: ctx.reduce ? 0 : kf(p, [[0, -30], [0.8, 24], [1.6, -26], [2.5, 10], [3.2, 0]]),
         rz: ctx.reduce ? 0 : kf(p, [[0, 14], [0.8, -12], [1.6, 10], [2.5, -6], [3.2, 0]]),
@@ -275,11 +277,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (ctx.reduce) S.set('F.on', p > 2.4 ? 1 : 0);
       S.set('O.catch', ctx.reduce ? 1 : seg(p, 2.8, 3.2));
       S.many('O.', { on: p > 2.35 ? 1 : 0, line: seg(p, 2.4, 2.8), lineY: 18 + 100 * (1 - pan) - 56 * seg(p, 7.6, 8),   // out of the frame by the hand-over
-        offset: 7 * seg(p, 3.2, 7.6, ease.linear), drop: seg(p, 7.6, 8) });
-      const g = seg(p, 2.6, 3.2), off = 7 * seg(p, 3.2, 7.6, ease.linear);
-      S.light('studio', 1 - g);
-      ctx.lineK = g * S.w;                                              // the lamps open for the whole line (apply)
-      for (let i = 0; i < 8; i++) { const w = Math.max(0, 1 - Math.abs(i - off)); if (w > 0) S.light('card' + (i + 1), w * g); }
+        offset: off, drop: seg(p, 7.6, 8) });
+      S.light('noon', 1 - W.day); S.light('dusk', W.day);
       S.setEnum('A.gen', 's04');
     },
     s05(S, p) {
@@ -514,30 +513,30 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       cleanClaim(S, 1 - smooth(lift), true);
       S.many('A.', { on: lift > 0.75 ? 1 : 0, op: 1, x: 50, y: lerp(126, 104, lift), size: ctx.M ? 32 : 42, rx: 0, ry: 180, rz: 0, plane: 0, paint: 1, dot: 1 });
       S.setEnum('A.paintFace', -1);
-      S.light('card6', 1 - lift); if (lift > 0) S.light('s14', lift);
+      S.light('card6', 1 - lift); if (lift > 0) S.light('predawn', lift);
       S.setEnum('A.gen', 's14');
     },
     s14(S, p) {
       const M = ctx.M, Rl = E.release, R = ctx.reduce;
       // scroll-scrubbed release (brief 10.3 E4): the fold 1.8 -> 2.12, the glide 2.12 -> 2.46; the page ends at 2.5 with the
-      // footer over the lower half (it rises from 2.0), and the plane climbs out of the top right above its edge (#75)
+      // footer over the lower half (it rises from 2.0). It noses over as it folds and glides away between the trees, into the sun
       const plane = Math.max(Rl.plane, R ? (p > 2.0 ? 7 : p > 1.85 ? 3.5 : 0) : 7 * seg(p, 1.8, 2.12, ease.linear));
       const fly = R ? 0 : Math.max(Rl.fly, seg(p, 2.12, 2.46, ease.in));
       const fade = R ? Math.min(Rl.fade, 1 - seg(p, 2.2, 2.45)) : 1;
       Object.assign(ctx.rel, { plane, fly, fade });
       S.many('A.', { on: fly < 0.995 && fade > 0.01 ? 1 : 0, op: fade,
-        x: 50 + 78 * fly * fly, y: kf(p, [[0, 104], [0.5, M ? 47 : 52, ease.out]]) - 72 * fly ** 1.3, size: lerp(M ? 32 : 42, M ? 18 : 24, fly),
-        rx: 14 * fly, ry: 180, rz: -52 * smooth(clamp(plane / 7)) * (1 - 0.3 * fly) - 18 * fly,
+        x: 50 - 5 * Math.sin(Math.PI * fly) + 8.6 * fly * fly, y: kf(p, [[0, 104], [0.5, M ? 47 : 54, ease.out]]) + 9 * Math.sin(Math.PI * Math.min(1, 1.5 * fly)) - 13 * fly, size: (M ? 32 : 38) * (1 - fly) ** 2.4 + 0.8,
+        rx: 74 * smooth(clamp((plane - 3) / 4)), ry: 180 + 90 * smooth(clamp((plane - 3) / 4)) + 16 * Math.sin(2 * Math.PI * fly) * (1 - fly), rz: 0,      // folded, it lies on its side: a quarter turn levels the wings
         plane, paint: 1, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
       S.setEnum('A.paintFace', -1);
       S.set('P.fly', fly);
-      S.set('cam.panY', -3 * fly);
       ctx.flock.lift = clamp((p - 2) / 0.5);           // how far the footer has come up (the stage scrolls out from 2.0)
       flockClaim();
-      S.light('s14', 1);
+      const day = 0.58 * seg(p, 0.1, 1.6) + 0.42 * seg(p, 1.9, 2.45); Object.assign(ctx.wood, { on: true, fade: seg(p, 0, 0.35), dawn: day });   // the sun comes up with the scroll, all of it once the headline has gone
+      S.light('predawn', 1 - day); S.light('dawn', day);
       S.setEnum('A.gen', 's14');
     },
-    s15(S) { S.set('A.on', 0); S.light('s14', 1); S.setEnum('A.gen', 's15'); flockClaim(); },
+    s15(S) { S.set('A.on', 0); Object.assign(ctx.wood, { on: true, fade: 1, dawn: 1 }); S.light('dawn', 1); S.setEnum('A.gen', 's15'); flockClaim(); },
   };
 
   /* ------------------------------------------------------------------ per-frame: claim → resolve */
@@ -593,7 +592,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
-    ctx.wall.want = 0; ctx.conf.on = false; ctx.relief.on = false; ctx.lineK = 0;
+    ctx.wall.want = 0; ctx.conf.on = false; ctx.relief.on = false; ctx.sun.on = false; ctx.wood.on = false;
     state.reset();
     let total = 0;
     for (const s of secs) {
@@ -710,7 +709,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   // k: a form that folds down small hangs larger, from the same clip
   const LINE_H = 46;
   const OUT_FORMS = [
-    { light: 'card1' }, { boat: 2, swing: 10 }, { curl: { corner: 'br', t: 1, r: 0.02, deg: 60, size: 0.07 } }, { boat: 1, k: 1.6 },
+    {}, { boat: 2, swing: 10 }, { curl: { corner: 'br', t: 1, r: 0.02, deg: 60, size: 0.07 } }, { boat: 1, k: 1.6 },
     {}, { fan: 1 }, {}, { still: true },
   ];
   function applyOutputs() {
@@ -745,7 +744,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       s.object.visible = vis;
       if (!vis) continue;
       const sway = f.still || ctx.reduce ? 0 : 4 * Math.sin(E.time * 1.1 + i * 1.7);
-      const sc = stage.screenPlace(x, y, sz, A4.h, 0, _pos);
+      const sc = stage.screenPlace(x, y, sz / (f.k || 1), A4.h, 0, _pos) * (f.k || 1);      // larger, not nearer: it hangs from the same line
       stage.screenQuat(0, (f.swing ? (ctx.reduce ? 0 : f.swing * Math.sin(E.time * 0.8 + i)) : sway) + E.hover.x * 8 * near, rz + (f.still ? 0 : E.hover.y * 2 * near), _q);
       s.object.position.copy(_pos); s.object.quaternion.copy(_q); s.object.scale.setScalar(sc);
       push(s, { boat: f.boat || 0, fan: f.fan || 0, curl: f.curl || null, flutter: f.still || ctx.reduce ? 0 : 0.004 });
@@ -764,7 +763,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         const hidden = (i === 7 && drop > 0.02) || x < -20 || x > 120 || !on;
         c.visible = !hidden && line.cord.visible;
         if (!c.visible) continue;
-        stage.screenPlace(x, lineY + 0.9, LINE_H, A4.h, 0.004, _pos);
+        stage.screenPlace(x, lineY - 0.77, LINE_H, A4.h, 0.003, _pos);
         c.position.copy(_pos); c.quaternion.copy(camera.quaternion);
       }
     }
@@ -883,15 +882,23 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
     /* outputs, numerals */
     applyOutputs();
-    const N = props.numerals;
-    N.mesh.visible = g('N.on') > 0.5 && g('N.op') > 0.003;
-    if (N.mesh.visible) {
-      const t = Math.tan(camera.fov * DEG / 2), d = A4.h / (0.30 * 2 * t);
-      const w = 2 * d * t * size.aspect * (M ? 0.9 : 0.9375 * Math.min(1, FRAME / size.aspect) ** 1.3);   // a little faster: the heading's height is fixed
-      stage.screenPlace(50, g('N.y'), 30, A4.h, 0, _pos);
-      N.mesh.position.copy(_pos); N.mesh.quaternion.copy(camera.quaternion);
-      N.mesh.scale.set(w, w / N.aspect, 1);
-      N.mesh.material.opacity = g('N.op');
+    const W = props.wall, Sn = ctx.sun;
+    W.object.visible = Sn.on;
+    if (Sn.on) {
+      const t = Math.tan(camera.fov * DEG / 2), dl = A4.h / (LINE_H / 100 * 2 * t), hy = t * (dl + WALL_GAP), hx = hy * size.aspect;
+      camPointAt(50, 50, dl + WALL_GAP, W.object.position); W.object.quaternion.copy(camera.quaternion);
+      // panned down by the numerals' climb, and along by as much as the outputs have passed
+      W.set({ pan: [g('O.offset') * outputSpacing(size.w) / 100 * 2 * dl * t * size.aspect, (g('N.y') - 50) / 50 * hy], half: [hx, hy], text: [hx * (M ? 0.9 : 0.9375 * Math.min(1, FRAME / size.aspect) ** 1.3), 1], gap: WALL_GAP,
+        time: ctx.reduce ? 0 : E.time, day: Sn.day, fade: Sn.fade, burn: Sn.burn, ground: bg });
+    }
+
+    /* s14: the wood fills the frame behind the sheet; the cursor parts its layers a little */
+    if (wood) {
+      const D = ctx.wood, P = E.pointer, k = 1 - Math.exp(-3 * Math.min(dt, 0.1));
+      if (wood.object.visible = D.on && wood.ready) {
+        D.px += ((P.on && !ctx.reduce ? P.nx : 0) - D.px) * k; D.py += ((P.on && !ctx.reduce ? P.ny : 0) - D.py) * k;
+        wood.set({ aspect: size.aspect, tan: Math.tan(camera.fov * DEG / 2), dawn: D.dawn, time: ctx.reduce ? 0 : E.time, px: D.px, py: -0.6 * D.py, fade: D.fade, ground: bg });
+      }
     }
 
     /* the ink drop */
@@ -948,13 +955,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
     /* lights */
     paper.lights.set(springs.lightList());
-    // s04: a card preset's lamp lights one sheet, but the line is 1.4 m wide: the lamps step back and open (the level at the
-    // centre stays: lights.js scales by dist²), so every sheet on screen stays lit until the line has left the frame
-    const LS = paper.lights.raw && paper.lights.raw.state;
-    if (LS && ctx.lineK > 0) for (const L of [LS.key, LS.back]) {
-      L.d0 ??= L.dist ?? 1.5; L.a0 ??= L.angle ?? 0.6;                 // the blended preset's own (kept while it is cached)
-      L.dist = lerp(L.d0, Math.max(L.d0, LINE_LAMP.dist), ctx.lineK); L.angle = lerp(L.a0, Math.max(L.a0, LINE_LAMP.angle), ctx.lineK);
-    }
     /* s02: the micrometer; the cursor is a lamp over it and leans the camera, both a little behind the hand */
     const bo = ctx.bench;
     if (bench) {
@@ -1049,7 +1049,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     } else {
       paper.lights.aim(_v.copy(aOn ? A.object.position : _v.set(0, STAGE.anchor.y, 0)).lerp(_bp, desk && desk.object.visible ? ctx.desk.aim : 0));   // s03: the lamp stands still over the desk
       if (paper.contact) paper.contact.uniforms.uCS.value.z = CONTACT0;
-      if (paper.lights.raw) paper.lights.raw.shadowExtent = EXTENT0;
+      if (paper.lights.raw) paper.lights.raw.shadowExtent = ctx.sun.on ? 1.9 : EXTENT0;      // s04: every sheet on screen throws its shadow on the wall
     }
     if (printout && ctx.pr.w > 0.0005) {                                // T36: the key over the printout, its shadow window on the grid
       const L = paper.lights.raw;
@@ -1201,7 +1201,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (G.on && G.fade < 0.999) { G.ground = bg; gallery.object.visible = true; gallery.set(G); } else if (gallery.object.visible) gallery.off();
       if (paper.contact) paper.contact.enabled = !gallery.object.visible;      // the photograph brings its own soft shadows
     }
-    if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !((reviews && reviews.object.visible) || (arena && arena.object.visible) || (gallery && gallery.object.visible) || (bench && bench.object.visible) || (desk && desk.object.visible));
+    if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !((reviews && reviews.object.visible) || (arena && arena.object.visible) || (gallery && gallery.object.visible) || (bench && bench.object.visible) || (desk && desk.object.visible) || props.wall.object.visible || (wood && wood.object.visible));
 
     /* s13 (T36): the printout. The pages lie on the floor at PRINT.at; the page under the cursor lifts the corner nearest
        to it (the pointer's ray meets the floor). The .obj viewer is camera-relative, held in its DOM slot (ui.js measures
@@ -1388,7 +1388,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   /** before the precompile: every output takes its form once, so a mesh the module builds on demand (the boat) exists
    *  when the loader compiles the materials, instead of compiling mid-scroll in s04 */
   function prime() {
-    if (O[0] && O[0].raw && O[0].raw.mesh) O[0].raw.castShadow = O[0].raw.mesh.castShadow = false;   // the plane sticks out of the line: its shadow cut across the sheet beside it
     for (let i = 1; i < 8; i++) { const f = OUT_FORMS[i]; push(O[i - 1], { boat: f.boat || 0, fan: f.fan || 0, curl: f.curl || null }); }
   }
 

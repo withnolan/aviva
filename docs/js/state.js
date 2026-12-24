@@ -48,8 +48,8 @@ const CHANNELS = [
   // the drying line (s04): the falling sheet F (it becomes output 1), the line, its offset, card 8's drop
   ['O.on', 0, 0], ['O.line', 0, 8], ['O.lineY', 118, 7], ['O.offset', 0, 7], ['O.drop', 0, 8], ['O.catch', 0, 0],
   ['F.on', 0, 0], ['F.x', 50, 9], ['F.y', -20, 9], ['F.size', 30, 9], ['F.rx', 0, 9], ['F.ry', 0, 9], ['F.rz', 0, 9], ['F.dz', 0, 9],
-  // the fit-width numerals "4.99 g" (a WebGL type plane)
-  ['N.on', 0, 0], ['N.op', 0, 8], ['N.y', 50, 7],
+  // the numerals painted on s04's wall: their height on screen (%), which pans the wall
+  ['N.y', 50, 7],
   // the dart plane flight (s14): 0 → 1 along the path; fade for reduced motion
   ['P.fly', 0, 0], ['P.fade', 1, 0],
 ];
@@ -62,7 +62,7 @@ const ENUMS = [
 
 // Presence channels: a section that does not claim one implicitly claims its default, so a sheet owned by one
 // section (the drying line, the twin, the tear pieces) hands over at the exact midpoint of the blend window.
-const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'N.on', 'ink.dropOn', 'shot.w', 'pr.w']);
+const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'ink.dropOn', 'shot.w', 'pr.w']);
 
 export class SceneState {
   constructor() {

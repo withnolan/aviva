@@ -187,21 +187,24 @@
 .s04__intro { top: calc(var(--nav-h) + 2%); left: var(--gutter); }   /* one line, clear above the giant numerals */
 .s04__copy {
   bottom: calc(var(--hint-h) + 6%);
-  right: calc(var(--gutter) + 44px);
-  width: min(400px, 32vw);
+  left: var(--gutter);
+  width: min(300px, 24vw);
   display: grid;
   gap: var(--space-3);
 }
 .s04__gal { top: calc(var(--nav-h) + 1.2%); left: var(--gutter); display: grid; gap: 4px; }
-@media (max-height: 800px) { .s04__gal { top: calc(var(--nav-h) - 14px); } }   /* clear of the line, which hangs at 18 % */
+@media (max-height: 800px) { .s04__gal { top: calc(var(--nav-h) - 14px); display: flex; align-items: baseline; gap: 16px; } }   /* clear of the pegs on the line, which hangs at 18 % */
 .outputs { inset: 0; pointer-events: none; }
 .output {
   position: absolute;
   left: 50%;
   top: 70%;            /* under the sheets: choreo.js LINE_H */
-  width: min(24vw, 330px);
+  width: min(21vw, 290px);
+  padding: 10px 14px 12px;
+  background: #FBF7EF; color: #2A2926; --text-muted: #6A6259;            /* a printed label on the wall, in the sun */
+  box-shadow: 0 1px 1px rgba(60, 18, 8, 0.35), 5px 9px 12px -5px rgba(60, 18, 8, 0.5);
   transform: translate3d(calc(-50% + var(--ox, 0) * 1px), var(--oy, 0px), 0);
-  text-align: center;
+  text-align: left;
   opacity: var(--oo, 1);
   will-change: transform;
 }
@@ -794,6 +797,7 @@
   width: min(760px, calc(100% - 2 * var(--gutter)));
   transform: translateX(-50%);
   text-align: center;
+  text-shadow: 0 0 28px rgba(14, 20, 40, 0.55), 0 1px 3px rgba(14, 20, 40, 0.35);      /* over the sunrise */
 }
 .s14__h2 span { display: block; }
 .s14__l2 { color: var(--text-muted); }

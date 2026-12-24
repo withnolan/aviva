@@ -72,18 +72,19 @@ export const LIGHT_PRESETS = {
   // s11 catalogue / s12 the print room: neutral, crisp
   s11: P({ exposure: 0.86 }),
   s12: P({ key: { dir: D(-0.7, 0.55, 0.46), dist: 1.05, color: '#fdfdfc', intensity: 1.45, softness: 3 }, fill: { intensity: 0.18 }, exposure: 0.88 }),
-  // s14 the end of the day: a low, warm, golden key from the right
-  s14: P({ key: { dir: D(0.86, 0.3, 0.42), dist: 1.2, color: '#fff8f0', intensity: 1.5, softness: 6 }, fill: { dir: D(-0.8, 0.3, 0.5), color: '#dfe6ff', intensity: 0.14 }, back: { dir: D(0.6, 0.2, -1), intensity: 0.35, color: '#fff6ea' }, env: 0.4, backdrop: { pool: 0.08, poolColor: '#fff0dc', poolOffset: [0.8, 0.2, -0.6] } }),
+  // s14, the birch wood (wood.js): before sunrise, a cool even light from the sky in front; then the sun, low behind the trees on the
+  // right, comes through the paper from the back and catches its edges
+  predawn: P({ key: { dir: D(-0.35, 0.65, 0.67), dist: 1.6, color: '#a9c0ee', intensity: 0.62, softness: 9 }, fill: { dir: D(0.7, 0.1, 0.7), color: '#8fa8dd', intensity: 0.12 }, env: 0.22, contact: { contact: 0, mid: 0, soft: 0, wall: 0 } }),
+  dawn: P({ key: { dir: D(-0.35, 0.65, 0.67), dist: 1.6, color: '#cfdaf5', intensity: 0.78, softness: 9 }, back: { dir: D(0.32, 0.12, -1), intensity: 1.75, color: '#ffc98f' }, rim: { dir: D(0.75, 0.25, -0.62), intensity: 0.9, color: '#ffc68c' }, fill: { dir: D(0.7, 0.1, 0.7), color: '#ffdcb8', intensity: 0.16 }, env: 0.3,
+    contact: { contact: 0, mid: 0, soft: 0, wall: 0 } }),
 
-  // drying line (s04), card by card (brief 5.4)
-  card1: P({ key: { intensity: 0.34, color: '#eef2ff' }, back: { dir: D(0.05, 0.45, -1), intensity: 1.66, color: '#f0f4ff' }, fill: { intensity: 0.09 }, env: 0.27 }),            // cool back-light: glow + formation clouds
-  card2: P({ key: { dir: D(0.94, 0.2, 0.28), dist: 1.6, color: '#fff8f0', intensity: 1.64, softness: 2 }, fill: { intensity: 0.1 }, env: 0.35 }),                                    // warm raking key from the right, crisp wing shadows
-  card3: P({ key: { dir: D(0, 0.97, 0.22), dist: 1.3, intensity: 1.47, softness: 10 }, fill: { intensity: 0.13 }, env: 0.39 }),                                                      // soft overhead key, deep soft shadow under the curl
-  card4: P({ key: { dir: D(-0.96, 0.12, 0.25), dist: 1.8, color: '#dfe9ff', intensity: 1.41, softness: 5 }, fill: { color: '#fff3e0', intensity: 0.1 }, env: 0.33 }),             // low, cool light from the left (late-afternoon water light)
+  // s04's wall in the sun (wall.js): noon, high from the left; dusk, low and golden from the right, light coming through the sheets
+  noon: P({ key: { dir: D(-0.55, 0.52, 0.65), dist: 4.5, angle: 0.5, color: '#fff4e4', intensity: 1.62, softness: 4 }, fill: { dir: D(0.35, -0.35, 0.87), color: '#f2b99e', intensity: 0.13 }, env: 0.3,
+    contact: { contact: 0, mid: 0, soft: 0, wall: 0 } }),
+  dusk: P({ key: { dir: D(0.84, 0.30, 0.45), dist: 4.5, angle: 0.5, color: '#ffca96', intensity: 1.95, softness: 6 }, fill: { dir: D(-0.3, -0.2, 0.93), color: '#cdb0cf', intensity: 0.14 }, env: 0.26,
+    contact: { contact: 0, mid: 0, soft: 0, wall: 0 } }),
   card5: P({ key: { dir: D(-0.55, 0.5, 0.67), dist: 3.0, color: '#ffffff', intensity: 0.72, shadow: 0 }, fill: { dir: D(0, -0.2, 1), intensity: 0.16, color: '#ffffff' }, env: 0.42 }), // even, shadowless "office" light, just under white
   card6: P({ key: { dir: D(-0.1, 0.96, 0.28), dist: 1.4, color: '#fff8f0', intensity: 1.58, softness: 2 }, fill: { intensity: 0.12 }, env: 0.37 }),                                  // warm top light, pleats cast fine stripes
-  card7: P({ key: { dir: D(-0.97, 0.06, 0.2), dist: 3.0, color: '#ffffff', intensity: 1.68, angle: 0.3, softness: 0.6 }, fill: { intensity: 0.05 }, env: 0.26 }),                     // hard side light, one long sharp shadow
-  card8: P({ key: { dir: D(-0.2, 0.75, 0.62), dist: 1.2, color: '#fffaf3', intensity: 1.75, angle: 0.24, penumbra: 0.55, softness: 4 }, fill: { intensity: 0.04 }, env: 0.18, backdrop: { pool: 0.16, poolColor: '#ffe2bf', poolRadius: 0.55, poolOffset: [0, 0.1, -0.9] } }),  // a warm gallery spotlight
 
   // charcoal: the sheet glowing on the dark (s15 footer, any dark beat): soft key, rim, a little light through the paper
   charcoal: P({ key: { dir: D(-0.6, 0.52, 0.6), dist: 0.75, intensity: 1.12, color: '#fbfaf8', angle: 0.7, softness: 7 }, rim: { dir: D(-0.8, 0.3, -0.5), intensity: 0.7, color: '#eef3ff' },
