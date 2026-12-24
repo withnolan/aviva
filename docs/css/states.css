@@ -81,9 +81,9 @@ html.is-drawing .stage, html.is-drawing .gl { touch-action: none; }
 .hold.is-holding { border-color: var(--text); }
 
 /* ---------- image slots that have no file yet: a drawn sheet (claim renders, fallback stills) ---------- */
-.claim__img.is-missing, .fb-still img.is-missing { visibility: hidden; }
-.claim__fig.is-drawn, .fb-still.is-drawn { position: relative; }
-.claim__fig.is-drawn::after, .fb-still.is-drawn::after {
+.fb-still img.is-missing { visibility: hidden; }
+.fb-still.is-drawn { position: relative; }
+.fb-still.is-drawn::after {
   content: "";
   position: absolute;
   left: 50%; top: 50%;
@@ -93,7 +93,6 @@ html.is-drawing .stage, html.is-drawing .gl { touch-action: none; }
   background: var(--color-paper);
   box-shadow: 0 1px 1px rgba(30, 30, 28, 0.06), 0 16px 28px -16px rgba(30, 30, 28, 0.35);
 }
-.claim--dark .claim__fig.is-drawn::after { box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3), 0 18px 32px -14px rgba(0, 0, 0, 0.7); }
 
 /* ---------- the static page (no WebGL, brief 3.20) ---------- */
 .no-webgl .gl, .no-webgl .pencil, .no-webgl .dims { display: none !important; }

@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { buildDart } from './flock.js';
 
 const KINDS = {
-  crumple: { r: 0.034, wall: 0.034, rest: 0.034, roll: true },    // wall: the item's reach for the bin's wall (its half-extent)
+  crumple: { r: 0.0415, wall: 0.0415, rest: 0.040, roll: true },  // the ball's outer radius (the bake: 0.0419); wall: the item's reach for the bin's wall
   quarter: { r: 0.046, wall: 0.08, rest: 0.0015, flat: true },
   boat: { r: 0.058, wall: 0.075, rest: 0.0375 },
   plane: { r: 0.07, wall: 0.155, rest: 0.03, outside: true },   // 306 mm: longer than the bin is wide, so it lands beside it
@@ -82,7 +82,7 @@ export class Cleanup {
     const ang = into ? R() * Math.PI * 2 : Math.PI * (0.08 + R() * 0.84), d = into ? R() * Math.max(0, B.R0 - K.wall) * 0.8 : B.R1 + K.wall + 0.02 + R() * 0.18;   // misses land on the front (+z) side, toward the viewer
     const yaw = R() * Math.PI * 2, b = {
       kind, K, vis, inside: into, ground: false, asleep: false, still: 0,
-      p: new THREE.Vector3(B.c.x + Math.cos(ang) * d, B.H + 0.2 + R() * 0.25, B.c.z + Math.sin(ang) * d),
+      p: new THREE.Vector3(B.c.x + Math.cos(ang) * d, B.H + 0.42 + R() * 0.25, B.c.z + Math.sin(ang) * d),      // from above the frame
       v: new THREE.Vector3((R() - 0.5) * 0.3, -0.2, (R() - 0.5) * 0.3), w: new THREE.Vector3((R() - 0.5) * 8, (R() - 0.5) * 8, (R() - 0.5) * 8),
       q: new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 6.28, R() * 6.28, R() * 6.28)),
       rest: kind === 'quarter' ? new THREE.Quaternion().setFromEuler(new THREE.Euler(R() < 0.5 ? -Math.PI / 2 : Math.PI / 2, yaw, 0, 'YXZ'))
@@ -106,28 +106,38 @@ export class Cleanup {
     for (const b of this.bodies) this._write(b);
     return this;
   }
+  /** the bin's wire and the floor: nothing goes through them. The rim is a ring the item bounces off; below it, the item stays on its side of the wall */
+  _solid(b, h) {
+    const B = this.bin, dx = b.p.x - B.c.x, dz = b.p.z - B.c.z, dist = Math.hypot(dx, dz) || 1e-6, yb = b.p.y - B.c.y, nx = dx / dist, nz = dz / dist;
+    if (yb >= B.H) {
+      b.inside = dist < B.R1;
+      const er = dist - B.R1, ey = yb - B.H, e = Math.hypot(er, ey) || 1e-6, pen = b.K.r + 0.004 - e;
+      if (pen > 0) {
+        const ur = er / e, uy = ey / e, vn = (b.v.x * nx + b.v.z * nz) * ur + b.v.y * uy;
+        b.p.x += nx * ur * pen; b.p.z += nz * ur * pen; b.p.y += uy * pen;
+        if (vn < 0) { const j = -1.35 * vn; b.v.x += nx * ur * j; b.v.z += nz * ur * j; b.v.y += uy * j; }
+      }
+    } else {
+      const lim = this._R(yb) + (b.inside ? -b.K.wall : b.K.wall);
+      if (b.inside ? dist > lim : dist < lim) {
+        const s = lim - dist, vr = b.v.x * nx + b.v.z * nz; b.p.x += nx * s; b.p.z += nz * s;
+        if (b.inside ? vr > 0 : vr < 0) { b.v.x -= 1.3 * vr * nx; b.v.z -= 1.3 * vr * nz; }
+      }
+    }
+    const fy = (b.inside ? B.c.y + 0.006 : 0) + b.K.rest;          // the floor, or the bin's base
+    if (b.p.y < fy) { b.p.y = fy; if (b.v.y < 0) b.v.y *= -0.18; b.v.x *= 1 - 6 * h; b.v.z *= 1 - 6 * h; b.ground = true; }
+  }
   _step(h) {
-    const B = this.bin, bs = this.bodies;
+    const bs = this.bodies;
     for (const b of bs) {
       if (b.asleep) continue;
       b.v.y -= 9.81 * h; b.v.multiplyScalar(Math.exp(-0.35 * h)); b.p.addScaledVector(b.v, h); b.ground = false;
-      // the bin's wall: below the rim a body stays on the side it came from
-      const dx = b.p.x - B.c.x, dz = b.p.z - B.c.z, dist = Math.hypot(dx, dz) || 1e-6, yb = b.p.y - B.c.y;
-      if (yb < B.H + b.K.r * 0.3) {
-        const Rw = this._R(yb), lim = b.inside ? Rw - b.K.wall : Rw + b.K.wall * 0.9;
-        if (b.inside ? dist > lim : dist < lim) {
-          const nx = dx / dist, nz = dz / dist, s = lim - dist; b.p.x += nx * s; b.p.z += nz * s;
-          const vr = b.v.x * nx + b.v.z * nz; if (b.inside ? vr > 0 : vr < 0) { b.v.x -= 1.3 * vr * nx; b.v.z -= 1.3 * vr * nz; }
-        }
-      } else b.inside = dist < B.R1 - b.K.r * 0.3;
-      // the floor (inside: the bin's base)
-      const fy = (b.inside && dist < B.R1 ? B.c.y + 0.006 : 0) + b.K.rest;
-      if (b.p.y < fy) { b.p.y = fy; if (b.v.y < 0) b.v.y *= -0.18; b.v.x *= 1 - 6 * h; b.v.z *= 1 - 6 * h; b.ground = true; }
+      this._solid(b, h);
     }
-    // body contacts (sphere colliders, a little soft so flat items can nestle)
+    // body contacts (sphere colliders)
     for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
       const a = bs[i], c = bs[j]; if (a.asleep && c.asleep) continue;
-      _v.subVectors(a.p, c.p); const d = _v.length(), m = (a.K.r + c.K.r) * 0.8;
+      _v.subVectors(a.p, c.p); const d = _v.length(), m = (a.K.r + c.K.r) * 0.94;
       if (d >= m || d < 1e-6) continue;
       _v.divideScalar(d); const pen = m - d, wa = c.asleep ? 1 : a.asleep ? 0 : 0.5, wc = 1 - wa;
       a.p.addScaledVector(_v, pen * wa); c.p.addScaledVector(_v, -pen * wc);
@@ -137,6 +147,7 @@ export class Cleanup {
     }
     for (const b of bs) {
       if (b.asleep) continue;
+      this._solid(b, h);                                   // the others may have pushed it into the wire or the floor
       // orientation: crumples roll on what they rest on; the others tumble in the air and settle into their rest pose
       if (b.K.roll) {
         if (b.ground) b.w.crossVectors(UP, b.v).divideScalar(b.K.r); else b.w.multiplyScalar(Math.exp(-0.5 * h));

@@ -79,7 +79,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // s14 (T38): the flock that follows the released plane across the far sky (one instanced mesh, boids on the CPU).
     // choreo.js scales its group by 0.32 (FLOCK.scale): size and speed here are in that group's units
     let flock = null;
-    try { flock = paper.raw && paper.raw.createFlock ? paper.raw.createFlock({ count: 24, size: 1.2, speed: 2.3 }) : null; } catch (e) { console.warn('[aviva] flock:', e && e.message); }
+    try { flock = paper.raw && paper.raw.createFlock ? paper.raw.createFlock({ count: 24, size: 1.2, speed: 2.3, pitch: 0.55 }) : null; } catch (e) { console.warn('[aviva] flock:', e && e.message); }
     if (flock) { flock.object.visible = false; stage.scene.add(flock.object); }
     // s10 (T15/T16): the arena and its audience of cranes (no downloads: built here, compiled behind the loader)
     await breathe();

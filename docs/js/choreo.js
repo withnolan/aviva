@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { kf, seg, clamp, lerp, smooth, smoothstep, ease } from './util.js';
 import { E, INTRO } from './events.js';
 import { DEG, A4, STAGE, DMAX, heroFraming } from './scene.js';
+import { dartTurn } from './paper/folds.js';
 import { PORTRAIT } from './portrait.js';
 import { SHOT } from './bench.js';
 import { EVENING } from './evening.js';
@@ -15,14 +16,9 @@ const FLOOR_ANCHOR = new THREE.Vector3(0, 0, 0);
 export const SIZE_SCALE = { A5: Math.SQRT1_2, A4: 1, A3: Math.SQRT2 };
 const STUDIO = new THREE.Color('#ECEBE7'), INK = new THREE.Color('#1F1B6E');
 const LOOPED = new Set(['s04', 's08', 's14']);    // sections with time-based motion (sway, breathing, the sun's rays)
-// s14 (T38): the flock's path in screen terms at launch (x % from x0 to x1, level at y %: yA with the stage pinned, the
-// sky above the credit; yB at the end of the page, the sky above the credit once the footer covers the lower half),
-// its depth (m from the camera, in front of the studio's sweep) and its scale: the module flies real-size darts with
-// boid distances in metres, so the whole group is scaled (with world.js's size 1.2: ~120 mm darts, 60-90 px at
-// 1440 x 900, the flock ~170 px tall). roll: the formation is banked 35 deg about its course (the screen's x), tops
-// toward the camera, so the darts read as lit triangles rather than edge-on slivers. avoidR: the cursor's keep-out
-// radius in world metres
-const FLOCK = { x0: -16, x1: 118, yA: 27, yB: 17.5, depth: 2.9, scale: 0.32, roll: 35, avoidR: 0.16 };
+// s14 (T38): the flock's path at launch, as [x %, y %, metres from the camera]: from beside the visitor, after your plane, into the
+// sun. scale: the group's (with world.js's size 1.2: ~120 mm darts); avoidR: the cursor's keep-out radius in world metres
+const FLOCK = { from: [-14, 84, 1.3], to: [58.6, 41, 5.4], scale: 0.32, avoidR: 0.16 };
 // s13b (T37): the cleanup sits at the world origin on the studio floor (its group's frame is the world's: the module's
 // push() takes world points). The room it stands in brings its own shot (evening.js), the bin
 // right of centre and the copy on the left; drip: seconds between two items landing
@@ -526,21 +522,23 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     },
     s14(S, p) {
       const M = ctx.M, Rl = E.release, R = ctx.reduce;
-      // scroll-scrubbed release (brief 10.3 E4): the fold 1.8 -> 2.12, the glide 2.12 -> 2.46; the page ends at 2.5 with the
-      // footer over the lower half (it rises from 2.0). It noses over as it folds and glides away between the trees, into the sun
-      const plane = Math.max(Rl.plane, R ? (p > 2.0 ? 7 : p > 1.85 ? 3.5 : 0) : 7 * seg(p, 1.8, 2.12, ease.linear));
-      const fly = R ? 0 : Math.max(Rl.fly, seg(p, 2.12, 2.46, ease.in));
-      const fade = R ? Math.min(Rl.fade, 1 - seg(p, 2.2, 2.45)) : 1;
+      // scroll-scrubbed release (brief 10.3 E4): the fold 1.5 -> 2.05, the flight 2.05 -> 2.6; the footer rises from 2.4 and the page
+      // ends at 2.9. Folded, its nose tips away from the visitor; it dips to pick up speed, then climbs between the trees into the sun
+      const plane = Math.max(Rl.plane, R ? (p > 2.3 ? 7 : p > 2 ? 3.5 : 0) : 7 * seg(p, 1.5, 2.05, ease.linear));
+      const fly = R ? 0 : Math.max(Rl.fly, seg(p, 2.05, 2.6, ease.in));
+      const fade = R ? Math.min(Rl.fade, 1 - seg(p, 2.5, 2.8)) : 1, tip = smooth(clamp((plane - 5) / 2));
       Object.assign(ctx.rel, { plane, fly, fade });
-      S.many('A.', { on: fly < 0.995 && fade > 0.01 ? 1 : 0, op: fade,
-        x: 50 - 5 * Math.sin(Math.PI * fly) + 8.6 * fly * fly, y: kf(p, [[0, 108], [0.5, M ? 47 : 48, ease.out]]) + 9 * Math.sin(Math.PI * Math.min(1, 1.5 * fly)) - 7 * fly, size: (M ? 32 : 46) * (1 - fly) ** 2.4 + 0.8,
-        rx: 74 * smooth(clamp((plane - 3) / 4)), ry: 180 + 90 * smooth(clamp((plane - 3) / 4)) + 16 * Math.sin(2 * Math.PI * fly) * (1 - fly), rz: 0,      // folded, it lies on its side: a quarter turn levels the wings
+      S.many('A.', { on: fly < 0.995 && fade > 0.01 ? 1 : 0, op: fade * (1 - seg(fly, 0.9, 0.99)),      // the sun swallows it
+       
+        x: 50 + 8.6 * fly ** 0.8 - 5 * Math.sin(Math.PI * Math.min(1, 2 * fly)) * (1 - fly), y: kf(p, [[0, 108], [0.5, M ? 47 : 48, ease.out]]) + 4 * Math.sin(Math.PI * Math.min(1, 2 * fly)) - (M ? 6 : 7) * fly,
+        size: (M ? 32 : 46) * (1 + 0.1 * tip * (1 - fly) ** 6) * (1 - fly) ** 1.7 + 1.2,
+        rx: tip * (60 + 16 * Math.sin(2 * Math.PI * fly) * (1 - fly)), ry: 180 - dartTurn(plane) + 30 * Math.sin(2 * Math.PI * fly) * (1 - fly), rz: 0,      // rx: the nose, away from the visitor and up; ry: closing, then the bank
         plane, bend: (R ? 2 : 2 + 0.7 * Math.sin(ctx.time * 0.9)) * (1 - clamp(plane)), paint: 1, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
       S.setEnum('A.paintFace', -1);
       S.set('P.fly', fly);
-      ctx.flock.lift = clamp((p - 2) / 0.5);           // how far the footer has come up (the stage scrolls out from 2.0)
+      ctx.flock.lift = clamp((p - 2.4) / 0.5);         // how far the footer has come up (the stage scrolls out from 2.4)
       flockClaim();
-      const day = 0.58 * seg(p, 0.1, 1.6) + 0.42 * seg(p, 1.9, 2.45); Object.assign(ctx.wood, { on: true, fade: seg(p, 0, 0.35), dawn: day });   // the sun comes up with the scroll, all of it once the headline has gone
+      const day = Math.max(0.58 * seg(p, 0.1, 1.6) + 0.42 * seg(p, 1.9, 2.5), Rl.fly); Object.assign(ctx.wood, { on: true, fade: seg(p, 0, 0.35), dawn: day });   // the sun comes up with the scroll, all of it once the headline has gone
       S.light('predawn', 1 - day); S.light('dawn', day);
       S.setEnum('A.gen', 's14');
     },
@@ -1361,20 +1359,16 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         if (paper.lights.raw) paper.lights.raw.shadowExtent = lerp(EXTENT0, CLEAN.extent, sw);
       }
     }
-    /* s14 (T38): the flock. It leaves from beyond the left edge and crosses the far sky toward the upper right (where
-       the plane went), at ~2.9 m: in front of the studio's sweep, above the footer's edge at the end of the page. The
-       golden key follows its centre (damped), and the planes steer around the cursor, projected onto the plane through
-       the flock's centre that faces the camera. Hidden once every plane has passed the far side */
+    /* s14 (T38): the flock follows your plane into the sun. The key follows its centre (damped), and the planes steer around
+       the cursor, projected onto the plane through the flock's centre that faces the camera. Hidden once they are all gone */
     if (flock) {
       const Fk = ctx.flock, o = flock.object;
       if (Fk.on && !Fk.launched) {
         Fk.launched = true; Fk.flying = true;
-        // the group sits on the path's centre, scaled; launch() and avoid() take its local coordinates
-        const y = lerp(FLOCK.yA, FLOCK.yB, Fk.lift || 0), d = FLOCK.depth, k = FLOCK.scale;
-        camPoint(50, y, d, _fc); o.position.copy(_fc); o.scale.setScalar(k);
-        o.quaternion.copy(camera.quaternion).multiply(_fq.setFromAxisAngle(_fp.set(1, 0, 0), FLOCK.roll * DEG)); o.updateMatrixWorld(true);
-        const local = (x, out) => o.worldToLocal(camPoint(x, y, d, out)).toArray();
-        flock.launch(local(FLOCK.x0, _fa), local(FLOCK.x1, _fb));
+        // launch() and avoid() take the group's local coordinates
+        o.position.copy(camera.position); o.scale.setScalar(FLOCK.scale); o.quaternion.copy(camera.quaternion); o.updateMatrixWorld(true);
+        const local = (at, out) => o.worldToLocal(camPoint(...at, out)).toArray();
+        flock.launch(local(FLOCK.from, _fa), local(FLOCK.to, _fb));
         Fk.aim.copy(paper.lights.raw && paper.lights.raw.focus ? paper.lights.raw.focus : _v.set(0, STAGE.anchor.y, 0));
       }
       o.visible = Fk.on && Fk.flying;

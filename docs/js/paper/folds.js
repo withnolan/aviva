@@ -27,34 +27,23 @@ export function fold2D({ p, dir, side, toward = 1, angle = Math.PI, radius = 0.0
   };
 }
 
-/** Dart paper plane on A4 as 7 folds (verified step by step). t in 0..7 runs the sequence. */
-export function dartPlane(t = 7, { size = A4, wing = 0.045, dihedral = 0.0, r = 0.0011 } = {}) {   // r ~1 mesh cell: diagonal creases stay smooth (no sawtooth)
-  const hw = size.w / 2, hh = size.h / 2, f = [];
-  f.push(fold2D({ p: [0, hh], dir: [1, -1], side: [1, 1], toward: 1, radius: r }));
-  f.push(fold2D({ p: [0, hh], dir: [-1, -1], side: [-1, 1], toward: 1, radius: r }));
-  const s = Math.sin(Math.PI / 8), c = Math.cos(Math.PI / 8);
-  f.push(fold2D({ p: [0, hh], dir: [s, -c], side: [c, s], toward: 1, radius: r }));
-  f.push(fold2D({ p: [0, hh], dir: [-s, -c], side: [-c, s], toward: 1, radius: r }));
-  f.push(fold2D({ p: [0, 0], dir: [0, 1], side: [1, 0], toward: -1, radius: r }));
-  const nose = [0, hh], tail = [-wing, -hh], dir = [tail[0] - nose[0], tail[1] - nose[1]];
-  const wingAngle = Math.PI * 0.5 - dihedral;
-  f.push(fold2D({ p: nose, dir, side: [-1, 0], toward: 1, angle: wingAngle, radius: 0.0011, mask: [-1, 0, 0] }));
-  f.push(fold2D({ p: nose, dir, side: [-1, 0], toward: -1, angle: wingAngle, radius: 0.0011, mask: [1, 0, 0] }));
-  f.forEach((x, i) => (x.t = ease(t - i)));
-  return f;
-}
 /**
- * Where the finished dart plane sits in the sheet frame, so it can be flown as a rigid object: returns { forward, up,
- * origin } (sheet-local) for t = 7. Measured with foldPoint: the nose points +y (y -0.157 .. +0.1485), the wings span z
- * (+-0.063) and the keel hangs toward -x (x -0.047 .. +0.003), so "up" (away from the keel) is +x.
+ * Dart paper plane on A4. t in 0..7 runs the sequence; every fold comes toward the face the visitor looks at (face: +1 or -1).
+ * 0..2 the top corners, 2..4 the slanted edges, 4..7 the middle sinks away between the wings, which stay open: meanwhile turn
+ * the sheet about its long axis by -face * dartTurn(t) and it closes evenly on both sides, its keel pointing away from the visitor.
  */
-export function dartPlaneFrame({ size = A4, wing = 0.045 } = {}) {
-  const hh = size.h / 2;
-  // the wing hinge runs nose -> (-wing, -hh); folded, the spine lies along x ~ 0 with the keel below it (-x)
-  const forward = new THREE.Vector3(0, 1, 0);
-  const up = new THREE.Vector3(1, 0, 0);            // away from the keel; the wings open across z
-  return { forward, up, origin: new THREE.Vector3(-wing * 0.5, hh * 0.15, 0) };
+export function dartPlane(t = 7, { size = A4, wing = 0.045, r = 0.0011, face = 1 } = {}) {   // r ~1 mesh cell: diagonal creases stay smooth (no sawtooth)
+  const nose = [0, size.h / 2], s = Math.sin(Math.PI / 8), c = Math.cos(Math.PI / 8), close = dartTurn(t) / 90;
+  const f = (dir, side, toward, k, angle = Math.PI) => fold2D({ p: nose, dir, side, toward: toward * face, angle, radius: r, t: k });
+  return [
+    f([1, -1], [1, 1], 1, ease(t / 1.6)), f([-1, -1], [-1, 1], 1, ease((t - 0.4) / 1.6)),
+    f([s, -c], [c, s], 1, ease((t - 2) / 1.6)), f([-s, -c], [-c, s], 1, ease((t - 2.4) / 1.6)),
+    f([-wing, -size.h], [-1, 0], -1, close, 1.47), f([wing, -size.h], [1, 0], -1, close, 1.47),      // the wings: a little short of 90 deg, their tips up
+    f([0, -1], [1, 0], 1, close),                                                                    // the spine
+  ];
 }
+/** how far to turn the sheet (deg, about its long axis) while the plane closes */
+export const dartTurn = (t) => 90 * ease((t - 4) / 3);
 
 /* ------------------------------------------------------------------------------------------------ s06b crease relief (T30) */
 const DEG = Math.PI / 180;

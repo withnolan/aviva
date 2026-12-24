@@ -105,7 +105,7 @@ export class Sheet {
       if (k === 'bend' && typeof s.bend === 'object' && s.bend) { S.bend = s.bend.k ?? 0; if (s.bend.axis !== undefined) S.bendAxis = s.bend.axis; if (s.bend.twist !== undefined) S.twist = s.bend.twist; continue; }
       S[k] = s[k];
     }
-    if (['folds', 'plane', 'halving', 'sixfold', 'dogEar', 'dogEarCorner', 'peel', 'curl', 'crumple', 'boat', 'rest', 'relief'].some((k) => k in s)) this._dirtyFolds = true;
+    if (['folds', 'plane', 'paintFace', 'halving', 'sixfold', 'dogEar', 'dogEarCorner', 'peel', 'curl', 'crumple', 'boat', 'rest', 'relief'].some((k) => k in s)) this._dirtyFolds = true;
     this._apply(s);
     return this;
   }
@@ -214,7 +214,7 @@ export class Sheet {
   /* ------------------------------------------------------------------ folds */
   _collectFolds() {
     const S = this.state, out = [], size = this.size;
-    if (S.plane > 0) out.push(...F.dartPlane(S.plane, { size }));
+    if (S.plane > 0) out.push(...F.dartPlane(S.plane, { size, face: S.paintFace < 0 ? -1 : 1 }));
     if (S.halving > 0) out.push(...F.halving(S.halving, { size }));
     if (S.sixfold > 0) out.push(...F.sixfold(S.sixfold, { size }).folds);
     if (S.folds) out.push(...S.folds);
