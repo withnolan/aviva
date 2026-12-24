@@ -36,6 +36,7 @@ docs/                 THE WEBSITE. GitHub Pages publishes only this folder.
   research/           our parody "research paper" PDF, BibTeX and .obj
   .nojekyll  CREDITS.md  favicon.svg
 tools/shoot.mjs       headless screenshot + console + FPS checker
+work/render/          the photographic sets: Blender (Cycles) scripts that render docs/assets/sets/ and the claim pictures
 package.json          tooling only (Playwright, and the libraries we copy into docs/vendor)
 work/                 notes, briefs and reviews (committed); work/screenshots/ is not committed
 README.md  LICENSE

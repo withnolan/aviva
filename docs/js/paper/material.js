@@ -19,7 +19,7 @@ const v4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w);   // N
  * shows as a regular dither. The paper gets 16 hardware-PCF taps on a fixed Vogel disk (smooth, no noise). Acne is
  * handled in the shadow map itself (slope-scaled polygon offset that grows with the kernel, see lights.js).
  */
-function paperShadowChunk() {
+export function paperShadowChunk() {
   const src = THREE.ShaderChunk.shadowmap_pars_fragment;
   const a = src.indexOf('float getShadow( sampler2DShadow shadowMap');
   if (a < 0) return src;
@@ -40,9 +40,9 @@ function paperShadowChunk() {
       }
       shadow = acc / float( PAPER_SHADOW_TAPS );
     }
-    return mix( 1.0, shadow, shadowIntensity * uShadowK );
+    return mix( 1.0, shadow, shadowIntensity * uShadowK ) * PAPER_COOKIE;
   `;
-  return src.slice(0, a) + '#ifndef PAPER_SHADOW_TAPS\n#define PAPER_SHADOW_TAPS 16\n#endif\n' + fn + src.slice(close);
+  return src.slice(0, a) + '#ifndef PAPER_SHADOW_TAPS\n#define PAPER_SHADOW_TAPS 16\n#endif\n#ifndef PAPER_COOKIE\n#define PAPER_COOKIE 1.0\n#endif\n' + fn + src.slice(close);
 }
 let SHADOW_CHUNK = null;
 const arr4 = (n) => Array.from({ length: n }, () => v4());
@@ -68,6 +68,7 @@ export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
     uShow: { value: v4(0, 0, 0.006, 1.9) },
     uCrease: { value: arr4(MAX_CREASES) }, uCreaseN: { value: 0 },
     uTear0: { value: v4() }, uTear1: { value: v4() }, uTearFx0: { value: v4(1, 0, 0.0016, 55) }, uTearFx1: { value: v4(1, 0, 0.0016, 55) },
+    uPlate: { value: shared.uBlank.value }, uPlateM: { value: new THREE.Matrix4() }, uPlateR: { value: v4(0, 0, 1, 1) }, uPlateK: { value: 0 },
     uGain: { value: 1 }, uShadowK: { value: 1 }, uContactK: { value: 1 }, uFacet: { value: 0.5 }, uShift: { value: new THREE.Vector3() }, uRest: { value: v4() },
   };
 }
@@ -251,7 +252,7 @@ if (uTransP.x > 0.0 || torchM > 0.0) {
     #if NUM_SPOT_LIGHTS > 0
     for (int i = 0; i < NUM_SPOT_LIGHTS; i++) {
       IncidentLight il; getSpotLightInfo(spotLights[i], geometryPosition, il);
-      float b = saturate(dot(Nb, il.direction));
+      float b = saturate(dot(Nb, il.direction)); if (i == 0) b *= paperCookie(vPaperWorld);     // the key through the window bars
       tr += il.color * b * (1.0 + uTransP.y * pow(saturate(dot(geometryViewDir, -il.direction)), 8.0) * 3.0);
     }
     #endif
@@ -320,10 +321,12 @@ function patchVertex(shader, variant) {
   if (variant === 'slab') {
     vs = vs.replace('#include <common>', '#include <common>\n' + VERTEX_VARYINGS + 'varying vec3 vPaperFaceN;\n' + DEFORM_PARS)
       .replace('#include <beginnormal_vertex>', VERT_SLAB)
-      .replace('#include <begin_vertex>', 'vec3 transformed = paperPos;');
+      .replace('#include <begin_vertex>', 'vec3 transformed = paperPos;\nvPlate = uPlateM * vec4(transformed, 1.0);')
+      .replace('#include <common>', '#include <common>\nuniform mat4 uPlateM; varying vec4 vPlate;');
   } else {
     vs = vs.replace('#include <common>', '#include <common>\n' + VERT_CRUMPLE_PARS)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = aRest; vShell = 1.0; vPaperFaceN = vec3(0.0, 0.0, 1.0);');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = aRest; vShell = 1.0; vPaperFaceN = vec3(0.0, 0.0, 1.0); vPlate = vec4(0.0, 0.0, 0.0, 1.0);')
+      .replace('#include <common>', '#include <common>\nvarying vec4 vPlate;');
   }
   vs = vs.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#ifdef USE_INSTANCING\nvPaperWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\nvPaperWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif');
   shader.vertexShader = vs;
@@ -340,7 +343,8 @@ function patchFragment(shader) {
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + FRAG_PHYS)
     .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FRAG_TRANS + FRAG_MACRO_FILL)
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + FRAG_AO)
-    .replace('#include <opaque_fragment>', 'outgoingLight *= uGain;\n' + FRAG_UV + '#include <opaque_fragment>');
+    .replace('#include <opaque_fragment>', 'outgoingLight *= uGain;\n' + FRAG_UV + '#include <opaque_fragment>')
+    .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (uPlateK > 0.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, texture2D(uPlate, (vPlate.xy / vPlate.w * 0.5 + 0.5 - uPlateR.xy) / uPlateR.zw).rgb, uPlateK);');
 }
 
 /**
@@ -358,6 +362,7 @@ export function createPaperMaterial(uniforms, { variant = 'slab', roughness = 0.
   if (variant === 'crumple') mat.defines = { PAPER_CRUMPLE: '' };
   if (variant === 'static') mat.defines = { PAPER_STATIC: '' };
   if (instanced) mat.defines = { ...(mat.defines || {}), PAPER_INSTANCED: '' };
+  mat.defines = { ...(mat.defines || {}), PAPER_COOKIE: 'paperCookie( vPaperWorld )' };
   // the PCF kernel: 16 taps by default; a hero object whose soft self-shadows fill the screen (the letters) takes more
   const taps = Math.max(4, Math.min(64, Math.round(shadowTaps)));
   if (taps !== 16) mat.defines = { ...(mat.defines || {}), PAPER_SHADOW_TAPS: String(taps) };
@@ -368,7 +373,7 @@ export function createPaperMaterial(uniforms, { variant = 'slab', roughness = 0.
     patchFragment(shader);
     mat.userData.shader = shader;
   };
-  mat.customProgramCacheKey = () => 'aviva-paper-' + variant + (instanced ? '-inst' : '') + (taps !== 16 ? '-t' + taps : '') + '-v6';
+  mat.customProgramCacheKey = () => 'aviva-paper-' + variant + (instanced ? '-inst' : '') + (taps !== 16 ? '-t' + taps : '') + '-v7';
   return mat;
 }
 

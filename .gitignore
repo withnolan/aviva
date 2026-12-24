@@ -3,3 +3,4 @@ work/screenshots/
 work/oryzo-1-repo/
 .DS_Store
 Thumbs.db
+__pycache__/

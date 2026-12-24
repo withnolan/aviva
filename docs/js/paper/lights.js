@@ -100,6 +100,14 @@ export const LIGHT_PRESETS = {
   letters: P({ key: { dir: D(-0.6, 0.55, 0.58), dist: 1.6, color: '#fff7ef', intensity: 1.5, angle: 0.75, softness: 9 }, fill: { dir: D(0.9, 0.25, 0.35), color: '#eaf0ff', intensity: 0.3 },
     rim: { dir: D(0.3, 0.5, -0.8), intensity: 0.2, color: '#ffffff' }, env: 0.48, exposure: 1.0, backdrop: { pool: 0.06 }, contact: { contact: 0.45, mid: 0.36, soft: 0.26 } }),
 
+  // the hero's room (gallery.js, a rendered picture): a low evening sun from behind on the left, through a window, and cool sky
+  // light from the front. These light the live sheets as the picture is lit; `galleryShade` is the same room before the sun.
+  // Directions are in view space at the rest camera's pitch (-6 deg)
+  gallery: P({ key: { dir: D(-0.626, 0.528, -0.574), dist: 4, color: '#ffe9cd', intensity: 2.7, angle: 0.3, penumbra: 0.3, softness: 7 }, fill: { dir: D(0.35, 0.1, 0.93), color: '#c9c6c8', intensity: 0.2 },
+    back: { intensity: 0 }, rim: { intensity: 0 }, env: 0.5, exposure: 1.0, contact: { contact: 0, mid: 0, soft: 0, wall: 0 } }),
+  galleryShade: P({ key: { dir: D(-0.72, 0.48, 0.50), dist: 1.1, color: '#b9cdf2', intensity: 0.62, angle: 0.7, penumbra: 1, softness: 9 }, fill: { dir: D(0.35, 0.5, 0.79), color: '#93abd8', intensity: 0.07 },
+    back: { intensity: 0 }, rim: { intensity: 0 }, env: 0.12, exposure: 1.0, contact: { contact: 0, mid: 0, soft: 0, wall: 0 } }),
+
   // the lone sheet, face-on in the white studio (s01's last beat, "Ours stopped there.", and the s02 lead-in): a soft key
   // raking in from the top left, close enough to fall off across the sheet, the room half a stop down behind it, and the
   // sheet's shadow on the wall. The centre meters at ~0.9 of white, so the curl, the edge and the tooth keep their tones
