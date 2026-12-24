@@ -105,7 +105,7 @@
   --fs-body: clamp(1rem, 0.9536rem + 0.1905vw, 1.125rem);            /* 16 · 16.7 · 18 */
   --fs-small: clamp(0.8438rem, 0.8205rem + 0.0952vw, 0.9063rem);     /* 13.5 · 13.9 · 14.5 */
   --fs-label: clamp(0.7188rem, 0.7071rem + 0.0476vw, 0.75rem);       /* 11.5 · 11.7 · 12, UPPERCASE */
-  --fs-micro: clamp(0.6563rem, 0.6446rem + 0.0476vw, 0.6875rem);     /* 10.5 · 10.7 · 11, UPPERCASE */
+  --fs-micro: clamp(0.75rem, 0.7rem + 0.06vw, 0.8125rem);     /* 12 · 12 · 13, UPPERCASE: nothing on the page is smaller */
   --fs-mono: 0.8125rem;                                               /* [added] 13, the BibTeX box */
 
   --lh-display: 0.84;  --tracking-display: -0.045em;
