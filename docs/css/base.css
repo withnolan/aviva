@@ -169,7 +169,7 @@ cite { font-style: italic; }
   transform: translateY(-2px);
   transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
 }
-:is(.btn:hover, .btn:focus-visible) + .tip { opacity: 1; transform: none; }
+:is(.btn:hover, .btn:focus-visible) + .tip, .tip.is-in { opacity: 1; transform: none; }
 
 /* ---------- icons: 1.5 px graphite line icons from assets/icons/ as masks (invisible until the files exist) ---------- */
 .icon {

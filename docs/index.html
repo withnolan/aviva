@@ -835,6 +835,8 @@
             <p class="body" data-copy="s12.body">Every AVIVA has the same intelligence per sheet. The Pro models simply have more sheets.</p>
           </div>
 
+          <div class="dlgbox">
+          <span class="dlg__sheet" id="s12-sheet" aria-hidden="true"></span>
           <div class="dlg" role="group" aria-labelledby="s12-dlg-title" data-at="0.2">
             <p class="dlg__title" id="s12-dlg-title" data-copy="s12.dlg.title">Print</p>
             <div class="dlg__row dlg__row--model">
@@ -856,11 +858,12 @@
             <div class="dlg__row" data-copy="s12.dlg.copies"><span class="dlg__k small">Copies</span><span class="dlg__v small" id="s12-copies">1</span></div>
             <div class="dlg__row" data-copy="s12.dlg.pages"><span class="dlg__k small">Pages</span><span class="dlg__v small" id="s12-pages">1 of 1 (blank)</span></div>
             <div class="dlg__foot">
-              <button class="btn btn--primary btn--disabled" type="button" aria-disabled="true" aria-describedby="s12-print-tip" data-copy="s12.dlg.print">
+              <button class="btn btn--primary" type="button" id="s12-print" aria-describedby="s12-print-tip" data-copy="s12.dlg.print">
                 <span class="icon icon--printer" aria-hidden="true"></span>PRINT
               </button>
-              <span class="tip micro" id="s12-print-tip" data-copy="s12.dlg.print.tip">Nothing to print. Nothing is for sale.</span>
+              <span class="tip micro" id="s12-print-tip" data-copy="s12.dlg.print.tip">Prints one blank page. Really.</span>
             </div>
+          </div>
           </div>
 
 
@@ -1088,6 +1091,8 @@
     <span data-copy="s00.sr.loading">Loading.</span>
     <span data-copy="s00.sr.loaded">Loaded.</span>
     <span data-copy="ruler.readout">{n} mm</span>
+    <span data-copy="s12.dlg.printed.one">Printed. It is identical.</span>
+    <span data-copy="s12.dlg.printed">Printed 1 of {n}. The rest are identical.</span>
     <span data-copy="ruler.end">297 mm. End of sheet.</span>
     <span data-copy="ruler.top">0 mm. Blank again.</span>
     <span data-copy="ream.status">{n} left in this ream.</span>

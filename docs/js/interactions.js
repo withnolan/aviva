@@ -398,6 +398,20 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     if (p < 2.3) showModel(p < 0.8 ? 'base' : p < 1.4 ? 'pro' : p < 2.0 ? 'max' : 'base', false);
   };
 
+  // PRINT: a blank sheet feeds out of the dialog, then the browser's own print dialog opens with one blank A4 page (print.css)
+  const print12 = $('#s12-print'), sheet12 = $('#s12-sheet'), tip12 = $('#s12-print-tip');
+  if (print12) print12.addEventListener('click', () => {
+    if (print12.busy) return;
+    print12.busy = true; E.size.user = true;             // the preview must not change the model meanwhile
+    sheet12.classList.remove('is-out'); void sheet12.offsetWidth; sheet12.classList.add('is-out');   // from the start again
+    setTimeout(() => {
+      window.print();                                    // blocks until the visitor prints or cancels
+      const n = MODELS[E.size.model].n;
+      tip12.textContent = sr12.textContent = n === 1 ? copy('s12.dlg.printed.one') : copy('s12.dlg.printed', { n });
+      tip12.classList.add('is-in'); print12.busy = false;
+    }, reduce ? 50 : 1300);
+  });
+
   /* s03 coda (T10): the DARK MODE switch. Scroll turns it on at 5.4 vh; the visitor can flip it either way; it goes off
      as the coda ends (6.6 vh). The blacklight crossfades over 0.6 s (world: system.setUV) */
   const dm = $('#s03-dm'), dmV = $('#s03-dm-v'), dmSr = $('#s03-dm-sr');
