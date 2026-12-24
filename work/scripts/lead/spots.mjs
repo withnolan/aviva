@@ -6,5 +6,5 @@ const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', a
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 p.on('pageerror', (e) => console.log('pageerror', e.message));
 await p.goto(`${base}/?nointro${process.env.TIER ? '&tier=' + process.env.TIER : ''}`); await p.waitForTimeout(12000); await p.mouse.move(1300, 700);
-for (const y of ys) { const d = +y - await p.evaluate(() => scrollY); await p.mouse.wheel(0, d); await p.waitForTimeout(6000); console.log(y, '->', await p.evaluate(() => Math.round(scrollY))); await p.screenshot({ path: `${out}/${y}.jpg`, type: 'jpeg', quality: 85 }); }
+for (const y of ys) { const d = +y - await p.evaluate(() => scrollY); await p.mouse.wheel(0, d); await p.waitForTimeout(+(process.env.WAIT || 6000)); console.log(y, '->', await p.evaluate(() => Math.round(scrollY))); await p.screenshot({ path: `${out}/${y}.jpg`, type: 'jpeg', quality: 85 }); }
 await b.close();

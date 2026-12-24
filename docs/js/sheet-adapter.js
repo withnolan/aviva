@@ -11,7 +11,7 @@
 //   paper.setFloorPrint({ center, width, opacity, visible })   paper.loadFloorPrint(url)
 //   paper.setGround(color)                       the studio colour (backdrop + clear colour), every frame
 //   paper.pick(sheet, raycaster)                 → { u, v, face } | null   (ray–plane in the sheet's frame)
-//   paper.prepare(renderer, scene, camera)       precompile every material variant behind the loader
+//   paper.prepare(renderer, obj, camera, scene)  precompile an object's materials, opaque and transparent
 //   paper.warmCrumple(renderer, scene, camera, sheets)   after the reveal: fetch the baked crumple, build + compile it
 //   paper.ensureMacro()                          the s07 fibre layers (real module; no-op on the placeholder)
 //
@@ -80,16 +80,13 @@ function pinLights(rig) {
   if (rig.key && rig.shadowEnabled) rig.key.castShadow = true;
 }
 
-/** precompile: three compiles only visible objects, and `transparent` is part of the program key, so compile
- *  everything twice (opaque, then transparent) with every object made visible for the call. */
-function prepare(renderer, scene, camera, setAllTransparent) {
-  const hidden = [];
-  scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-  const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
-  const run = () => (parallel ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera)));
-  return run()
-    .then(() => { if (setAllTransparent) { setAllTransparent(true); return run(); } return null; })
-    .finally(() => { if (setAllTransparent) setAllTransparent(false); for (const o of hidden) o.visible = false; });
+/** precompile `obj` for the scene's lights: opaque, then transparent (`transparent` is part of the program key). Only the
+ *  call itself needs the state, so it is put back at once: frames drawn while the programs link never see it. */
+function prepare(renderer, obj, camera, scene, setAllTransparent) {
+  const run = () => (renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(obj, camera, scene) : Promise.resolve(renderer.compile(obj, camera, scene)));
+  const a = run();
+  setAllTransparent(true);
+  try { return Promise.all([a, run()]); } finally { setAllTransparent(false); }
 }
 
 /* ------------------------------------------------------------------------------------------------ placeholder */
@@ -123,7 +120,7 @@ function wrapPlaceholder(sys, renderer) {
     pick,
     ensureMacro() {},
     warmCrumple: async () => false,
-    prepare: (r, scene, camera) => prepare(r, scene, camera, (on) => {
+    prepare: (r, obj, camera, scene) => prepare(r, obj, camera, scene, (on) => {
       for (const w of wrapped) { const m = w.raw.material; m.transparent = on; m.needsUpdate = true; }
     }),
     dispose: () => sys.dispose(),
@@ -188,7 +185,7 @@ function wrapReal(sys, m, renderer) {
     ensureMacro() {
       try { sys.ensureMacro && sys.ensureMacro(); sys.ensureFibreGeo && sys.ensureFibreGeo(); } catch (e) { console.warn('[aviva] macro textures:', e && e.message); }
     },
-    prepare: (r, scene, camera) => prepare(r, scene, camera, (on) => { for (const w of wrapped) w._setTransparent(on, true); }),
+    prepare: (r, obj, camera, scene) => prepare(r, obj, camera, scene, (on) => { for (const w of wrapped) w._setTransparent(on, true); }),
     /**
      * The baked crumple loads on first use (Regenerate, an Arena vote): a 160 KB fetch, then a shader compile in the
      * middle of the gesture. Called once the page is idle after the reveal, this does both ahead of time: the module

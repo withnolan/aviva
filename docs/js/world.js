@@ -33,6 +33,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   stage.applyRig();
   onProgress(0.42);
 
+  const breathe = () => new Promise((res) => setTimeout(res, 0));   // between build steps: the loader's drawing keeps moving
   async function build() {
     const paper = await createPaper(stage.renderer, { tier });
     onProgress(0.62);
@@ -53,18 +54,22 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     }
     // s02 (T8): the metrology bench, and the point light the cursor slides along the 0.1 mm edge (always in the
     // scene at intensity 0 elsewhere: the light count is part of every material's program, so it never recompiles)
+    await breathe();
     let bench = null;
     try { bench = paper.createBench({ stackCount: 10 }); } catch (e) { console.warn('[aviva] bench:', e && e.message); }
     if (bench) { stage.scene.add(bench.object); bench.object.visible = false; }
+    await breathe();
     let board = null;                                      // s03 (T9): the drafting board under the writing slope
     try { board = paper.createDraftingBoard(); } catch (e) { console.warn('[aviva] board:', e && e.message); }
     if (board) { stage.scene.add(board.object); board.object.visible = false; if (board.setRule) board.setRule(-0.215); }   // the rule parks low, clear of the status line
+    await breathe();
     let portrait = null;                                   // s12 (T24): the family portrait, three plinths and stacks
     try { portrait = createPortrait({ sys: paper.raw }); } catch (e) { console.warn('[aviva] portrait:', e && e.message); }
     if (portrait) stage.scene.add(portrait.object);
     let lineup = null;                                     // s12: the lineup's growing stack behind the hero sheet
     try { lineup = createLineup({ sys: paper.raw }); } catch (e) { console.warn('[aviva] lineup:', e && e.message); }
     if (lineup) stage.scene.add(lineup.object);
+    await breathe();
     let gens = null;                                       // s08 (T34): the generations stage, on a lit ink floor
     try { gens = paper.raw && paper.raw.createGenerations ? paper.raw.createGenerations({ spacing: 0.26, curve: 0.12, balanceAt: [1.02, 0, 0.18] }) : null; } catch (e) { console.warn('[aviva] generations:', e && e.message); }
     if (gens) { gens.object.add(createInkFloor()); gens.object.visible = false; stage.scene.add(gens.object); }
@@ -74,6 +79,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     try { flock = paper.raw && paper.raw.createFlock ? paper.raw.createFlock({ count: 24, size: 1.2, speed: 2.3 }) : null; } catch (e) { console.warn('[aviva] flock:', e && e.message); }
     if (flock) { flock.object.visible = false; stage.scene.add(flock.object); }
     // s10 (T15/T16): the arena and its audience of cranes (no downloads: built here, compiled behind the loader)
+    await breathe();
     let arena = null;
     try {
       if (paper.raw && paper.raw.createArena) {
@@ -102,7 +108,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const props = { numerals, line, drop, bleed, pipette, inkBack };
     const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, board, portrait, lineup, gens, flock, arena } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
-    return { paper, A, B, F, O, hero, bench, props, paint, state, springs, choreo };
+    return { paper, A, B, F, O, hero, bench, boardObj: board && board.object, props, paint, state, springs, choreo };
   }
 
   let dofRT = null, dof = null;
@@ -118,12 +124,13 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     await prepare();
   }
 
-  /** compile every material behind the loader, and the fibre layers The Bleed needs */
+  /** behind the loader: only what the opening shows. Everything else waits for warm(), after the intro: linking the whole
+   *  site's shaders up front kept the GPU busy through the loading screen and the opening animation */
   async function prepare() {
-    try { W.paper.ensureMacro(); } catch { /* optional */ }
     try { W.choreo.prime(); } catch (e) { console.warn('[aviva] prime:', e && e.message); }
-    try { lightsOn(); await W.paper.prepare(stage.renderer, stage.scene, stage.camera); }
-    catch (e) { console.warn('[aviva] precompile:', e && e.message); } finally { lightsRestore(); }
+    for (const o of [W.paper.raw && W.paper.raw.backdrop, W.hero && W.hero.object, W.A.object]) if (o) await precompile(o);
+    const four = W.hero && W.hero.four;                  // the "4" fades in: its transparent variant too
+    if (four) { const m = four.mesh.material; m.transparent = true; const p = precompile(four.mesh); m.transparent = false; await p; }
     dirty = 4;
   }
 
@@ -229,12 +236,12 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     return s05P;
   }
   /** compile an object's materials before its first frame (in parallel where the browser can; else three warns) */
-  async function precompile(obj) {
+  async function precompile(obj, rt = null) {
     try {
       const r = stage.renderer;
-      lightsOn();                                   // compile for the same light set the frames will use
-      if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) { const p = r.compileAsync(obj, stage.camera, stage.scene); lightsRestore(); await p; }
-      else { r.compile(obj, stage.camera, stage.scene); lightsRestore(); }
+      lightsOn(); r.setRenderTarget(rt);             // compile for the light set and the target the frames will use
+      if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) { const p = r.compileAsync(obj, stage.camera, stage.scene); lightsRestore(); r.setRenderTarget(null); await p; }
+      else { r.compile(obj, stage.camera, stage.scene); lightsRestore(); r.setRenderTarget(null); await new Promise((res) => setTimeout(res, 30)); }
     } catch { /* compiles on first use */ }
   }
   /** s09 (T19): the six standees (~0.7 MB of illustrations) are built when the visitor nears s08, not at boot */
@@ -270,17 +277,30 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     return cleanupP;
   }
 
-  /** once the page is idle after the reveal: the baked crumple (Regenerate, the Arena) is fetched and compiled ahead
-   *  of the first gesture. Reduced motion never crumples (a fade-swap instead), so it skips the download. */
+  /** in the loader's spare time, then once the intro is over (never during it): the rest of the site's shaders, three at a
+   *  time and roughly in scroll order, so the page keeps its frame rate; then the baked crumple (Regenerate, the Arena), fetched and compiled ahead of the first
+   *  gesture. Reduced motion never crumples (a fade-swap instead), so it skips the download. */
   async function warm() {
-    if (warmed || !W || reduced || !FEATURES.paperCrumple) return false;
+    if (warmed || !W) return false;
     warmed = true;
     let ok = false;
-    // the s02 rack focus draws the scene into a render target, where three uses other shader variants (no tone
-    // mapping): compile those first, while the page is idle after the intro, not as a 2 s freeze on the way into s02
-    try { const r = stage.renderer; r.setRenderTarget(ensureDofRT(r)); lightsOn(); await W.paper.prepare(r, stage.scene, stage.camera); }
-    catch (e) { console.warn('[aviva] dof warm-up:', e && e.message); }
-    finally { stage.renderer.setRenderTarget(null); lightsRestore(); }
+    const w = W, r = stage.renderer, p = w.props, seen = new Set(), gone = () => W !== w || lost;
+    const landed = async () => { while (!E.intro.done && !gone()) await new Promise((res) => setTimeout(res, 100)); };
+    const each = async (root, rt) => {
+      const q = []; root && root.traverse((o) => { const k = o.material && o.material.uuid + (rt ? 'rt' : ''); if (k && !seen.has(k)) { seen.add(k); q.push(o); } });
+      await Promise.all([0, 1, 2].map(async () => { for (let m; !gone() && (m = q.shift());) { if (E.intro.started) await landed(); await precompile(m, rt); } }));
+    };
+    await each(w.bench && w.bench.object);
+    // the s02 rack focus draws the scene into a render target, where three uses other shader variants (no tone mapping)
+    if (!reduced) for (const o of [w.paper.raw && w.paper.raw.backdrop, w.bench && w.bench.object, w.A.object]) await each(o, ensureDofRT(r));
+    await each(w.boardObj);
+    await landed();
+    try { w.paper.ensureMacro(); } catch { /* optional: the fibre layers The Bleed needs */ }
+    await each(p.numerals.mesh); await each(p.line.group);
+    await each(stage.scene);
+    if (gone()) return false;
+    try { lightsOn(); const t = w.paper.prepare(r, w.A.object, stage.camera, stage.scene); lightsRestore(); await t; } catch (e) { console.warn('[aviva] precompile:', e && e.message); }
+    if (reduced || !FEATURES.paperCrumple || gone()) return false;
     try { ok = await W.paper.warmCrumple(stage.renderer, stage.scene, stage.camera, [W.A, W.B]); }
     catch (e) { console.warn('[aviva] crumple warm-up:', e && e.message); }
     await ensureRelief();                              // T30: the relief's variant, while the hero is hidden
