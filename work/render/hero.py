@@ -1,8 +1,9 @@
-"""s01, the opening: the five folded sheets that spell AVIVA, standing in a sunlit gallery (LETTER_LAYOUT in docs/js/paper/letters.js)."""
+"""s01, the opening: the five folded sheets that spell AVIVA, standing in a sunlit gallery (LETTER_LAYOUT in docs/js/paper/letters.js).
+--cam=bin: the same room for s13b, at the end of the day, seen over the paper bin (docs/js/evening.js); passes empty and shade."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 out = sys.argv[1]; W = arg('w', 960); H = arg('h', 456); SPP = arg('spp', 40)
-s = reset()
+s = reset(); BIN = arg('cam', '') == 'bin'
 CAP, GAP, LW, DEPTH, VH, BASE, PITCH, FOV, AIM = 0.141, 0.22, 0.092, 0.210, 0.30, 0.66, -6, 30, 12
 D = (CAP / VH) / (2 * math.tan(math.radians(FOV / 2))) * math.cos(math.radians(PITCH)); g = GAP * CAP
 chars = 'AVIVA'; w = [0 if c == 'I' else LW for c in chars]; front = [0] * 5
@@ -56,10 +57,11 @@ ZW = -arg('wall', 0.95)
 mesh('floor', [V(-6, 0, 5), V(6, 0, 5), V(6, 0, ZW), V(-6, 0, ZW)], [(0, 1, 2, 3)], floor)
 wo = mesh('wall', [V(-6, 0, ZW), V(6, 0, ZW), V(6, 4, ZW), V(-6, 4, ZW)], [(0, 1, 2, 3)], wall); wo.visible_shadow = False
 # the sun through a tall window on the left, as a gobo of mullions; a cool sky fill from the right and above
-sd = V(arg('sunx', -0.62), arg('sunh', 0.46), arg('sunz', -0.62)).normalized()
-sun = light('SUN', sd * 4, Vector((0, 0, 0)), arg('sun', 28.0), tuple(float(x) for x in arg('sunc', '1.0,0.80,0.56').split(',')), angle=arg('soft', 0.7))
+sd = V(arg('sunx', 0.62 if BIN else -0.62), arg('sunh', 0.24 if BIN else 0.46), arg('sunz', -0.62)).normalized()
+sun = light('SUN', sd * 4, Vector((0, 0, 0)), arg('sun', 34.0 if BIN else 28.0), tuple(float(x) for x in arg('sunc', '1.0,0.60,0.30' if BIN else '1.0,0.80,0.56').split(',')), angle=arg('soft', 0.7))
 blk = Mat('gobo'); black = blk.surface(blk.n('ShaderNodeBsdfDiffuse', Color=(0.7, 0.69, 0.66)))
-POOL = dict(o=(arg('ox', -0.66), arg('oz', 0.30)), u=(arg('ux', 1.42), arg('uz', 0.06)), w=(arg('wx', -0.16), arg('wz', -0.86)), nu=arg('nu', 4), nw=arg('nw', 2), bar=arg('mb', 0.026))
+PO = (1.00, -0.66, -1.24, 1.24, -0.82, 0.0) if BIN else (-0.66, 0.30, 1.42, 0.06, -0.16, -0.86)
+POOL = dict(o=(arg('ox', PO[0]), arg('oz', PO[1])), u=(arg('ux', PO[2]), arg('uz', PO[3])), w=(arg('wx', PO[4]), arg('wz', PO[5])), nu=arg('nu', 3 if BIN else 4), nw=arg('nw', 3 if BIN else 2), bar=arg('mb', 0.026))
 if arg('gobo', 1):
     n = sd; O, U_, W_ = POOL['o'], POOL['u'], POOL['w']
     def at(a, b):             # pool coordinates (0..1) -> the mask plane 2.4 m up the sunbeam
@@ -76,6 +78,16 @@ light('AREA', V(1.6, 1.9, 1.6), V(0, 0.1, 0), arg('fill', 0.4), (0.80, 0.88, 1.0
 # a dim soft box behind the camera, seen only in reflections: the brass gets a gradient instead of a flat front
 em = Mat('box'); sb = mesh('softbox', [V(-1.6, 0.5, 2.6), V(0.9, 0.5, 2.6), V(0.9, 1.9, 2.2), V(-1.6, 1.9, 2.2)], [(0, 1, 2, 3)], em.surface(em.n('ShaderNodeEmission', Color=(0.80, 0.87, 1.0), Strength=arg('box', 0.9))))
 sb.visible_camera = sb.visible_diffuse = sb.visible_shadow = sb.visible_transmission = False
+if BIN:                       # the foot of the wall: a skirting board and a socket nobody uses
+    wh = Mat('white'); white = wh.surface(wh.n('ShaderNodeBsdfPrincipled', Base__Color=srgb('#74767d'), Roughness=0.4))
+    def block(name, x0, x1, y0, y1, d, m, r=0.002):
+        bpy.ops.mesh.primitive_cube_add(size=1); o = bpy.context.object; o.name = name; o.location = V((x0 + x1) / 2, (y0 + y1) / 2, ZW + d / 2); o.scale = (x1 - x0, d, y1 - y0)
+        o.visible_shadow = False; b = o.modifiers.new('b', 'BEVEL'); b.width = r; b.segments = 3; o.data.materials.append(m); return o
+    block('skirting', -6, 6, 0, 0.075, 0.014, white, 0.004); block('socket', 0.86, 1.01, 0.27, 0.35, 0.009, white, 0.003)
+    hole = Mat('hole'); dark = hole.surface(hole.n('ShaderNodeBsdfDiffuse', Color=(0.01, 0.01, 0.012)))
+    for cx in (0.898, 0.972):
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.019, depth=0.0006, location=V(cx, 0.31, ZW + 0.0094), rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(white); bpy.context.object.visible_shadow = False
+        for dx in (-0.0095, 0.0095): bpy.ops.mesh.primitive_cylinder_add(radius=0.0026, depth=0.0008, location=V(cx + dx, 0.31, ZW + 0.0098), rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(dark); bpy.context.object.visible_shadow = False
 # what this pass shows: beauty (everything), full (the room, the letters unseen but still casting and reflecting),
 # empty (the room in the sun), shade (the room without the sun), letters (the sheets and the 4 alone, on alpha)
 PASS = arg('pass', 'beauty'); room = [o for o in s.objects if o.name in ('floor', 'wall')]
@@ -92,7 +104,10 @@ if PASS == 'letters':
 # camera can pull back and tilt up inside it. FRUSTUM: left/right, bottom, top as tangents (docs/js/gallery.js has them too)
 viewH = CAP / VH; dist = viewH / (2 * math.tan(math.radians(FOV / 2))); p = math.radians(PITCH)
 ty = (BASE - 0.5) * viewH; tgt = V(0, ty, hd); pos = V(0, ty - math.sin(p) * dist, hd + math.cos(p) * dist)
-if arg('plate', 0):
+if BIN:
+    X, B, T_ = 0.66, -0.38, 0.275; hh = T_ - B; pos, tgt = V(-0.06, 0.55708, 1.55247), V(-0.06, 0.17, 0); H = round(W * hh / (2 * X))
+    camera(pos, tgt, 2 * math.degrees(math.atan(hh / 2)), 2 * X / hh, dof=1.62, fstop=arg('f', 11.0), shift_y=(T_ + B) / 2 / hh)
+elif arg('plate', 0):
     X, B, T_ = 0.74, -0.285, 0.60; hh = T_ - B
     cam = camera(pos, tgt, 2 * math.degrees(math.atan(hh / 2)), 2 * X / hh, dof=dist * 0.985, fstop=arg('f', 9.0) if PASS != 'letters' else 64)
     cam.data.shift_y = (T_ + B) / 2 / hh; H = round(W * hh / (2 * X))

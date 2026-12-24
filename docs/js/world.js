@@ -15,6 +15,7 @@ import { createBench } from './bench.js';
 import { createDesk } from './desk.js';
 import { createWall } from './wall.js';
 import { createWood } from './wood.js';
+import { createEvening } from './evening.js';
 import { createTheatre } from './theatre.js';
 import { createDrop, createBleed, createPipette, createInkBackdrop } from './props.js';
 import { createPortrait, createLineup } from './portrait.js';
@@ -96,7 +97,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // count is part of every material's program, so it never recompiles)
     const rim = new THREE.PointLight('#eef3ff', 0, 0.3, 2); rim.name = 's02.rim'; stage.scene.add(rim);
     const wall = createWall();                                                                           // s04: and its
-    const wood = createWood(), hall = createTheatre(); stage.scene.add(wood.object, hall.object);         // s14: the birch wood; s08, s09: the stage
+    const wood = createWood(), hall = createTheatre(), eve = createEvening(); stage.scene.add(wood.object, hall.object, eve.object);   // s14: the birch wood; s08, s09: the stage; s13b: the evening room
     const drop = createDrop(), pipette = createPipette();   // s07 (T14): the glass dropper
     const bleed = paper.raw && paper.raw.createBleed ? paper.raw.createBleed() : createBleed();   // the module's ink front at screen scale
     stage.scene.add(wall.object, wall.line.group, drop, pipette.group);
@@ -111,9 +112,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const springs = new Springs(state);
     springs.direct = reduced;
     const props = { wall, line: wall.line, drop, bleed, pipette, inkBack };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, arena, gallery, wood, hall } });
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, arena, gallery, wood, hall, eve } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
-    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, props, paint, state, springs, choreo };
+    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, eve, props, paint, state, springs, choreo };
   }
 
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
@@ -299,7 +300,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     await each(w.bench.object); await each(w.desk.object);
     await landed();
     // the photographed sets, in scroll order; without its pictures a section plays on the plain dark ground
-    for (const set of [w.bench, w.desk, p.wall, w.hall, w.wood]) try { await set.load(r); dirty = Math.max(dirty, 1); } catch (e) { console.warn('[aviva] set:', e && e.message); }
+    for (const set of [w.bench, w.desk, p.wall, w.hall, w.eve, w.wood]) try { await set.load(r); dirty = Math.max(dirty, 1); } catch (e) { console.warn('[aviva] set:', e && e.message); }
     try { w.paper.ensureMacro(); } catch { /* optional: the fibre layers The Bleed needs */ }
     await each(p.wall.object); await each(p.line.group);
     try { await r.compileAsync(lensScene, stage.camera); } catch { /* built on first use */ }

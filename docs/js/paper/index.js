@@ -20,8 +20,6 @@ import { Sheet } from './sheet.js';
 import { Stack } from './stack.js';
 import { createBleed } from './bleed.js';
 import { Letters, LETTER_LAYOUT } from './letters.js';
-import { WeightsCase } from './weights.js';
-import { DryingLine } from './line.js';
 import { Arena } from './arena.js';
 import { CraneCrowd } from './crowd.js';
 import { ReviewSet } from './reviews.js';
@@ -38,8 +36,6 @@ export { LIGHT_PRESETS, blendPresets, folds, Sheet, Stack };
 export { createPencil } from './pencil.js';
 export { createBleed } from './bleed.js';
 export { Letters, LETTER_LAYOUT } from './letters.js';
-export { WeightsCase, WEIGHTS } from './weights.js';
-export { DryingLine } from './line.js';
 export { Arena, ARENA } from './arena.js';
 export { CraneCrowd } from './crowd.js';
 export { ReviewSet, REVIEWERS } from './reviews.js';
@@ -168,8 +164,6 @@ export async function createPaperSystem(renderer, opts = {}) {
     createStack(o = {}) { return new Stack(sys, o); },
     /** the hero: AVIVA in five folded sheets + the graphite "4" (letters.js; brief 10.3) */
     createLetters(o = {}) { return new Letters(sys, o); },
-    /** the s04 calibration-weights case (weights.js; T12): eight weights = 4.99 g, walnut case, tweezers */
-    /** the s04 drying line (line.js; T13): clips, swinging outputs, the cursor's breeze */
     /** the s10 arena (arena.js; T15): stage, lecterns A / B with easels, spotlight cones, the board housing */
     /** the s10 audience (crowd.js; T16): 300 instanced cranes, applaud(), lookAt(), update(dt) */
     createCraneCrowd(crowd, o = {}) { return new CraneCrowd(sys, crowd, o); },
@@ -190,8 +184,6 @@ export async function createPaperSystem(renderer, opts = {}) {
     /** the s06b crease relief (relief.js; T30): the dart's 7 creases as relief on a sheet; set({ draw, k }), preview(n, t), pick(ray), update(dt) */
     createCreaseRelief(sheet, o = {}) { return new CreaseRelief(sheet, o); },
     createArena(o = {}) { return new Arena(sys, o); },
-    createLine(o = {}) { return new DryingLine(sys, o); },
-    createWeightsCase(o = {}) { return new WeightsCase(sys, o); },
     /** The Bleed's full-screen carry (bleed.js): a drop-in for the site's props.createBleed(), in the module's ink colours */
     createBleed(o = {}) { return createBleed({ ink: colors.ink, inkDeep: colors.inkDeep, ...o }); },
     stacks: new Set(),

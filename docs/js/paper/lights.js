@@ -103,6 +103,9 @@ export const LIGHT_PRESETS = {
   letters: P({ key: { dir: D(-0.6, 0.55, 0.58), dist: 1.6, color: '#fff7ef', intensity: 1.5, angle: 0.75, softness: 9 }, fill: { dir: D(0.9, 0.25, 0.35), color: '#eaf0ff', intensity: 0.3 },
     rim: { dir: D(0.3, 0.5, -0.8), intensity: 0.2, color: '#ffffff' }, env: 0.48, exposure: 1.0, backdrop: { pool: 0.06 }, contact: { contact: 0.45, mid: 0.36, soft: 0.26 } }),
 
+  // s13b: that room at the end of the day (evening.js), the last sun low from behind on the right; view space at its camera's -14 deg
+  evening: P({ key: { dir: D(0.682, 0.421, -0.598), dist: 4, color: '#ffc48c', intensity: 2.7, angle: 0.3, penumbra: 0.3, softness: 3 }, fill: { dir: D(-0.35, 0.1, 0.93), color: '#93a4c8', intensity: 0.3 },
+    back: { intensity: 0 }, rim: { intensity: 0 }, env: 0.4, exposure: 1.0, contact: { contact: 0, mid: 0, soft: 0, wall: 0 } }),
   // the hero's room (gallery.js, a rendered picture): a low evening sun from behind on the left, through a window, and cool sky
   // light from the front. These light the live sheets as the picture is lit; `galleryShade` is the same room before the sun.
   // Directions are in view space at the rest camera's pitch (-6 deg)

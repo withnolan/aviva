@@ -5,7 +5,7 @@ while (q.length) {
   const u = q.shift(); if (seen.has(u)) continue; seen.set(u, 1);
   const r = await fetch(u); if (!r.ok && !u.endsWith('404.html')) { bad.push(`${r.status} ${u}`); await r.arrayBuffer(); continue; }
   if (!/html|css/.test(r.headers.get('content-type') || '')) { await r.arrayBuffer(); continue; }
-  const t = (await r.text()).replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '');
+  const t = (await r.text()).replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').replaceAll('content="https://withnolan.github.io/aviva/', `src="${base}`);   // the share picture too
   const ids = new Set([...t.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   for (const m of t.matchAll(/(?:href|src|data-src|poster)="([^"]+)"|url\(["']?([^"')]+)["']?\)/g)) {
     const h = (m[1] || m[2]).replace(/&amp;/g, '&'); if (/assets\/fallback\/f\d/.test(h)) continue;   // stills that are switched off (config.js fallbackStills)

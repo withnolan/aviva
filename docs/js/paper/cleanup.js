@@ -53,7 +53,7 @@ export class Cleanup {
     const rims = new THREE.Mesh(new THREE.TorusGeometry(B.R1, 0.004, 8, 64).rotateX(Math.PI / 2).translate(0, B.H, 0), steel);
     const foot = new THREE.Mesh(new THREE.TorusGeometry(B.R0, 0.005, 8, 64).rotateX(Math.PI / 2).translate(0, 0.004, 0), steel);
     const base = new THREE.Mesh(new THREE.CircleGeometry(B.R0, 48).rotateX(-Math.PI / 2).translate(0, 0.005, 0), steel);
-    const lab = new THREE.Mesh(new THREE.CylinderGeometry(B.R1 * 0.93 + 0.002, B.R1 * 0.93 + 0.002, 0.045, 24, 1, true, -0.38, 0.76).translate(0, B.H * 0.62, 0),
+    const lab = new THREE.Mesh(new THREE.CylinderGeometry(B.R1 * 0.93 + 0.0045, B.R1 * 0.93 + 0.0045, 0.045, 24, 1, true, -0.38, 0.76).translate(0, B.H * 0.62, 0),
       new THREE.MeshStandardMaterial({ map: labelTexture(), roughness: 0.8, side: THREE.DoubleSide }));
     for (const m of [wall, rims, foot, base, lab]) { m.position.add(B.c); m.castShadow = true; m.receiveShadow = true; this.object.add(m); }
     this.bodies = []; this._spare = []; this._push = null;

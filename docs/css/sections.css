@@ -783,10 +783,10 @@
    the section as the camera lifts to the s14 sheet */
 .s13b {
   min-height: calc(0.9 * var(--vh100));
-  padding-top: calc(var(--nav-h) + 24vh);
+  padding-top: calc(var(--nav-h) + 10vh);
   box-sizing: border-box;
 }
-.s13b__copy { position: sticky; top: calc(var(--nav-h) + 24vh); width: min(440px, 34vw); }
+.s13b__copy { position: sticky; top: calc(var(--nav-h) + 10vh); width: min(440px, 34vw); }
 .s13b__count { font-variant-numeric: tabular-nums; }
 .s13b__body { margin-top: var(--space-4); color: var(--text-muted); }
 
@@ -838,7 +838,7 @@
   transition: opacity 900ms var(--ease-out), visibility 0s linear 900ms;
 }
 .s14__credit.is-on { opacity: 1; visibility: visible; transition-delay: 0s; }
-.is-day .s14__credit .lead, .is-day .s14__status, .is-day .s14__ga { color: #2A2030; text-shadow: 0 0 20px rgba(255, 238, 222, 0.75); }
+.is-day .s14__credit .lead, .no-webgl .s14__credit .lead, .is-day .s14__status, .is-day .s14__ga { color: #2A2030; text-shadow: 0 0 20px rgba(255, 238, 222, 0.75); }
 .s14__credit .btn .icon { margin-left: 2px; }
 
 /* ======================= s15 · footer ======================= */

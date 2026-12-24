@@ -8,6 +8,7 @@ import { E, INTRO } from './events.js';
 import { DEG, A4, STAGE, DMAX, heroFraming } from './scene.js';
 import { PORTRAIT } from './portrait.js';
 import { SHOT } from './bench.js';
+import { EVENING } from './evening.js';
 import { FEATURES } from './config.js';
 
 const FLOOR_ANCHOR = new THREE.Vector3(0, 0, 0);
@@ -23,10 +24,9 @@ const LOOPED = new Set(['s04', 's08', 's14']);    // sections with time-based mo
 // radius in world metres
 const FLOCK = { x0: -16, x1: 118, yA: 27, yB: 17.5, depth: 2.9, scale: 0.32, roll: 35, avoidR: 0.16 };
 // s13b (T37): the cleanup sits at the world origin on the studio floor (its group's frame is the world's: the module's
-// push() takes world points). SHOT13B frames it from the front left at a low angle (pitch -20 deg, brief 2B), the bin
+// push() takes world points). The room it stands in brings its own shot (evening.js), the bin
 // right of centre and the copy on the left; drip: seconds between two items landing
-const CLEAN = { bin: new THREE.Vector3(0.2, 0.12, -0.06), drip: 0.32, extent: 0.95 };
-const SHOT13B = { x: 0.1, y: 0.1, z: 0.02, dist: 1.5, pitch: -20, yaw: -16, sx: 60, sy: 55 };
+const CLEAN = { at: new THREE.Vector3(-0.12, 0.1, 0.22), drip: 0.32, extent: 1.5 };      // at, extent: the key's shadow window, over the bin and its long shadow
 // s13 (T36): the printout lies on the studio floor in front of the stage (the cleanup's camera never sees it; the hero
 // waits above the frame). The shot looks down at it at 35 deg (never straight down, #1) and holds its centre on the
 // page band (ui.js measures it: E.layout.s13), so the pages scroll with the page; sy is clamped once the band has left
@@ -49,7 +49,7 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, arena = null, gallery = null, wood = null, hall = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, arena = null, gallery = null, wood = null, hall = null, eve = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
@@ -151,6 +151,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   // key, fade: its light and its fade in from the ground; open: mm between the jaws; px, py, lamp: the cursor, a little behind (apply)
   ctx.bench = { on: false, key: 0, fade: 0, open: 3.1, stackOn: false, px: 0, py: 0, lamp: 0 };
   ctx.rimOn = 0;
+  ctx.eve = { on: false, fade: 0 };                                          // s13b's evening room (evening.js)
   ctx.hall = { on: false, fade: 0, wash: 0, x: 0, k: 0 };                   // s08 and s09's stage (theatre.js): wash = the whole row lit (s08); x, k = the follow spot, eased
   ctx.wood = { on: false, fade: 0, dawn: 0, px: 0, py: 0 };                  // s14's birch wood (wood.js)
   ctx.tint = null;                                                        // the wall's paint: the page's ground, a moment behind it
@@ -509,9 +510,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const k = seg(p, 1.7, 2.0);
       if (printout && !ctx.reduce) printClaim(S);                    // T36: the printout shot, its centre on the page band
       if (k > 0) cleanClaim(S, smooth(k), false);
-      // the printout keeps the print room's neutral key (studio white: a warm key turns the pages cream, #24), then the
-      // cleanup's warm top light
-      S.light('s12', 1 - k); if (k > 0) S.light('card6', k);
+      // the printout keeps the print room's neutral key (studio white: a warm key turns the pages cream, #24), then the evening sun
+      const sun = seg(k, 0, 0.4); S.light('s12', 1 - sun); if (sun > 0) S.light('evening', sun);      // before the room shows: its shadows never swing
       S.setEnum('A.gen', 's13');
     },
     s13b(S, p) {
@@ -521,7 +521,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       cleanClaim(S, 1 - smooth(lift), true);
       S.many('A.', { on: lift > 0.75 ? 1 : 0, op: 1, x: 50, y: lerp(126, 104, lift), size: ctx.M ? 32 : 42, rx: 0, ry: 180, rz: 0, plane: 0, paint: 1, dot: 1 });
       S.setEnum('A.paintFace', -1);
-      S.light('card6', 1 - lift); if (lift > 0) S.light('predawn', lift);
+      const gone = seg(lift, 0.6, 1); S.light('evening', 1 - gone); if (gone > 0) S.light('predawn', gone);
       S.setEnum('A.gen', 's14');
     },
     s14(S, p) {
@@ -566,7 +566,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   /* s13/s13b (T37): the cleanup's shot at weight w; drip: the debris may start landing */
   function cleanClaim(S, w, drip) {
     if (!cleanup) return;                           // no cleanup (FEATURES.cleanup off, or not built yet): the stage camera
-    S.many('shot.', { w, x: SHOT13B.x, y: SHOT13B.y, z: SHOT13B.z, dist: SHOT13B.dist, pitch: SHOT13B.pitch, yaw: SHOT13B.yaw, sx: SHOT13B.sx, sy: SHOT13B.sy });
+    S.many('shot.', { w, ...EVENING }); Object.assign(ctx.eve, { on: true, fade: w });
     const C = ctx.clean, Pq = E.pointer, on = !!cleanup && w > 0.02;
     C.on = C.on || on;                              // s13 and s13b may both claim it in their blend window
     if (!on) return;
@@ -600,7 +600,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
-    ctx.wall.want = 0; ctx.conf.on = false; ctx.relief.on = false; ctx.wood.on = false; ctx.hall.on = false;
+    ctx.wall.want = 0; ctx.conf.on = false; ctx.relief.on = false; ctx.wood.on = false; ctx.hall.on = false; ctx.eve.on = false;
     state.reset();
     let total = 0;
     for (const s of secs) {
@@ -899,6 +899,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       W.set({ tint: T, pan: [g('O.offset') * outputSpacing(size.w) / 100 * 2 * LINE_D * t * size.aspect, (g('N.y') - 50) / 50 * hy], half: [hx, hy], text: [hx * (M ? 0.9 : 0.9375 * Math.min(1, FRAME / size.aspect) ** 1.3), g('W.text')], gap: WALL_GAP,
         time: ctx.reduce ? 0 : E.time, sun: clamp(g('W.sun'), 0, 4), relief: g('W.relief'), leaf: g('W.leaf'), grid: g('W.grid'), blind: g('W.blind'), fade: on, burn: g('W.burn'), ground: bg });
     }
+
+    if (eve) { eve.object.visible = ctx.eve.on && eve.ready && ctx.eve.fade > 0.003; eve.set({ fade: ctx.eve.fade, ground: bg }); }      // s13b
 
     /* s14: the wood fills the frame behind the sheet; the cursor parts its layers a little */
     if (wood) {
@@ -1221,7 +1223,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
     // a photograph or the wall fills the frame and has its own shadows: the studio's sweep and its contact shadows rest
-    const set = [gallery, bench, desk, props.wall, wood, hall].some((o) => o && o.object.visible);
+    const set = [gallery, bench, desk, props.wall, wood, hall, eve].some((o) => o && o.object.visible);
     if (paper.contact) paper.contact.enabled = !set;
     if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !(set || (reviews && reviews.object.visible) || (arena && arena.object.visible));
 
@@ -1355,7 +1357,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         } else if (!E.pointer.on) C.hit = null;
         if (C.busy > 0 || C.moved) { cleanup.update(kd); C.busy = Math.max(0, C.busy - kd); }
         // the key on the bin (blended in with the shot), its shadow window over the debris field
-        paper.lights.aim(_v.copy(paper.lights.raw && paper.lights.raw.focus ? paper.lights.raw.focus : CLEAN.bin).lerp(CLEAN.bin, sw));
+        paper.lights.aim(_v.copy(paper.lights.raw && paper.lights.raw.focus ? paper.lights.raw.focus : CLEAN.at).lerp(CLEAN.at, sw));
         if (paper.lights.raw) paper.lights.raw.shadowExtent = lerp(EXTENT0, CLEAN.extent, sw);
       }
     }
