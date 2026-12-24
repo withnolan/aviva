@@ -22,7 +22,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const W = 0.236, P = 0.297, MARGIN = 0.013, HOLE_PITCH = 0.0127;   // continuous A4: 210 mm + two 13 mm tractor strips
 const PXMM = 3.4, CW = Math.round(W * 1000 * PXMM), WIN = 4096, WIN_M = WIN / (PXMM * 1000), STEP = 0.2;
 const PITCH = 0.62;                                                 // pin pitch (mm) for the printed glyphs
-const LIFT = 0.56;                                                  // the paper's shadowless lift (emissive x its texture)
+const LIFT = 0.28;                                                  // the paper's shadowless lift (emissive x its texture)
 const PILE_Y = -0.36;                                               // the pile's floor: 36 cm under the printer's base (T27b)
 
 function roundedBox(w, h, d, r) {

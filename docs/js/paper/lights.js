@@ -55,7 +55,7 @@ export const LIGHT_PRESETS = {
   // s05 the measuring room: neutral ~5600 K, crisp shadows, pure white
   s05: P({ key: { dir: D(-0.72, 0.52, 0.45), dist: 1.0, color: '#fbfcff', intensity: 1.45, softness: 2.5 }, fill: { color: '#f4f7ff', intensity: 0.18 }, env: 0.46, exposure: 0.86 }),
   // s06 archival: soft, slightly cool; back-light only for v2.0 (use s06v2)
-  s06: P({ key: { dir: D(-0.58, 0.55, 0.6), dist: 1.1, color: '#f6f8ff', intensity: 1.32, softness: 8 }, fill: { color: '#eef2ff', intensity: 0.2 }, env: 0.46 }),
+  s06: P({ key: { dir: D(-0.58, 0.55, 0.6), dist: 1.1, color: '#fcfcfd', intensity: 1.14, softness: 8 }, fill: { color: '#f6f8ff', intensity: 0.1 }, env: 0.36 }),
   s06v2: P({ key: { dir: D(-0.55, 0.55, 0.62), dist: 1.8, color: '#f4f6ff', intensity: 0.39 }, back: { dir: D(0.1, 0.25, -1), intensity: 1.78, color: '#fff1dc' }, fill: { intensity: 0.09 }, env: 0.25 }),
   // s06b roadmap (T30): cream, the sheet face-on; a raking key from the left, 70 deg from the normal, so the crease
   // relief reads (facets turned toward it brighten, away from it darken), a soft cool fill so the far side stays paper
@@ -68,7 +68,7 @@ export const LIGHT_PRESETS = {
   // s09 evening on ink: soft overhead key + low back-light
   s09: P({ key: { dir: D(-0.15, 0.95, 0.25), dist: 1.6, intensity: 1.12, color: '#fff4e6', softness: 9 }, back: { dir: D(0, -0.15, -1), intensity: 0.62 }, fill: { intensity: 0.1 }, env: 0.35 }),
   // s10 a fair fight: two identical soft spots (the developer duplicates the key per sheet if needed)
-  s10: P({ key: { dir: D(0, 0.75, 0.66), dist: 1.6, intensity: 1.41, angle: 0.95, softness: 8 }, fill: { intensity: 0.17 }, env: 0.44 }),
+  s10: P({ key: { dir: D(0, 0.88, 0.47), dist: 1.1, intensity: 1.15, angle: 0.95, softness: 8 }, fill: { intensity: 0.1 }, env: 0.32 }),
   // s11 catalogue / s12 the print room: neutral, crisp
   s11: P({ exposure: 0.86 }),
   s12: P({ key: { dir: D(-0.7, 0.55, 0.46), dist: 1.05, color: '#fdfdfc', intensity: 1.45, softness: 3 }, fill: { intensity: 0.18 }, exposure: 0.88 }),
@@ -80,7 +80,7 @@ export const LIGHT_PRESETS = {
   card2: P({ key: { dir: D(0.94, 0.2, 0.28), dist: 1.6, color: '#fff8f0', intensity: 1.64, softness: 2 }, fill: { intensity: 0.1 }, env: 0.35 }),                                    // warm raking key from the right, crisp wing shadows
   card3: P({ key: { dir: D(0, 0.97, 0.22), dist: 1.3, intensity: 1.47, softness: 10 }, fill: { intensity: 0.13 }, env: 0.39 }),                                                      // soft overhead key, deep soft shadow under the curl
   card4: P({ key: { dir: D(-0.96, 0.12, 0.25), dist: 1.8, color: '#dfe9ff', intensity: 1.41, softness: 5 }, fill: { color: '#fff3e0', intensity: 0.1 }, env: 0.33 }),             // low, cool light from the left (late-afternoon water light)
-  card5: P({ key: { dir: D(0, 0.35, 0.94), dist: 3.0, color: '#ffffff', intensity: 1.12, shadow: 0 }, fill: { dir: D(0, -0.2, 1), intensity: 0.39, color: '#ffffff' }, env: 0.68 }), // bright, even, shadowless "office" light
+  card5: P({ key: { dir: D(-0.55, 0.5, 0.67), dist: 3.0, color: '#ffffff', intensity: 0.72, shadow: 0 }, fill: { dir: D(0, -0.2, 1), intensity: 0.16, color: '#ffffff' }, env: 0.42 }), // even, shadowless "office" light, just under white
   card6: P({ key: { dir: D(-0.1, 0.96, 0.28), dist: 1.4, color: '#fff8f0', intensity: 1.58, softness: 2 }, fill: { intensity: 0.12 }, env: 0.37 }),                                  // warm top light, pleats cast fine stripes
   card7: P({ key: { dir: D(-0.97, 0.06, 0.2), dist: 3.0, color: '#ffffff', intensity: 1.68, angle: 0.3, softness: 0.6 }, fill: { intensity: 0.05 }, env: 0.26 }),                     // hard side light, one long sharp shadow
   card8: P({ key: { dir: D(-0.2, 0.75, 0.62), dist: 1.2, color: '#fffaf3', intensity: 1.75, angle: 0.24, penumbra: 0.55, softness: 4 }, fill: { intensity: 0.04 }, env: 0.18, backdrop: { pool: 0.16, poolColor: '#ffe2bf', poolRadius: 0.55, poolOffset: [0, 0.1, -0.9] } }),  // a warm gallery spotlight
