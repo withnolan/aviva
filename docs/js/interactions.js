@@ -308,26 +308,40 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     hold.addEventListener('blur', stop);
   }
 
-  /* ================================================================== s07: the bar magnifier */
-  const loupe = $('#loupe'), bar = $('#loupe-bar');
-  E.loupe.x = 0.5;
-  function setLoupe(x) {
-    E.loupe.x = clamp(x);
-    const mm = Math.round(E.loupe.x * 210);
+  /* ================================================================== s07: the magnifying glass */
+  // it glides after the pointer (a finger drags it), inside a field that starts right of the heading; x, y: 0..1 across that field
+  const loupe = $('#loupe'), bar = $('#loupe-bar'), Lp = { tx: 0.45, ty: 0.5, y: 0.5, r: 0, x0: 0, x1: 1, y0: 0, y1: 1 };
+  E.loupe.x = Lp.tx;
+  function setLoupe(x, y = Lp.ty) {
+    Lp.tx = clamp(x); Lp.ty = clamp(y);
+    const mm = Math.round(Lp.tx * 210);
     if (bar) { bar.setAttribute('aria-valuenow', String(mm)); bar.setAttribute('aria-valuetext', copy('s07.loupe.valuetext', { n: mm })); }
     world && world.markDirty();
   }
+  function frameLoupe(dt) {
+    const on = loupe && s07 && s07.w > 0;
+    if (on) {
+      const W = innerWidth, H = innerHeight, small = W < 768, r = Lp.r = bar.offsetWidth / 2, k = reduce ? 1 : 1 - Math.exp(-9 * dt);
+      Lp.x0 = small ? r + 12 : W * 0.37 + r; Lp.x1 = W - r - (small ? 12 : 90); Lp.y0 = (small ? H * 0.42 : 110) + r; Lp.y1 = H - r - 70;
+      const dx = Lp.tx - E.loupe.x, dy = Lp.ty - Lp.y, moving = Math.abs(dx) + Math.abs(dy) > 5e-4;
+      E.loupe.x += moving ? dx * k : dx; Lp.y += moving ? dy * k : dy;
+      if (moving && world) world.markDirty();
+      setVar(loupe, '--lx', (Lp.x0 + E.loupe.x * (Lp.x1 - Lp.x0)).toFixed(1)); setVar(loupe, '--ly', (Lp.y0 + Lp.y * (Lp.y1 - Lp.y0)).toFixed(1));
+    }
+    const had = E.loupe.box;
+    E.loupe.box = on && loupe.classList.contains('is-in') ? bar.getBoundingClientRect() : null;   // world.js draws the magnified paper here
+    if (had && !E.loupe.box && world) world.markDirty();      // one more frame, without it
+  }
   if (bar) {
+    const at = (e) => setLoupe((e.clientX - Lp.x0) / Math.max(1, Lp.x1 - Lp.x0), (e.clientY - Lp.y0) / Math.max(1, Lp.y1 - Lp.y0));
     let drag = false;
-    const gut = () => parseFloat(getComputedStyle(root).getPropertyValue('--gutter')) || 24;
-    const fromX = (cx) => (cx - gut() - 40) / Math.max(1, innerWidth - 2 * gut() - 80);
-    bar.addEventListener('pointerdown', (e) => { drag = true; e.preventDefault(); try { bar.setPointerCapture(e.pointerId); } catch { /* */ } setLoupe(fromX(e.clientX)); });
-    bar.addEventListener('pointermove', (e) => { if (drag) setLoupe(fromX(e.clientX)); });
-    bar.addEventListener('pointerup', () => { drag = false; }); bar.addEventListener('pointercancel', () => { drag = false; });
+    addEventListener('pointermove', (e) => { if (E.loupe.box && (drag || e.pointerType === 'mouse')) at(e); }, { passive: true });
+    bar.addEventListener('pointerdown', (e) => { drag = true; try { bar.setPointerCapture(e.pointerId); } catch { /* */ } at(e); });
+    for (const t of ['pointerup', 'pointercancel']) bar.addEventListener(t, () => { drag = false; });
     bar.addEventListener('keydown', (e) => {
       const step = (e.shiftKey ? 50 : 10) / 210;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setLoupe(E.loupe.x + step); e.preventDefault(); }
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setLoupe(E.loupe.x - step); e.preventDefault(); }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { setLoupe(Lp.tx + step); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { setLoupe(Lp.tx - step); e.preventDefault(); }
       else if (e.key === 'Home') { setLoupe(0); e.preventDefault(); }
       else if (e.key === 'End') { setLoupe(1); e.preventDefault(); }
     });
@@ -608,9 +622,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
         ui.consume(world.heroAnchor(), t.s2 > 0.9 ? ['quarter', 'quarter', 'quarter', 'quarter'] : ['quarter', 'quarter']);   // T37: its pieces
       }
     }
-    // s07: the magnifier follows its value across the content width
-    if (loupe && s07 && s07.w > 0) setVar(loupe, '--lx', (40 + E.loupe.x * (innerWidth - 80)).toFixed(1));
-    E.loupe.box = loupe && s07 && s07.w > 0 && loupe.classList.contains('is-in') ? bar.getBoundingClientRect() : null;   // world.js draws the magnified paper here
+    frameLoupe(dt);
     // s10: no vote is also a preference
     if (s10 && s10.w > 0.5 && s10.p > 1.4 && !E.arena.voted && res.none && res.none.hidden) { showRes('none'); showBoard(); }
     // s14: the release (button or scroll), the variants

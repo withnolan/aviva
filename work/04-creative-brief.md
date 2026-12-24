@@ -460,8 +460,8 @@ Reduced motion: the lines appear in one step, and a preview highlights its line 
 | `s07.eyebrow` | MATERIALS | |
 | `s07.h2` | No glue. Just attraction. | centred over the macro |
 | `s07.body` | Up close, AVIVA is a mat of cellulose fibres, held together by hydrogen bonds. Nobody taught it that. | 18 words (R§1.7 med · R§13.10 #11: real copy paper also has fillers and sizing, so we never say "nothing else") |
-| `s07.loupe.label` | DRAG THE MAGNIFIER | on the bar magnifier |
-| `s07.loupe.readout` | Fibres: millimetres long, a fraction of a hair wide. | inside the bar (R§1.7 med, safe wording; no numbers) |
+| `s07.loupe.label` | MOVE THE MAGNIFIER | above the magnifying glass |
+| `s07.loupe.readout` | Fibres: millimetres long, a fraction of a hair wide. | under the heading (R§1.7 med, safe wording; no numbers) |
 | `s07.loupe.aria` | Magnifier position | `role="slider"`. `aria-valuetext`: "{n} mm across the sheet". ←/→ move 10 mm, Shift+←/→ move 50 mm |
 | `s07.drop` | ONE DROP OF INK | micro-label as the drop falls |
 | `s07.pipette.sr` | A glass pipette releases one drop of ink. | **Part 11:** visually hidden |
