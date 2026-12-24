@@ -37,6 +37,7 @@ const PRINT = { at: new THREE.Vector3(0, 0, 1.0), dist: 1.62, pitch: -35, syMin:
 const LINE_LAMP = { dist: 4.5, angle: 0.5 };
 // s05 (T32): the ISO 216 wall, where T31 drew it in the 1440 x 900 frame (x, top, width in % of the viewport; ar = its
 // height / width), as a plane d m from the camera: behind the sheet and its pieces (~1.2 m), so they cover its lines
+const FRAME = 1.6;   // the frame's shape: in a wider, shorter window the giant numerals and the wall follow the height instead
 const WALL = { x: 927 / 14.4, top: 92 / 9, w: 417 / 14.4, ar: 586 / 417, d: 2.0 };
 /** horizontal pitch of the drying-line outputs, in % of the viewport width (brief 2B, design system §10) */
 export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
@@ -865,7 +866,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     N.mesh.visible = g('N.on') > 0.5 && g('N.op') > 0.003;
     if (N.mesh.visible) {
       const t = Math.tan(camera.fov * DEG / 2), d = A4.h / (0.30 * 2 * t);
-      const w = 2 * d * t * size.aspect * (M ? 0.9 : 0.9375);
+      const w = 2 * d * t * size.aspect * (M ? 0.9 : 0.9375 * Math.min(1, FRAME / size.aspect) ** 1.3);   // a little faster: the heading's height is fixed
       stage.screenPlace(50, g('N.y'), 30, A4.h, 0, _pos);
       N.mesh.position.copy(_pos); N.mesh.quaternion.copy(camera.quaternion);
       N.mesh.scale.set(w, w / N.aspect, 1);
@@ -1248,8 +1249,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       wallMesh.visible = Wl.k > 0.003;
       if (wallMesh.visible) {
         camera.updateMatrixWorld();
-        const wm = 2 * WALL.d * Math.tan(camera.fov * DEG / 2) * size.aspect * (WALL.w / 100);      // its width, m
-        camPoint(WALL.x + WALL.w / 2, WALL.top + (WALL.w * size.aspect * WALL.ar) / 2, WALL.d, _v);
+        const ww = WALL.w * Math.min(1, FRAME / size.aspect);
+        const wm = 2 * WALL.d * Math.tan(camera.fov * DEG / 2) * size.aspect * (ww / 100);      // its width, m
+        camPoint(WALL.x + WALL.w - ww / 2, WALL.top + (ww * size.aspect * WALL.ar) / 2, WALL.d, _v);
         wallMesh.position.copy(_v); wallMesh.quaternion.copy(camera.quaternion); wallMesh.scale.set(wm, wm * WALL.ar, 1);
         wallMesh.material.opacity = Wl.k;
       }

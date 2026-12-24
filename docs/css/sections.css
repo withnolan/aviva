@@ -298,7 +298,7 @@
 .tear.is-grey .tear__dots { opacity: 0.25; }
 /* T32: the ISO 216 wall's active size, over the 3D drawing (same place in the 1440 x 900 frame: T31's units). Only the
    active size draws: its stroke in 200 ms, then its label */
-.s05__wall { left: calc(927 / 1440 * 100vw); top: calc(92 / 900 * var(--vh100, 100vh)); width: calc(417 / 1440 * 100vw); pointer-events: none; display: none; }
+.s05__wall { right: calc(96 / 1440 * 100vw); top: calc(92 / 900 * var(--vh100, 100vh)); width: min(417 / 1440 * 100vw, 417 / 900 * var(--vh100, 100vh)); pointer-events: none; display: none; }
 .s05__wall.is-live { display: block; }
 .s05__wall svg { display: block; width: 100%; height: auto; overflow: visible; }
 .s05__wall svg > :is(g, path, rect, line, polyline, text) { visibility: hidden; }
@@ -386,6 +386,17 @@
   text-align: center;
 }
 .s07__head .h2 { margin-bottom: var(--space-4); }
+/* a laptop's window (wide and short): the subtitles run on one line, clear of the desk and the magnifier; the metrics sit lower */
+@media (min-width: 1100px) and (max-height: 800px) {
+  .s03__head, .s07__head { width: min(1040px, 74vw); }
+  .s03__head .eyebrow, .s07__head .eyebrow { margin-bottom: var(--space-2); }
+  .s03__h2, .s07__head .h2 { margin-bottom: var(--space-3); }
+  .s03__h2, .s04__intro .h2, .s07__head .h2 { font-size: min(var(--fs-h2), 6.2vh); }
+  .metrics { width: min(1240px, calc(100% - 2 * var(--gutter) - 88px)); bottom: calc(var(--hint-h) - 6px); }
+  .metric { padding-top: var(--space-2); }
+  .s04__copy { bottom: calc(var(--hint-h) + 1%); }
+}
+@media (min-width: 1100px) and (max-height: 700px) { .metric__n { display: none; } }
 .loupe { inset: 0; pointer-events: none; }
 .loupe__bar {
   position: absolute;
