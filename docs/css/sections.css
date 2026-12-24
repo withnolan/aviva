@@ -390,13 +390,11 @@
   position: absolute;
   top: 34%;
   left: 0;
-  width: clamp(96px, 11vw, 168px);
+  width: clamp(200px, 24vw, 400px);
   height: 46%;
   transform: translate3d(calc(var(--lx, 0) * 1px - 50%), 0, 0);
-  border: var(--hairline) solid var(--text);
-  border-radius: var(--radius-1);
-  -webkit-backdrop-filter: contrast(1.35) brightness(1.03);
-  backdrop-filter: contrast(1.35) brightness(1.03);
+  border: var(--hairline) solid var(--text);      /* the magnified view inside is drawn on the canvas (world.js loupePass) */
+  box-shadow: 0 0 0 5px rgb(255 255 255 / 0.55), 0 22px 44px -18px rgb(32 30 25 / 0.5), inset 0 0 28px rgb(32 30 25 / 0.16);
   pointer-events: auto;
   touch-action: none;
   cursor: ew-resize;
@@ -410,9 +408,11 @@
 }
 .loupe__readout {
   position: absolute;
-  left: 8px; right: 8px; bottom: 8px;
+  left: 0; right: 0; bottom: 0;
+  padding: 10px 12px;
   white-space: normal;
   color: var(--text);
+  background: rgb(246 245 241 / 0.9);
 }
 .loupe__label { position: absolute; top: calc(34% + 46% + 14px); left: 0; transform: translate3d(calc(var(--lx, 0) * 1px - 50%), 0, 0); color: var(--text-muted); white-space: nowrap; }
 .s07__drop { top: 37%; left: calc(50% + 28px); color: var(--text); }
@@ -562,7 +562,7 @@
 .s11__head { top: calc(var(--nav-h) + 4px); left: var(--gutter); display: flex; align-items: baseline; gap: var(--space-4); }
 .s11__head .eyebrow { margin: 0; color: var(--text); }
 .claims {
-  top: 12%;
+  top: max(12%, calc(var(--nav-h) + 48px));   /* on a short window the crop marks stay clear of the heading */
   left: 0;
   height: 72%;
   display: flex;
@@ -602,7 +602,7 @@
 /* the darkroom (T23): the image window is a blank print; the render develops on it as the card nears the centre
    (--dev from claims.js): paper white -> warm and low in contrast -> the full image. Subjects sit in the central safe
    area, so one 16:10 render crops to both the portrait and the landscape window (--fx / --fy nudge the crop). */
-.claim__fig { position: relative; flex: 0 0 60%; min-height: 0; margin: 0; overflow: hidden; background: var(--color-paper); box-shadow: inset 0 0 0 1px rgb(42 41 38 / 0.05); }
+.claim__fig { position: relative; flex: 1 1 0; min-height: 0; margin: 0; overflow: hidden; background: var(--color-paper); box-shadow: inset 0 0 0 1px rgb(42 41 38 / 0.05); }
 .claim__img {
   display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--fx, 50%) var(--fy, 50%);
   transform: translate3d(calc(var(--px, 0px) + var(--ix, 0px)), var(--iy, 0px), 0) scale(1.1);   /* 2.5D: deeper than the card */
@@ -614,14 +614,15 @@
 .claim__img.is-missing { visibility: hidden; }
 /* a render still to come (config claimRenders): the print stays blank, a faint latent image warming as it "develops" */
 .claim__fig.is-pending { background: linear-gradient(172deg, rgb(122 110 94 / calc(0.02 + 0.04 * var(--dev, 0))), rgb(122 110 94 / calc(0.05 + 0.07 * var(--dev, 0)))), var(--color-paper); }
-.claim__txt { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-5) var(--space-5); min-height: 0; }
-.claim__h { font-size: clamp(1.25rem, 0.85rem + 1.2vw, 2.125rem); line-height: 1.08; letter-spacing: -0.02em; font-weight: var(--fw-light); text-wrap: balance; }
+.claim__txt { flex: none; min-height: 27%; display: flex;   /* the picture takes what the text leaves */ flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-5) var(--space-5); }
+.claim__h { font-size: clamp(1.375rem, 0.85rem + 1.7vw, 2.75rem); line-height: 1.08; letter-spacing: -0.02em; font-weight: var(--fw-light); text-wrap: balance; }
 /* the caption shows on the card nearest the centre only (or the focused one) */
 .claim__cap { color: var(--color-graphite-muted); opacity: 0; transform: translateY(4px); transition: opacity 0.45s var(--ease-out), transform 0.45s var(--ease-out); }
 .claim.is-centre .claim__cap, .claim:focus-visible .claim__cap { opacity: 1; transform: none; }
 .reduce-motion .claim__cap { transform: none; }
-.claim__meta { margin-top: auto; color: var(--color-graphite); }
-.claim--p .claim__h { font-size: clamp(1.125rem, 0.8rem + 0.9vw, 1.75rem); }
+.claim__meta { margin-top: auto; color: var(--color-graphite); font-size: 0.75rem; }
+.claim--p .claim__txt { min-height: 34%; }     /* narrower: more lines */
+.claim--p .claim__h { font-size: clamp(1.25rem, 0.8rem + 1.2vw, 2.125rem); }
 
 /* ======================= s12 · One shape. Three sizes. ======================= */
 .stage.s12 { height: calc(1.2 * var(--vh100)); }   /* taller than the screen (--len 4.2): the table's last rows come up as it scrolls away */
@@ -952,7 +953,7 @@
 
   .claims { top: 14%; height: 66%; gap: 40px; }
   .claim, .claim--l { aspect-ratio: auto; width: 82vw; }
-  .claim__fig { flex-basis: 50%; }
+  .claim__txt { min-height: 50%; }
   .claim__h { font-size: 1.375rem; }
 
   .s12__col { width: calc(100% - 2 * var(--gutter)); top: calc(var(--nav-h) + 1%); gap: var(--space-3); }

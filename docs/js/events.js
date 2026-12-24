@@ -14,7 +14,7 @@ export const E = {
   think: { curl: 0 },                                 // s03 "thinking" corner curl
   regen: { crumple: 0, roll: 0, drop: 1, hidden: 0, fade: 1, busy: false },
   tear: { p1: 0, p2: 0, split1: 0, split2: 0, refuse: 0, busy: false },
-  loupe: { x: 0.5 },                                  // s07 magnifier position across the sheet, 0..1
+  loupe: { x: 0.5, box: null },                                  // s07 magnifier position across the sheet, 0..1
   arena: { loser: null, crumple: 0, roll: 0, drop: 1, hidden: 0, bow: 0, fade: 1, winner: 'A', voted: null, busy: false },
   size: { choice: 'A4', model: 'base' },               // s12: the sheet is always A4; model 'base' | 'pro' | 'max'
   release: { plane: 0, fly: 0, fade: 1, started: false, done: false },

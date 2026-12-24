@@ -393,6 +393,17 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   }
   function lightsRestore() { for (const P of pinned) P.L.intensity = P.k; }
 
+  /** s07: inside the magnifier's frame the same paper again, 5 times closer: a second look through the same camera at the
+   *  small patch under the frame's centre. The scissor keeps it to the frame, so it costs that many pixels */
+  function loupePass(r, b) {
+    const { w, h } = stage.size, c = stage.camera, k = 5, bw = b.width / k, bh = b.height / k, macro = W.A.raw && W.A.raw.uniforms && W.A.raw.uniforms.uMacroP.value, y0 = macro && macro.y, sh = r.shadowMap.autoUpdate;
+    c.setViewOffset(w, h, b.left + (b.width - bw) / 2, b.top + (b.height - bh) / 2, bw, bh);
+    r.setViewport(b.left, h - b.bottom, b.width, b.height); r.setScissor(b.left, h - b.bottom, b.width, b.height); r.setScissorTest(true);
+    if (macro) macro.y = y0 * 2.4;                      // up close the fibres stand out more
+    r.shadowMap.autoUpdate = false; r.clearDepth(); r.render(stage.scene, c); r.shadowMap.autoUpdate = sh;
+    if (macro) macro.y = y0;
+    r.setScissorTest(false); r.setViewport(0, 0, w, h); c.clearViewOffset();
+  }
   function render() {
     const r = stage.renderer;
     lightsOn();
@@ -400,6 +411,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     r.clear();
     const D = W.choreo.ctx.dof;
     if (D && D.k > 0.01) dofPass(r, D.k, D.focus); else r.render(stage.scene, stage.camera);
+    if (E.loupe.box) loupePass(r, E.loupe.box);
     const bl = W.props.bleed;
     if (bl.active) { const ac = r.autoClear; r.autoClear = false; r.render(bl.scene, bl.camera); r.autoClear = ac; }   // over the scene
     lightsRestore();
@@ -424,7 +436,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (!cleanupP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -1.5) ensureCleanup(); }
     if (!reviewsP && scroll.byKey) { const s08 = scroll.byKey('s08'); if (s08 && s08.raw > -1.5) ensureReviews(); }
     if (!printerP && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -1.5) ensurePrinter(); }
-    if (!reliefP && scroll.byKey) { const s6b = scroll.byKey('s06b'); if (s6b && s6b.raw > -2.5) ensureRelief(); }
+    if (!reliefP && scroll.byKey) { const s6b = scroll.byKey('s06b'); if (s6b && s6b.raw > -2.5) { ensureRelief(); W.paper.ensureMacro(); } }   // the fibres too: s07 is next, and a menu jump can beat warm()
     if (!s05P && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -2.5) ensureS05(); }
     if (!printoutP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -2.5) ensurePrintout(); }
     choreo.claim(scroll.secs, { reduce: reduced });
