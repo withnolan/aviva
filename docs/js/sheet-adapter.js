@@ -148,8 +148,8 @@ function wrapReal(sys, m, renderer) {
     contact: sys.contact || null,
     install: (scene) => { sys.install(scene); paper.scene = scene; return paper; },
     createSheet({ name = 'sheet', hero = false, low = false, fine = false } = {}) {
-      const segs = fine ? [128, 182] : low ? [64, 90] : null;
-      const s = sys.createSheet({ name, segments: segs, castShadow: true, contact: true });
+      const segs = fine ? [96, 136] : low ? [64, 90] : null;
+      const s = sys.createSheet({ name, segments: segs, castShadow: !fine, contact: !fine });      // fine: one pass, or it costs as much as the rest of the line
       s.set({ flutterAuto: true });
       const w = realSheet(s, { F, hero, getPaint: () => paintRef });
       wrapped.push(w);
