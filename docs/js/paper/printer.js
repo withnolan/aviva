@@ -11,8 +11,8 @@
 //   printer.feed(p);                              // 0..1: how much of the content has come out (the last line at the head at 1)
 //   printer.head                                  // { position (printer space) } of the print line, for the DOM "NOW PRINTING" label
 //
-// Cost: the case 6 draws, the print head 3, the strip 1, the pile 1 (instanced). The strip texture is a ~1 m window of paper at
-// 3.4 px/mm (802 x 4096), redrawn only when the feed moves 0.2 m past its last draw; between redraws the texture slides.
+// Cost: the case 6 draws, the print head 3, the strip 1, the pile 1 (instanced). The strip texture is the whole print at
+// 3.4 px/mm (802 x ~6700), drawn once by setContent(); feed() only slides it.
 // The paper (strip and pile) carries a shadowless lift, emissive = its own texture x LIFT (the sheet's macro-fill idea): in
 // s06's soft, cool key the strip faces the camera at a grazing angle to the light and read mid-grey (#a8a7a3) beside the
 // lit sheet; lifted it reads as the same white paper, and the ink (1/24 of the paper's albedo) stays dark. setLift(k) tunes it.
@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const W = 0.236, P = 0.297, MARGIN = 0.013, HOLE_PITCH = 0.0127;   // continuous A4: 210 mm + two 13 mm tractor strips
-const PXMM = 3.4, CW = Math.round(W * 1000 * PXMM), WIN = 4096, WIN_M = WIN / (PXMM * 1000), STEP = 0.2;
+const PXMM = 3.4, CW = Math.round(W * 1000 * PXMM), LEADER = 0.9;   // LEADER (m): the blank paper already over the arc when the print starts
 const PITCH = 0.62;                                                 // pin pitch (mm) for the printed glyphs
 const LIFT = 0.28;                                                  // the paper's shadowless lift (emissive x its texture)
 const PILE_Y = -0.36;                                               // the pile's floor: 36 cm under the printer's base (T27b)
@@ -81,7 +81,7 @@ export class Printer {
       if (i < rows) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); sg.setIndex(idx); sg.computeVertexNormals();
-    this._canvas = document.createElement('canvas'); this._canvas.width = CW; this._canvas.height = WIN;
+    this._canvas = document.createElement('canvas'); this._canvas.width = CW;
     this.texture = new THREE.CanvasTexture(this._canvas); this.texture.colorSpace = THREE.SRGBColorSpace; this.texture.anisotropy = 8;
     this.texture.matrixAutoUpdate = false;    // v (metres along the path) -> canvas rows, set in feed()
     const paperMat = new THREE.MeshStandardMaterial({ map: this.texture, emissive: 0xffffff, emissiveMap: this.texture, emissiveIntensity: LIFT, alphaTest: 0.5, roughness: 0.92, side: THREE.DoubleSide });
@@ -95,24 +95,21 @@ export class Printer {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); let a = 5; const rnd = () => { a = (a * 16807) % 2147483647; return (a - 1) / 2147483646; };
     for (let i = 0; i < 40; i++) { e.set((rnd() - 0.5) * 0.02, (rnd() - 0.5) * 0.03, (rnd() - 0.5) * 0.02); q.setFromEuler(e); m.compose(new THREE.Vector3((rnd() - 0.5) * 0.004, PILE_Y + 0.0008 + i * 0.0017, pileZ - P / 2 + 0.01 + (i % 2 ? 0.004 : -0.004)), q, new THREE.Vector3(1, 1, 1)); this.pile.setMatrixAt(i, m); }
     this.object.add(this.strip, this.pile);
-    this._F = null; this._origin = null;
     this.setContent({ entries: entries || [], spacing });
     this.feed(0);
   }
   /** the content: one dot-matrix line per entry (optionally with a margin image), `spacing` m apart, from the strip's start */
   setContent({ entries = [], spacing = 0.07, lead = 0.06 } = {}) {
     this.entries = entries; this.spacing = spacing; this.lead = lead; this.length = lead + Math.max(0, entries.length - 1) * spacing + 0.03;
-    this._origin = null; if (this._F !== null) this.feed(this._p ?? 0);
+    this._draw(); this.feed(this._p ?? 0);
     return this;
   }
   /** 0..1: how much of the content has fed out (at 1 the last line sits at the print head) */
   feed(p = 0) {
     this._p = p; const F = p * this.length;   // F: paper (m) past the head, measured from the content's start
-    this._F = F;
-    if (this._origin === null || F - this._origin > STEP || F < this._origin) this._draw(F);
     // the strip row at path distance d shows paper u = F - d; the canvas runs from the oldest paper (top row, highest on
     // the strip) down: row y = (u - uMin) * px/m, so texture v (flipY: 1 at the top) = 1 - (F - d - uMin) * k
-    const k = PXMM * 1000 / WIN, uMin = this._top - WIN_M;
+    const k = PXMM * 1000 / this._canvas.height, uMin = -LEADER;
     this.texture.matrix.set(1, 0, 0, 0, k, 1 - (F - uMin) * k, 0, 0, 1);
     // the pile: pages that have passed the landing point
     const passed = F + 0.6 - this._dLand;   // 0.6 m of blank leader is already threaded when the section starts
@@ -122,10 +119,10 @@ export class Printer {
   }
   /** the paper's shadowless lift (emissive = its own texture x k; default LIFT): 0 = lit by the scene only */
   setLift(k = LIFT) { this.strip.material.emissiveIntensity = k; this.pile.material.emissiveIntensity = k; return this; }
-  _draw(F) {
-    // the canvas window: paper u in [top - WIN_M, top], the canvas top row = the larger u (nearer the head)
-    this._origin = F; this._top = F + STEP + 0.04;   // the visible strip spans u in [F - 0.88, F + 0.03] until the next redraw
-    const x = this._canvas.getContext('2d'), k = PXMM * 1000, top = this._top, bottom = top - WIN_M;
+  _draw() {
+    // the whole print at once, so scrolling only slides the texture: redrawing and uploading it on the way was a visible stutter
+    const top = this.length + 0.04, bottom = -LEADER, k = PXMM * 1000, WIN = this._canvas.height = Math.ceil((top - bottom) * k), x = this._canvas.getContext('2d');
+    this.texture.dispose();                                            // its size may have changed
     const Y = (u) => (u - bottom) * k;   // older paper (smaller u) nearer the canvas top = higher on the strip: upright glyphs
     x.clearRect(0, 0, CW, WIN); x.fillStyle = '#f4f4f0'; x.fillRect(0, 0, CW, WIN);   // the sheet's white (TOKENS.sheet #F3F4F1), a hair warmer
     // music-ruled listing paper: a pale band behind every entry

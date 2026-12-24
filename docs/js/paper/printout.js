@@ -48,7 +48,7 @@ export class Printout {
     let a = seed; const R = () => { a = (a * 16807) % 2147483647; return (a - 1) / 2147483646; };
     for (let i = 0; i < 8; i++) {
       const col = i % 4, row = Math.floor(i / 4), x = (col - 1.5) * (W + gap) + (R() - 0.5) * 0.006, z = (row - 0.5) * (H + gap) + (R() - 0.5) * 0.006;
-      const sheet = sys.createSheet({ name: 'page' + (i + 1), seed: 400 + i, segments: [64, 91] });
+      const sheet = sys.createSheet({ name: 'page' + (i + 1), seed: 400 + i, segments: [40, 56] });
       sheet.object.rotation.set(-Math.PI / 2, 0, (R() - 0.5) * 0.035); sheet.object.position.set(x, 0.0005, z);
       sheet.set({ cockle: 0.0006, translucency: TRANS });
       this.object.add(sheet.object);

@@ -111,8 +111,6 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     return { paper, A, B, F, O, hero, bench, boardObj: board && board.object, props, paint, state, springs, choreo };
   }
 
-  let dofRT = null, dof = null;
-  const _dsz = new THREE.Vector2(), _fv = new THREE.Vector3();
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
   async function rebuild() {
     // after a context loss every GL object of the old world died with the context: drop them, never dispose them
@@ -185,6 +183,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       pr.setContent({ entries, spacing: 0.07 });
       pr.object.visible = false; stage.scene.add(pr.object);
       await precompile(pr.object);
+      try { stage.renderer.initTexture(pr.texture); } catch { /* uploads on first use */ }
       if (W === w) { w.choreo.setPrinter(pr, entries.length); dirty = Math.max(dirty, 1); }
       return pr;
     })().catch((e) => { console.warn('[aviva] printer:', e && e.message); return null; });
@@ -237,12 +236,12 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     return s05P;
   }
   /** compile an object's materials before its first frame (in parallel where the browser can; else three warns) */
-  async function precompile(obj, rt = null) {
+  async function precompile(obj) {
     try {
       const r = stage.renderer;
-      lightsOn(); r.setRenderTarget(rt);             // compile for the light set and the target the frames will use
-      if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) { const p = r.compileAsync(obj, stage.camera, stage.scene); lightsRestore(); r.setRenderTarget(null); await p; }
-      else { r.compile(obj, stage.camera, stage.scene); lightsRestore(); r.setRenderTarget(null); await new Promise((res) => setTimeout(res, 30)); }
+      lightsOn();                                   // compile for the light set the frames will use
+      if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) { const p = r.compileAsync(obj, stage.camera, stage.scene); lightsRestore(); await p; }
+      else { r.compile(obj, stage.camera, stage.scene); lightsRestore(); await new Promise((res) => setTimeout(res, 30)); }
     } catch { /* compiles on first use */ }
   }
   /** s09 (T19): the six standees (~0.7 MB of illustrations) are built when the visitor nears s08, not at boot */
@@ -287,13 +286,11 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     let ok = false;
     const w = W, r = stage.renderer, p = w.props, seen = new Set(), gone = () => W !== w || lost;
     const landed = async () => { while (!E.intro.done && !gone()) await new Promise((res) => setTimeout(res, 100)); };
-    const each = async (root, rt) => {
-      const q = []; root && root.traverse((o) => { const k = o.material && o.material.uuid + (rt ? 'rt' : ''); if (k && !seen.has(k)) { seen.add(k); q.push(o); } });
-      await Promise.all([0, 1, 2].map(async () => { for (let m; !gone() && (m = q.shift());) { if (E.intro.started) await landed(); await precompile(m, rt); } }));
+    const each = async (root) => {
+      const q = []; root && root.traverse((o) => { const k = o.material && o.material.uuid; if (k && !seen.has(k)) { seen.add(k); q.push(o); } });
+      await Promise.all([0, 1, 2].map(async () => { for (let m; !gone() && (m = q.shift());) { if (E.intro.started) await landed(); await precompile(m); } }));
     };
     await each(w.bench && w.bench.object);
-    // the s02 rack focus draws the scene into a render target, where three uses other shader variants (no tone mapping)
-    if (!reduced) for (const o of [w.paper.raw && w.paper.raw.backdrop, w.bench && w.bench.object, w.A.object]) await each(o, ensureDofRT(r));
     await each(w.boardObj);
     await landed();
     try { w.paper.ensureMacro(); } catch { /* optional: the fibre layers The Bleed needs */ }
@@ -310,51 +307,8 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   }
 
   /* ------------------------------------------------------------------ rendering */
-  /* the s02 rack focus (T8): one cheap depth-of-field pass, only while choreo asks for it (ctx.dof.k > 0) */
-  function ensureDofRT(r) {
-    r.getDrawingBufferSize(_dsz);
-    if (!dofRT || dofRT.width !== _dsz.x || dofRT.height !== _dsz.y) {
-      if (dofRT) dofRT.dispose();
-      dofRT = new THREE.WebGLRenderTarget(_dsz.x, _dsz.y, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(_dsz.x, _dsz.y) });
-    }
-    return dofRT;
-  }
-  function dofPass(r, k, focusWorld) {
-    ensureDofRT(r);
-    if (!dof) {
-      const mat = new THREE.ShaderMaterial({
-        uniforms: { tColor: { value: null }, tDepth: { value: null }, uNear: { value: 0.01 }, uFar: { value: 100 }, uFocus: { value: 1 }, uK: { value: 0 }, uTexel: { value: new THREE.Vector2() } },
-        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-        fragmentShader: `varying vec2 vUv; uniform sampler2D tColor, tDepth; uniform float uNear, uFar, uFocus, uK; uniform vec2 uTexel;
-          float vz(vec2 uv){ float z = texture2D(tDepth, uv).x * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
-          void main(){
-            float coc = smoothstep(0.04, 0.5, abs(vz(vUv) - uFocus) / uFocus) * uK;
-            vec4 acc = texture2D(tColor, vUv); float w = 1.0;
-            for (int i = 1; i < 18; i++) { float a = float(i) * 2.39996, rr = sqrt(float(i) / 17.0);
-              vec2 uv = vUv + vec2(cos(a), sin(a)) * rr * coc * 6.0 * uTexel;
-              float cs = smoothstep(0.04, 0.5, abs(vz(uv) - uFocus) / uFocus);         // an in-focus neighbour never bleeds in
-              float ww = cs * cs; acc += texture2D(tColor, uv) * ww; w += ww; }
-            gl_FragColor = acc / w;
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }`,
-        depthTest: false, depthWrite: false, toneMapped: true,
-      });
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
-      const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false;
-      dof = { mat, scene: new THREE.Scene().add(mesh), cam: new THREE.Camera() };
-    }
-    r.setRenderTarget(dofRT); r.clear(); r.render(stage.scene, stage.camera); r.setRenderTarget(null);
-    const c = stage.camera, U = dof.mat.uniforms;
-    U.tColor.value = dofRT.texture; U.tDepth.value = dofRT.depthTexture; U.uNear.value = c.near; U.uFar.value = c.far;
-    U.uFocus.value = Math.max(0.02, _fv.copy(focusWorld).applyMatrix4(c.matrixWorldInverse).z * -1);
-    U.uK.value = k; U.uTexel.value.set(1 / _dsz.x, 1 / _dsz.y);
-    r.render(dof.scene, dof.cam);
-  }
   /** performance governor: while frames render back to back, a running average of the frame interval; if it stays
-   *  under ~40 fps the render resolution steps down (2 → 1.75 → … → 1), never back up (no flicker). */
+   *  under ~40 fps the render resolution steps down (1.5 → 1.25 → … → 0.75), never back up (no flicker). */
   const gov = { n: 0, sum: 0, last: 0, hold: 20 };
   if (PROFILE) window.__gov = gov;
   function govern(dt) {
@@ -410,8 +364,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     lightsOn();
     r.setRenderTarget(null);
     r.clear();
-    const D = W.choreo.ctx.dof;
-    if (D && D.k > 0.01) dofPass(r, D.k, D.focus); else r.render(stage.scene, stage.camera);
+    r.render(stage.scene, stage.camera);
     if (E.loupe.box) loupePass(r, E.loupe.box);
     const bl = W.props.bleed;
     if (bl.active) { const ac = r.autoClear; r.autoClear = false; r.render(bl.scene, bl.camera); r.autoClear = ac; }   // over the scene

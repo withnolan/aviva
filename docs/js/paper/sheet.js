@@ -43,7 +43,7 @@ let SEED = 1;
 
 export class Sheet {
   constructor(sys, { width = 0.21, height = 0.297, segments = null, name = 'sheet', castShadow = true, contact = true, seed = SEED++, shadowTaps = 16 } = {}) {
-    this.shadowTaps = shadowTaps;                     // PCF taps of this sheet's material (16; the hero letters take more)
+    this.shadowTaps = shadowTaps;                     // PCF taps of this sheet's material (16)
     this.sys = sys; this.name = name; this.size = { w: width, h: height };
     const seg = segments || sys.segmentsFor(width);
     this.segments = seg;

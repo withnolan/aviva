@@ -123,9 +123,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   /* ------------------------------------------------------------------ the s02 bench (T8; bench.js) */
   ctx.bench = { on: false, rise: 0, slide: 0, open: 0.0125, lcd: '12.500', text: '', stackOn: false };
-  ctx.dof = { k: 0, focus: new THREE.Vector3() };
-  ctx.dofK = 0; ctx.dofT = 0; ctx.rimOn = 0;
-  const _bp = new THREE.Vector3(), _bf = new THREE.Vector3(), _be = new THREE.Vector3();
+  ctx.rimOn = 0;
+  const _bp = new THREE.Vector3(), _be = new THREE.Vector3();
   const EXTENT_BENCH = 1.2;
   ctx.boardOn = false; ctx.boardRise = 1;
   // s12 (T24): the family portrait: on, its screen y (%), the chosen model (damped 0..2), the riffle (damped 0..1),
@@ -206,8 +205,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       b.lcd = (b.open * 1000).toFixed(3);                                 // the LCD reads the real gap: down to 0.100, back up
       b.text = '';
       b.stackOn = p >= 1.6 && p < 2.2;
-      ctx.dofK = R ? 0 : 0.5 * seg(p, 1.5, 1.65) * (1 - seg(p, 2.2, 2.35));   // subtle: the subject stays crisp
-      ctx.dofT = seg(p, 1.8, 2.15);                                       // rack focus: the readout -> the 0.1 mm edge
       ctx.rimOn = p > 1.3 && p < 2.4 ? 1 : 0;
       S.setEnum('A.gen', 'h' + (E.regen.gen || 0));
     },
@@ -567,7 +564,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   function claim(secs, frame) {
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.bench.on = false; ctx.dofK = 0; ctx.rimOn = 0; ctx.boardOn = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
+    ctx.heroLetters = false; ctx.bench.on = false; ctx.rimOn = 0; ctx.boardOn = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -684,9 +681,11 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     }
   }
 
-  // outputs on the drying line
+  // outputs on the drying line: a flat sheet hangs LINE_H (vh%) tall (the captions' top in sections.css .output follows it);
+  // k: a form that folds down small hangs larger, from the same clip
+  const LINE_H = 46;
   const OUT_FORMS = [
-    { light: 'card1' }, { plane: 7, rz: 180 }, { curl: { corner: 'br', t: 1, r: 0.02, deg: 60, size: 0.07 } }, { boat: 1 },
+    { light: 'card1' }, { plane: 7, rz: 180 }, { curl: { corner: 'br', t: 1, r: 0.02, deg: 60, size: 0.07 } }, { boat: 1, k: 1.6 },
     {}, { fan: 1 }, {}, { still: true },
   ];
   function applyOutputs() {
@@ -699,10 +698,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     if (g('F.on') > 0.5) {
       F.object.visible = true;
       const k = smooth(clamp(g('O.catch')));
-      const hx = 50 + (0 - off) * spacing, hy = lineY + 1.4 + 17;
+      const hx = 50 + (0 - off) * spacing, hy = lineY + 1.4 + LINE_H / 2;
       const fx = g('F.x'), fy = g('F.y'), fs = g('F.size');
       const bonus = 1 + 0.08 * Math.max(0, 1 - Math.abs(off));
-      const sc = stage.screenPlace(lerp(fx, hx, k), lerp(fy, hy, k), lerp(fs, 34 * bonus, k), A4.h, lerp(g('F.dz'), 0, k), _pos);
+      const sc = stage.screenPlace(lerp(fx, hx, k), lerp(fy, hy, k), lerp(fs, LINE_H * bonus, k), A4.h, lerp(g('F.dz'), 0, k), _pos);
       const sway = ctx.reduce ? 0 : 3 * Math.sin(E.time * 1.3) * k;
       stage.screenQuat(lerp(g('F.rx'), 0, k), lerp(g('F.ry'), sway + E.hover.x * 6 * k * Math.max(0, 1 - Math.abs(off)), k), lerp(g('F.rz'), 0, k), _q);
       F.object.position.copy(_pos); F.object.quaternion.copy(_q); F.object.scale.setScalar(sc);
@@ -713,9 +712,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (!on) { s.object.visible = false; continue; }
       const x = 50 + (i - off) * spacing;
       const near = Math.max(0, 1 - Math.abs(i - off));
-      let y = lineY + 1.4 + 17, sz = 34 * (1 + 0.08 * near);
+      const h = LINE_H * (f.k || 1);
+      let y = lineY + 1.4 + h / 2, sz = h * (1 + 0.08 * near);
       const rz = f.rz || 0;
-      if (i === 7 && drop > 0) { y = lerp(36.4, 60, smooth(drop)); sz = lerp(sz, 40, drop); }   // from where it hung, as the line leaves
+      if (i === 7 && drop > 0) { y = lerp(19.4 + LINE_H / 2, 60, smooth(drop)); sz = lerp(sz, 40, drop); }   // from where it hung, as the line leaves
       const vis = x > -40 && x < 140;
       s.object.visible = vis;
       if (!vis) continue;
@@ -727,8 +727,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     }
     // the cord + clips at the outputs' depth
     if (line.group.visible) {
-      const t = Math.tan(camera.fov * DEG / 2), d = A4.h / (0.34 * 2 * t);
-      stage.screenPlace(50, lineY, 34, A4.h, 0, _pos);
+      const t = Math.tan(camera.fov * DEG / 2), d = A4.h / (LINE_H / 100 * 2 * t);
+      stage.screenPlace(50, lineY, LINE_H, A4.h, 0, _pos);
       line.cord.position.copy(_pos); line.cord.quaternion.copy(camera.quaternion);
       line.cord.rotateZ(Math.PI / 2);
       line.cord.scale.set(1, 2 * d * t * size.aspect * 1.3, 1);
@@ -739,7 +739,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         const hidden = (i === 7 && drop > 0.02) || x < -20 || x > 120 || !on;
         c.visible = !hidden && line.cord.visible;
         if (!c.visible) continue;
-        stage.screenPlace(x, lineY + 0.9, 34, A4.h, 0.004, _pos);
+        stage.screenPlace(x, lineY + 0.9, LINE_H, A4.h, 0.004, _pos);
         c.position.copy(_pos); c.quaternion.copy(camera.quaternion);
       }
     }
@@ -934,21 +934,16 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       L.dist = lerp(L.d0, Math.max(L.d0, LINE_LAMP.dist), ctx.lineK); L.angle = lerp(L.a0, Math.max(L.a0, LINE_LAMP.angle), ctx.lineK);
     }
     /* s02 (T8): the bench under the edge-on sheet's bottom edge (where the sheet is at 1.6-2.2 vh), turned with the
-       camera's yaw; the micrometer; the rack focus; the cursor's rim light on the 0.1 mm edge */
+       camera's yaw; the micrometer; the cursor's rim light on the 0.1 mm edge */
     const bo = ctx.bench;
     if (bench) {
       bench.object.visible = bo.on;
-      ctx.dof.k = 0;
       if (bo.on) {
         stage.screenPlace(50, 50, 52, A4.h, 0, _bp);
         bench.object.position.set(_bp.x, _bp.y - A4.h / 2 - 0.36 * (1 - smooth(bo.rise)), _bp.z);
         bench.object.rotation.set(0, rig.yaw * DEG, 0);
         bench.micrometer.set({ open: bo.open, slide: bo.slide }); bench.micrometer.setReadout(bo.lcd);
         bench.object.updateMatrixWorld(true);
-        if (ctx.dofK > 0.01) {
-          _bf.copy(bench.focus.readout).lerp(_be.copy(bench.focus.edge), smooth(ctx.dofT));
-          ctx.dof.focus.copy(bench.object.localToWorld(_bf)); ctx.dof.k = ctx.dofK;
-        }
         if (paper.lights.raw) paper.lights.raw.shadowExtent = EXTENT_BENCH;
       }
     }

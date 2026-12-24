@@ -79,11 +79,11 @@ export function createStage(canvas, { tier = 2, onLost, onRestored } = {}) {
     size.dpr = renderer.getPixelRatio();
   }
 
-  /** performance: one step down in render resolution (a slow GPU keeps a smooth scroll); false at the floor (1) */
+  /** performance: one step down in render resolution (a slow GPU keeps a smooth scroll); false at the floor (0.75) */
   function lowerDpr(step = 0.25) {
     const cur = renderer.getPixelRatio();
-    if (cur <= 1.001) return false;
-    renderer.setPixelRatio(Math.max(1, cur - step));
+    if (cur <= 0.751) return false;
+    renderer.setPixelRatio(Math.max(0.75, cur - step));
     renderer.setSize(size.w, size.h, false);
     size.dpr = renderer.getPixelRatio();
     return true;

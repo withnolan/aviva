@@ -201,12 +201,13 @@
   gap: var(--space-3);
 }
 .s04__gal { top: calc(var(--nav-h) + 1.2%); left: var(--gutter); display: grid; gap: 4px; }
+@media (max-height: 800px) { .s04__gal { top: calc(var(--nav-h) - 14px); } }   /* clear of the line, which hangs at 18 % */
 .outputs { inset: 0; pointer-events: none; }
 .output {
   position: absolute;
   left: 50%;
-  top: 58.5%;
-  width: min(22vw, 290px);
+  top: 70%;            /* under the sheets: choreo.js LINE_H */
+  width: min(24vw, 330px);
   transform: translate3d(calc(-50% + var(--ox, 0) * 1px), var(--oy, 0px), 0);
   text-align: center;
   opacity: var(--oo, 1);
@@ -898,7 +899,7 @@
   .s04__intro { top: calc(var(--nav-h) + 3%); }
   .s04__copy { left: var(--gutter); right: var(--gutter); width: auto; bottom: calc(var(--hint-h) + 4%); }
   .s04__gal { top: calc(var(--nav-h) + 1%); }
-  .output { width: 66vw; top: 57%; }
+  .output { width: 66vw; top: 69%; }
 
   .s05__claim { top: calc(var(--nav-h) + 1.5%); left: var(--gutter); right: var(--gutter); width: auto; transform: none; text-align: center; }
   .s05__claim .h2 { font-size: 1.75rem; margin-bottom: var(--space-2); }

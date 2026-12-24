@@ -227,10 +227,10 @@ async function fourTexture(fontFamily = '"Hanken Grotesk"', weight = 300) {
 export class Letters {
   /**
    * @param {object} sys the paper system
-   * @param {object} o word ('AVIVA'), four (true), apexDeg (36), segments ([96, 136] per sheet), crossbar (false: a
+   * @param {object} o word ('AVIVA'), four (true), apexDeg (36), segments ([64, 90] per sheet), crossbar (false: a
    *   faint pre-crease at 42 % of each A leg, 10.3 "keep it only if it reads"), graphite (hex for the "4")
    */
-  constructor(sys, { word = LETTER_LAYOUT.word, four = true, apexDeg = 36, segments = [96, 136], crossbar = false, graphite = '#2A2926', shadowTaps = 40 } = {}) {
+  constructor(sys, { word = LETTER_LAYOUT.word, four = true, apexDeg = 36, segments = [64, 90], crossbar = false, graphite = '#2A2926', shadowTaps = 16 } = {}) {
     this.sys = sys; this.word = word; this.apex = THREE.MathUtils.degToRad(apexDeg);
     this.object = new THREE.Group(); this.object.name = 'paper.letters';
     this.chars = [...word];
