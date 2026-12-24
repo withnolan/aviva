@@ -680,7 +680,7 @@ Mobile: the dialog stacks above the sheet, and the table becomes a horizontally 
 | `s13b.eyebrow` | YOUR SESSION | |
 | `s13b.h3` | Sheets used: {n} of 500. | the same counter as `s15.ream`: n = sheets crumpled, torn or regenerated + 1, the one still in use (R§1.2 high: a ream is 500) |
 | `s13b.body` | The bin has seen them before. | when n > 1: a callback to the bin's review in s09 |
-| `s13b.body.one` | Just the one. Thank you for your restraint. | when n = 1 |
+| `s13b.body.one` | Just the one. The bin came for nothing. | when n = 1 |
 | `s13b.sr` | Everything you crumpled, tore or regenerated rolls into the recycling bin. | visually hidden; when n = 1, "Nothing to recycle." |
 | `s13b.fallback` | In 3D, everything you used would roll into the recycling bin here. | no-WebGL page |
 

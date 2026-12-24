@@ -483,10 +483,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.setEnum('A.gen', 's13');
     },
     s13b(S, p) {
-      // the debris lands from 0.1 vh; 1.2 -> 1.5 vh the camera lifts back to the stage, where the s14 sheet is already
+      // the debris lands from the start; 0.5 -> 0.85 vh the camera lifts back to the stage, where the s14 sheet is already
       // rising from below, under the heading: no empty screen between the two
-      const lift = seg(p, 1.2, 1.5);
-      cleanClaim(S, 1 - smooth(lift), p >= 0.1);
+      const lift = seg(p, 0.5, 0.85);
+      cleanClaim(S, 1 - smooth(lift), true);
       S.many('A.', { on: lift > 0.75 ? 1 : 0, op: 1, x: 50, y: lerp(126, 104, lift), size: ctx.M ? 32 : 42, rx: 0, ry: 180, rz: 0, plane: 0, paint: 1, dot: 1 });
       S.setEnum('A.paintFace', -1);
       S.light('card6', 1 - lift); if (lift > 0) S.light('s14', lift);
