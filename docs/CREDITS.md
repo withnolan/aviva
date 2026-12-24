@@ -37,8 +37,8 @@ The licence texts are in docs/assets/fonts/ and docs/research/src/fonts/.
 
 ## Rendered scenes
 
-- The photographic sets (docs/assets/sets/) were modelled and lit for this project and
-  rendered with Blender Cycles, https://www.blender.org. The scripts are in
+- The photographic sets (docs/assets/sets/) and the claim pictures (docs/assets/claims/)
+  were modelled and lit for this project and rendered with Blender Cycles, https://www.blender.org. The scripts are in
   work/render/ in the repository.
 
 

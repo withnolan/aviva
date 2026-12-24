@@ -242,6 +242,8 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     if (s13p && s13p.offsetHeight) { const r = s13p.getBoundingClientRect(); E.layout.s13 = { y: r.top + sy + r.height / 2, h: r.height }; } else E.layout.s13 = null;
     if (s13m && s13m.offsetWidth) { const r = s13m.getBoundingClientRect(); E.layout.s13m = { x: r.left + r.width / 2, y: r.top + sy + r.height / 2, s: r.width }; } else E.layout.s13m = null;
     if (head10 && head10.offsetHeight) { const H = (head10.offsetParent || document.documentElement).clientHeight || innerHeight; E.layout.s10Top = ((head10.offsetTop + head10.offsetHeight) / H) * 100; }
+    const revs = [...document.querySelectorAll('.reviews .review')];                                  // s09: the sheet floats below the longest quote
+    if (revs.length) E.layout.s09Top = ((parseFloat(getComputedStyle(revs[0].parentElement).top) + Math.max(...revs.map((el) => el.offsetHeight))) / innerHeight) * 100;
     resplit();
   }
   S.onRefresh.push(measure);
@@ -505,7 +507,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     }
     // T38: the s14 stage scrolls out over its last viewport while the footer rises; the credit and the status lines
     // counter-scroll so they stay centred in the sky that is left above the footer
-    if (near(s14) && stage14) setVar(stage14, '--lift', (Math.max(0, s14.raw - (s14.len - 1)) * vh).toFixed(1));
+    if (near(s14) && stage14) { setVar(stage14, '--lift', (Math.max(0, s14.raw - (s14.len - 1)) * vh).toFixed(1)); stage14.classList.toggle('is-day', !!(world && world.ctx && world.ctx.wood.day)); }
     if (near(s13b)) session13b();
     if (near(s12)) {
       const p = s12.p;

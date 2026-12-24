@@ -414,11 +414,11 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
     },
     s09(S, p) {
-      const M = ctx.M, mv = seg(p, 3.6, 4);
+      const M = ctx.M, mv = seg(p, 3.6, 4), top = Math.max(33, (E.layout.s09Top || 0) + 2), sz = clamp(72 - top, 26, 34);
       const yM = kf(p, [[0, 52], [0.35, 52], [0.8, -30], [3.4, -30], [4, 46]]);
       const eA = !M && arena ? easelPose('A', _eA) : null;           // T16: it lands on lectern A's easel for s10
-      S.many('A.', { on: 1, op: 1, x: lerp(50, eA ? eA.x : M ? 28 : 35, mv), y: M ? yM : lerp(lerp(134, 50, smooth(seg(p, 0, 0.6))), eA ? eA.y : 50, mv),   // up with the cast, below the heading
-        size: M ? kf(p, [[0, 18], [3.4, 18], [4, 24]]) : lerp(34, eA ? eA.size : 40, mv),
+      S.many('A.', { on: 1, op: 1, x: lerp(50, eA ? eA.x : M ? 28 : 35, mv), y: M ? yM : lerp(lerp(134, top + sz / 2, smooth(seg(p, 0, 0.6))), eA ? eA.y : 50, mv),   // up with the cast, below the quotes
+        size: M ? kf(p, [[0, 18], [3.4, 18], [4, 24]]) : lerp(sz, eA ? eA.size : 40, mv),
         ry: 15 * Math.sin(p * 1.7) * (1 - mv), rx: 0, rz: 0, dot: 1, dogEar: (E.cues.dogEar || 0) * (1 - mv),
         creaseDog: E.cues.dogEarSeen && p > 3.7 ? 1 : 0 });
       S.setEnum('A.curlCorner', 'tr');
@@ -533,9 +533,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const fade = R ? Math.min(Rl.fade, 1 - seg(p, 2.2, 2.45)) : 1;
       Object.assign(ctx.rel, { plane, fly, fade });
       S.many('A.', { on: fly < 0.995 && fade > 0.01 ? 1 : 0, op: fade,
-        x: 50 - 5 * Math.sin(Math.PI * fly) + 8.6 * fly * fly, y: kf(p, [[0, 104], [0.5, M ? 47 : 54, ease.out]]) + 9 * Math.sin(Math.PI * Math.min(1, 1.5 * fly)) - 13 * fly, size: (M ? 32 : 38) * (1 - fly) ** 2.4 + 0.8,
+        x: 50 - 5 * Math.sin(Math.PI * fly) + 8.6 * fly * fly, y: kf(p, [[0, 108], [0.5, M ? 47 : 48, ease.out]]) + 9 * Math.sin(Math.PI * Math.min(1, 1.5 * fly)) - 7 * fly, size: (M ? 32 : 46) * (1 - fly) ** 2.4 + 0.8,
         rx: 74 * smooth(clamp((plane - 3) / 4)), ry: 180 + 90 * smooth(clamp((plane - 3) / 4)) + 16 * Math.sin(2 * Math.PI * fly) * (1 - fly), rz: 0,      // folded, it lies on its side: a quarter turn levels the wings
-        plane, paint: 1, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
+        plane, bend: (R ? 2 : 2 + 0.7 * Math.sin(ctx.time * 0.9)) * (1 - clamp(plane)), paint: 1, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
       S.setEnum('A.paintFace', -1);
       S.set('P.fly', fly);
       ctx.flock.lift = clamp((p - 2) / 0.5);           // how far the footer has come up (the stage scrolls out from 2.0)
@@ -903,7 +903,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     /* s14: the wood fills the frame behind the sheet; the cursor parts its layers a little */
     if (wood) {
       const D = ctx.wood, P = E.pointer, k = 1 - Math.exp(-3 * Math.min(dt, 0.1));
-      if (wood.object.visible = D.on && wood.ready) {
+      wood.object.visible = D.on && wood.ready; D.day = wood.object.visible && D.dawn > 0.8;   // day: the closing lines turn dark (ui.js)
+      if (wood.object.visible) {
         D.px += ((P.on && !ctx.reduce ? P.nx : 0) - D.px) * k; D.py += ((P.on && !ctx.reduce ? P.ny : 0) - D.py) * k;
         wood.set({ aspect: size.aspect, tan: Math.tan(camera.fov * DEG / 2), dawn: D.dawn, time: ctx.reduce ? 0 : E.time, px: D.px, py: -0.6 * D.py, fade: D.fade, ground: bg });
       }

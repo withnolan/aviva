@@ -73,7 +73,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (lineup) stage.scene.add(lineup.object);
     await breathe();
     let gens = null;                                       // s08 (T34): the generations stage, on a lit ink floor
-    try { gens = paper.raw && paper.raw.createGenerations ? paper.raw.createGenerations({ spacing: 0.26, curve: 0.12, balanceAt: [1.02, 0, 0.18] }) : null; } catch (e) { console.warn('[aviva] generations:', e && e.message); }
+    try { gens = paper.raw && paper.raw.createGenerations ? paper.raw.createGenerations({ spacing: 0.26, curve: 0.12, balanceAt: [1.06, 0, 0.18] }) : null; } catch (e) { console.warn('[aviva] generations:', e && e.message); }
     if (gens) { gens.object.visible = false; stage.scene.add(gens.object); }
     // s14 (T38): the flock that follows the released plane across the far sky (one instanced mesh, boids on the CPU).
     // choreo.js scales its group by 0.32 (FLOCK.scale): size and speed here are in that group's units
