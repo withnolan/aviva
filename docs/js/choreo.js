@@ -440,7 +440,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.light('s10', 1);
     },
     s11(S, p) {
-      const M = ctx.M, out = seg(p, 6.4, 7);
+      const M = ctx.M, out = seg(p, 6.1, 6.8);   // the lineup's sheet comes down while the cards lift away
       S.many('A.', { on: 1, op: 1, x: lerp(50, M ? 50 : 62, out), y: lerp(M ? 9 : -20, M ? 64 : 52, out), size: lerp(M ? 12 : 22, M ? 26 : 44, out),
         ry: ctx.reduce ? 0 : 25 * Math.sin(p * 0.9) * (1 - out), rx: lerp(8, -8, out), rz: 0, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
@@ -685,7 +685,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   // k: a form that folds down small hangs larger, from the same clip
   const LINE_H = 46;
   const OUT_FORMS = [
-    { light: 'card1' }, { plane: 7, rz: 180 }, { curl: { corner: 'br', t: 1, r: 0.02, deg: 60, size: 0.07 } }, { boat: 1, k: 1.6 },
+    { light: 'card1' }, { boat: 2, swing: 10 }, { curl: { corner: 'br', t: 1, r: 0.02, deg: 60, size: 0.07 } }, { boat: 1, k: 1.6 },
     {}, { fan: 1 }, {}, { still: true },
   ];
   function applyOutputs() {
@@ -721,9 +721,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (!vis) continue;
       const sway = f.still || ctx.reduce ? 0 : 4 * Math.sin(E.time * 1.1 + i * 1.7);
       const sc = stage.screenPlace(x, y, sz, A4.h, 0, _pos);
-      stage.screenQuat(0, (f.plane ? (ctx.reduce ? 0 : 10 * Math.sin(E.time * 0.8 + i)) : sway) + E.hover.x * 8 * near, rz + (f.still ? 0 : E.hover.y * 2 * near), _q);
+      stage.screenQuat(0, (f.swing ? (ctx.reduce ? 0 : f.swing * Math.sin(E.time * 0.8 + i)) : sway) + E.hover.x * 8 * near, rz + (f.still ? 0 : E.hover.y * 2 * near), _q);
       s.object.position.copy(_pos); s.object.quaternion.copy(_q); s.object.scale.setScalar(sc);
-      push(s, { plane: f.plane || 0, boat: f.boat || 0, fan: f.fan || 0, curl: f.curl || null, flutter: f.still || ctx.reduce ? 0 : 0.004 });
+      push(s, { boat: f.boat || 0, fan: f.fan || 0, curl: f.curl || null, flutter: f.still || ctx.reduce ? 0 : 0.004 });
     }
     // the cord + clips at the outputs' depth
     if (line.group.visible) {
@@ -1365,7 +1365,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
    *  when the loader compiles the materials, instead of compiling mid-scroll in s04 */
   function prime() {
     if (O[0] && O[0].raw && O[0].raw.mesh) O[0].raw.castShadow = O[0].raw.mesh.castShadow = false;   // the plane sticks out of the line: its shadow cut across the sheet beside it
-    for (let i = 1; i < 8; i++) { const f = OUT_FORMS[i]; push(O[i - 1], { plane: f.plane || 0, boat: f.boat || 0, fan: f.fan || 0, curl: f.curl || null }); }
+    for (let i = 1; i < 8; i++) { const f = OUT_FORMS[i]; push(O[i - 1], { boat: f.boat || 0, fan: f.fan || 0, curl: f.curl || null }); }
   }
 
   /** world.js hands over the cleanup once its crumple has loaded and its materials are compiled (T37) */

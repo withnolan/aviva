@@ -1,7 +1,7 @@
 // claims.js (T23): s11, the claims row (brief 11.1 row s11, 5.6, 3.12).
-//   The darkroom: each card arrives as a blank print, and its render develops on it as it nears the centre, from paper
-//   white through a warm, low-contrast stage to the full image (--dev 0..1, CSS filters). A developed print stays
-//   developed; scrolling back un-develops nothing that has passed the centre.
+//   The darkroom: each card arrives as a blank print, and its render develops on it as it slides into view, from paper
+//   white through a warm, low-contrast stage to the full image (--dev 0..1, CSS filters). It is finished
+//   once 70 % of the card is on screen.
 //   2.5D: the render drifts inside its window against the row (it sits deeper than the card), and under the pointer
 //   the card tilts up to 2 degrees while the render shifts the other way. Reduced motion: no tilt, no drift.
 //   The caption shows on the card nearest the centre only. The cards take focus: a focused card is scrolled to the
@@ -26,11 +26,11 @@ export function createClaims({ scroll, reduce = () => false }) {
   function frame(track) {
     lastTrack = track;
     const W = innerWidth, mid = W / 2, p = sec.p;
-    const entry = smoothstep(0.2, 0.85, p);          // the row rises in blank; the first print develops as it arrives
+    const entry = smoothstep(0.05, 0.5, p);          // the row rises in blank; the first print develops as it arrives
     let best = null, bd = Infinity;
     for (const c of cards) {
       const d = c.x + c.w / 2 - track - mid;          // the card's centre relative to the viewport's centre (px)
-      const dev = Math.min(entry, d <= W * 0.05 ? 1 : 1 - smoothstep(W * 0.05, W * 0.42, d));
+      const dev = Math.min(entry, smoothstep(0.1, 0.7, (W - (c.x - track)) / c.w));      // by the share of the card on screen
       const dv = dev.toFixed(3);
       if (dv !== c.dev) { c.dev = dv; set(c.el, '--dev', dv); const done = dev >= 0.999; if (done !== c.done) { c.done = done; c.el.classList.toggle('is-done', done); } }
       const px = reduce() ? '0.0' : (-20 * Math.max(-1, Math.min(1, d / (W * 0.55)))).toFixed(1);

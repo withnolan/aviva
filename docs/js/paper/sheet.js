@@ -28,7 +28,7 @@ import { createSheetGeometry, releaseSheetGeometry } from './geometry.js';
 import { makeSheetUniforms, createPaperMaterial, createPaperDepthMaterial, createCasterMaterial, createPickMaterial, MAX_CREASES } from './material.js';
 import { MAX_FOLDS } from './glsl.js';
 import * as F from './folds.js';
-import { boatGeometry, BOAT } from './boat.js';
+import { boatGeometry, dartGeometry, BOAT } from './boat.js';
 
 const DEFAULT_STATE = () => ({
   bend: 0, bendAxis: Math.PI / 2, twist: 0, flutter: 0, flutterFreq: 9, flutterTime: 0, flutterAuto: false, cockle: 0.00045,
@@ -195,14 +195,14 @@ export class Sheet {
     this.crumpleMesh = m; this.object.add(m);
   }
   // the boat: below 0.5 the slab folds the hat (folds.boatHat); from 0.5 the finished boat (boat.js) hangs by its peak
-  // at the sheet's top centre, where a drying-line clip holds a card
+  // at the sheet's top centre, where a drying-line clip holds a card; boat: 2 is the finished paper plane, by its tail
   _applyBoat() {
     const S = this.state, on = S.boat >= 0.5 && S.visible;
     if (on && !this.boatMesh) {
-      const m = new THREE.Mesh(boatGeometry(), createPaperMaterial(this.uniforms, { variant: 'static' }));
+      const m = new THREE.Mesh(S.boat === 2 ? dartGeometry() : boatGeometry(), createPaperMaterial(this.uniforms, { variant: 'static' }));
       m.customDepthMaterial = createPaperDepthMaterial(this.uniforms, 'static');
       m.castShadow = this.castShadow; m.receiveShadow = true; m.frustumCulled = false; m.name = 'paper.' + this.name + '.boat';
-      m.position.y = this.size.h / 2 - BOAT.peak;
+      m.position.y = this.size.h / 2 - (S.boat === 2 ? 0 : BOAT.peak);
       if (this.contact && this.sys.contact) { const c = new THREE.Mesh(m.geometry, createCasterMaterial(this.uniforms, this.sys.contact.uniforms, 'static')); c.layers.set(this.sys.contact.layer); c.frustumCulled = false; m.add(c); }
       this.boatMesh = m; this.object.add(m);
     }

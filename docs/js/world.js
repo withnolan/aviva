@@ -41,7 +41,8 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const A = paper.createSheet({ name: 'hero', hero: true });
     const B = paper.createSheet({ name: 'twin', low: true });
     const F = paper.createSheet({ name: 'out1', low: true });
-    const O = Array.from({ length: 7 }, (_, i) => paper.createSheet({ name: 'out' + (i + 2), low: true }));
+    // out3's curled corner saw-tooths on the light mesh
+    const O = Array.from({ length: 7 }, (_, i) => paper.createSheet({ name: 'out' + (i + 2), low: true, fine: i === 1 }));
     for (const s of [A, B, F, ...O]) { stage.scene.add(s.object); s.object.visible = false; }
     // the hero (brief 10.3): five folded sheets + the "4" (letters.js). At H9 the sheet A takes over from the I at the
     // same pose and the same paper (formation patch and cockle phase copied), so the hand-off cannot be seen

@@ -147,8 +147,8 @@ function wrapReal(sys, m, renderer) {
     setUV: (k) => { if (sys.setUV && (k > 0 || sys.uv > 0)) sys.setUV(k); },
     contact: sys.contact || null,
     install: (scene) => { sys.install(scene); paper.scene = scene; return paper; },
-    createSheet({ name = 'sheet', hero = false, low = false } = {}) {
-      const segs = low ? [64, 90] : null;
+    createSheet({ name = 'sheet', hero = false, low = false, fine = false } = {}) {
+      const segs = fine ? [128, 182] : low ? [64, 90] : null;
       const s = sys.createSheet({ name, segments: segs, castShadow: true, contact: true });
       s.set({ flutterAuto: true });
       const w = realSheet(s, { F, hero, getPaint: () => paintRef });
