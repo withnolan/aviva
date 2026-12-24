@@ -14,7 +14,7 @@ The whole project was planned, written, designed and built by a team of AI agent
 
 ## Status
 
-Work in progress. The site runs end to end; some scenes are still being placed and polished. Progress and decisions are logged in [`work/PROGRESS.md`](work/PROGRESS.md) and [`work/decisions.md`](work/decisions.md).
+Finished, and made for a desktop browser. How it was made, step by step, is in [`work/PROGRESS.md`](work/PROGRESS.md) and [`work/decisions.md`](work/decisions.md). Outside reviews by a fresh AI juror scored it 6.5 and then 7 out of 10, against 8.8 and 9 for ORYZO; the fixes from the second review were made afterwards and have not been scored.
 
 ## What's on the page
 
@@ -27,7 +27,7 @@ One sheet of paper, rendered live in WebGL, scrolled through about 60 screens:
 - **Release notes:** printed on a dot-matrix printer; your cursor becomes a lamp that reveals the watermark.
 - **The Bleed:** a drop of ink spreads through the fibres and follows your cursor.
 - **Afterlife, reviews and the arena:** recycling generations, paper reviewers, and a vote in front of 300 origami cranes.
-- **Claims, lineup and paper:** darkroom claim cards, the AVIVA / Notebook Pro / Ream Pro Max lineup, and the research paper.
+- **Claims, lineup and paper:** claim cards that develop like photographs, the AVIVA / Notebook Pro / Ream Pro Max lineup with a PRINT button that prints the product (one blank page), and the research paper.
 - **Ending:** the sheet you used, the bin, and a flock of paper planes.
 
 Mouse effects run through the whole page. There is a calmer version for `prefers-reduced-motion` and a static fallback when WebGL is unavailable.
@@ -56,10 +56,14 @@ work/         plans, the creative brief, decisions, reviews and helper scripts
 npm install          # tooling only (Playwright, and the libraries copied into docs/vendor)
 npm run serve        # serves docs/ at http://localhost:8080
 node tools/shoot.mjs --url http://localhost:8080 --out work/screenshots/check --label aviva
+node work/scripts/lead/linkcheck.mjs     # every link and file the site points at
 ```
 
-## Credits
+Add `?perf` to the address to run a one-minute speed test of your own computer.
+
+## Credits and licence
 
 - Made by [withnolan](https://github.com/withnolan).
 - Inspired by ORYZO by Lusion. Not affiliated with Lusion.
-- Third-party libraries and fonts keep their own licences (see `docs/vendor/` and `docs/assets/fonts/`).
+- Libraries, fonts and sources: [`docs/CREDITS.md`](docs/CREDITS.md).
+- Our code is under the [MIT licence](LICENSE). Words, illustrations and pictures are © 2026 withnolan. Libraries and fonts keep their own licences.

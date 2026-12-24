@@ -36,16 +36,12 @@ function shadowTexture() {      // three soft footprints under the plinths
   return t;
 }
 
-/** The ream's paper wrapper, torn open at one end: a sleeve round a stack (y 0..h, the page's foot at +z), `len` m of its long
- *  side, open toward the page's head, or (foot: true) toward its foot. One texture and one draw: the sides take the label's edge. */
+/** The ream's paper band: a sleeve with clean-cut edges round a stack (y 0..h, the page's foot at +z), `len` m of its long side,
+ *  open toward the page's head, or (foot: true) toward its foot. Never torn: tearing out of a wrapper is ORYZO's image. */
 function createWrap({ h, len, foot = false }) {
   const e = 0.0022, K = 4000, c = document.createElement('canvas'), x = c.getContext('2d');
   const W = c.width = Math.round((SHEET.w + 2 * e) * K), L = c.height = Math.round(len * K);
-  // the paper, with a torn end: a white, fibrous rim, then the ink
-  const tear = (inset, amp) => { x.beginPath(); x.moveTo(0, L); let r = 7; for (let i = 0; i <= W; i += 6) { r = (r * 16807) % 2147483647; x.lineTo(i, inset + 14 * Math.sin(i / 71) + 9 * Math.sin(i / 23 + 2) + amp * (r / 2147483647)); } x.lineTo(W, L); x.closePath(); x.fill(); };
-  x.save(); if (foot) { x.translate(0, L); x.scale(1, -1); }
-  x.fillStyle = '#f1f0ec'; tear(24, 9); x.fillStyle = '#1F1B6E'; tear(36, 13);
-  x.restore();
+  x.fillStyle = '#1F1B6E'; x.fillRect(0, 0, W, L); x.fillStyle = '#f1f0ec'; x.fillRect(0, foot ? L - 34 : 26, W, 8);   // the ink, and one pale line along the open edge
   const [name, model, n, unit, spec, small] = copy('s12.wrap').split('|'), font = (w, px) => { x.font = `${w} ${px}px "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif`; };
   const y0 = foot ? 0 : 70, m = 60;
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
@@ -67,7 +63,7 @@ function createWrap({ h, len, foot = false }) {
   quad([[xs[0], 0, end], [xs[1], 0, end], [xs[1], T, end], [xs[0], T, end]], [0, 0, s], [[0.02, ve], [0.03, ve], [0.03, ve], [0.02, ve]]);   // the closed end
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.55, transparent: true, alphaTest: 0.5 }));
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.55, transparent: true }));
   mesh.name = 'ream.wrap'; mesh.receiveShadow = true;
   return mesh;
 }
