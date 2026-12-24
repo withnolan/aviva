@@ -292,9 +292,10 @@ async function boot() {
 
   // draw the intro's key moments behind the loader (falling, the "4" fading in, landed), so their shadows, textures and
   // materials are ready: the intro then draws nothing for the first time. A pause between frames keeps the drawing moving
+  // (on a very slow machine the watchdog may already have started the intro: from then on the clock is the intro's)
   if (world) {
     scroll.update(); const g = grounds.frame(0), I = E.intro;
-    for (const c of reduce ? [0, 0] : [1, 2.3, INTRO.end - 0.1, 0, 0]) { I.clock = c; world.markDirty(); world.frame(1 / 60, scroll, g); await new Promise((res) => setTimeout(res, 30)); }
+    for (const c of reduce ? [0, 0] : [1, 2.3, INTRO.end - 0.1, 0, 0]) { if (I.started) break; I.clock = c; world.markDirty(); world.frame(1 / 60, scroll, g); await new Promise((res) => setTimeout(res, 30)); }
   }
   log('warm-up frames done');
   if (world && world.warm) world.warm().then((ok) => log('site warmed, crumple', !!ok));   // in the background; it pauses for the intro
