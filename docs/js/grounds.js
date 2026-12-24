@@ -91,11 +91,12 @@ export function createGrounds(scroll) {
   const rolesKeyAt = (s, p) => (s.key === 's07' && p >= 3.7 ? 'ink' : s.ground0);   // text inverts as the ink passes it
 
   const out = { canvas: [1, 1, 1, 1], dark: false, ink: false, key: 'paper', a: 'paper', b: 'paper', t: 0 };
-  let lastRoles = '';
+  let lastRoles = '', first = true;
 
   /** Y: scroll position in viewport heights */
   function frame(Y) {
     if (!secs.length) return out;
+    if (first) { first = false; root.removeAttribute('data-ground'); }      // set in the page's head for the first paint only
     let k = secs.length - 1;
     for (let i = 0; i < secs.length; i++) if (Y < secs[i].bot) { k = i; break; }
     const s = secs[k], n = secs[k + 1];

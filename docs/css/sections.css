@@ -32,7 +32,7 @@
 
 /* ======================= s01 · hero ======================= */
 .hero { height: var(--vh100); }                       /* the s01 stage (sticky) */
-.hero__merge { left: 0; right: 0; bottom: calc(var(--hint-h) + 22px); margin: 0; text-align: center; color: var(--text-muted); }
+.hero__merge { left: var(--gutter); bottom: calc(var(--hint-h) + 6px); margin: 0; color: var(--text); }
 .hero__eyebrow {
   position: absolute;
   top: calc(var(--nav-h) + 4.5%);
@@ -51,29 +51,21 @@
   text-wrap: balance;
 }
 .hero__l1, .hero__l2 { display: block; }
-.hero__foot {
+.hero__foot {        /* the two lower corners: the shaded floor, clear of the letters' reflections */
   position: absolute;
-  left: 0; right: 0;
-  bottom: calc(var(--hint-h) + 22px);
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  text-align: center;
+  left: var(--gutter); right: calc(var(--gutter) + 56px);
+  bottom: calc(var(--hint-h) + 6px);
+  display: flex; justify-content: space-between; align-items: baseline;
 }
 .hero__side { font-size: var(--fs-lead); line-height: var(--lh-lead); font-weight: var(--fw-light); letter-spacing: var(--tracking-lead); }
-.hero__spec { color: var(--text-muted); }
+.hero__spec { color: var(--text); }
 
 /* ======================= s02 · 0.1 mm. ======================= */
-.s02__h2 { top: max(calc(var(--nav-h) + 8px), 9%); left: 0; right: 0; text-align: center; }
+.s02__h2 { top: 41%; left: var(--gutter); transform: translateY(-50%); font-size: clamp(4rem, 9.4vw, 11rem); line-height: 0.95; letter-spacing: -0.05em; font-weight: 200; }
 .s02__verso { top: 50%; left: calc(50% + var(--vh100) * 0.19 + 28px); transform: translateY(-50%); color: var(--text-muted); }
-.s02__body, .s02__note {
-  top: 79.5%;
-  left: 50%;
-  width: min(560px, calc(100% - 2 * var(--gutter)));
-  transform: translateX(-50%);
-  margin: 0;
-  text-align: center;
-}
+.s02__body, .s02__note { margin: 0; }
+.s02__body { top: calc(41% + clamp(2.4rem, 5.6vw, 6.6rem)); left: calc(var(--gutter) + 6px); width: min(340px, 26vw); }
+.s02__note { top: 79.5%; left: 50%; width: min(560px, calc(100% - 2 * var(--gutter))); transform: translateX(-50%); text-align: center; }
 .s02__note { color: var(--text-muted); }
 
 /* ======================= s03 · Intelligence not included. ======================= */
@@ -901,7 +893,7 @@
   .hero__eyebrow { top: calc(var(--nav-h) + 3%); }
   .hero__h1 { top: calc(var(--nav-h) + 3% + 26px); font-size: 1.625rem; line-height: 1.16; }
   .hero__l2 { margin-top: 0.55em; }
-  .hero__foot { bottom: calc(var(--hint-h) + 14px); }
+  .hero__foot { right: var(--gutter); bottom: calc(var(--hint-h) + 14px); flex-direction: column; align-items: center; gap: 6px; }
   .hero__side { font-size: 1.125rem; }
 
   .s02__verso { left: auto; right: var(--gutter); top: 21%; transform: none; }
@@ -1059,6 +1051,7 @@
 
 /* s01: the fold labels under the letters at the rest frame (T6; brief 10.1 #13, 10.3 H3-H5) */
 .hero__folds { inset: 0; pointer-events: none; }
+.has-gallery .hero__folds { display: none; }      /* the fold names belong to the loader's drawing; on the photograph they only clutter it */
 .fold-l {
   position: absolute; left: 0; top: 0; margin: 0; display: grid; justify-items: center; gap: 5px;
   transform: translate3d(calc(var(--x, -999) * 1px - 50%), calc(var(--y, -999) * 1px + 14px), 0);

@@ -35,6 +35,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
 
   const breathe = () => new Promise((res) => setTimeout(res, 0));   // between build steps: the loader's drawing keeps moving
   async function build() {
+    const roomP = import('./gallery.js');                   // the hero's rendered room: its pictures load while the paper is built
     const paper = await createPaper(stage.renderer, { tier });
     onProgress(0.62);
     paper.install(stage.scene);
@@ -53,6 +54,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       const I = hero.items[2].sheet.uniforms, U = A.raw && A.raw.uniforms;
       if (U && I) { U.uFormP.value.copy(I.uFormP.value); U.uCockle.value.z = I.uCockle.value.z; }
     }
+    let gallery = null;
+    try { if (paper.raw && hero) { gallery = await (await roomP).createGallery({ paper: paper.raw, hero }); stage.scene.add(gallery.object); if (hero.four) hero.object.remove(hero.four.mesh); document.documentElement.classList.add('has-gallery'); } }
+    catch (e) { console.warn('[aviva] gallery:', e && e.message); }      // without its pictures the hero stands in the plain studio
     // s02 (T8): the metrology bench, and the point light the cursor slides along the 0.1 mm edge (always in the
     // scene at intensity 0 elsewhere: the light count is part of every material's program, so it never recompiles)
     await breathe();
@@ -107,9 +111,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const springs = new Springs(state);
     springs.direct = reduced;
     const props = { numerals, line, drop, bleed, pipette, inkBack };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, board, portrait, lineup, gens, flock, arena } });
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, board, portrait, lineup, gens, flock, arena, gallery } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
-    return { paper, A, B, F, O, hero, bench, boardObj: board && board.object, props, paint, state, springs, choreo };
+    return { paper, A, B, F, O, hero, gallery, bench, boardObj: board && board.object, props, paint, state, springs, choreo };
   }
 
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
@@ -127,8 +131,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
    *  site's shaders up front kept the GPU busy through the loading screen and the opening animation */
   async function prepare() {
     try { W.choreo.prime(); } catch (e) { console.warn('[aviva] prime:', e && e.message); }
-    for (const o of [W.paper.raw && W.paper.raw.backdrop, W.hero && W.hero.object, W.A.object]) if (o) await precompile(o);
-    const four = W.hero && W.hero.four;                  // the "4" fades in: its transparent variant too
+    for (const o of [W.paper.raw && W.paper.raw.backdrop, W.gallery && W.gallery.object, W.hero && W.hero.object, W.A.object]) if (o) await precompile(o);
+    if (W.gallery) for (const t of W.gallery.textures) { stage.renderer.initTexture(t); await breathe(); }
+    const four = !W.gallery && W.hero && W.hero.four;                  // the "4" fades in: its transparent variant too
     if (four) { const m = four.mesh.material; m.transparent = true; const p = precompile(four.mesh); m.transparent = false; await p; }
     dirty = 4;
   }

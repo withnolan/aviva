@@ -35,6 +35,13 @@ AVIVA is not affiliated with, endorsed by or connected to Lusion.
 The licence texts are in docs/assets/fonts/ and docs/research/src/fonts/.
 
 
+## Rendered scenes
+
+- The photographic sets (docs/assets/sets/) were modelled and lit for this project and
+  rendered with Blender Cycles, https://www.blender.org. The scripts are in
+  work/render/ in the repository.
+
+
 ## Shader code
 
 - The small noise functions in the paper shaders use the "hash without sine"

@@ -329,7 +329,8 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     }
     // nav
     setNav(NAV_GROUP[cur.key] ?? 0);
-    // ruler
+    // ruler (it joins in with the first scroll: the opening is a picture)
+    ruler && ruler.classList.toggle('is-away', cur.key === 's01' && cur.p < 0.12);
     const pr = S.progress;
     setVar(marker, '--ruler-y', (pr * rulerH).toFixed(1));
     for (const [l, n] of rlabs) l.classList.toggle('is-under', Math.abs(n - pr * 297) < 8.5);

@@ -311,3 +311,6 @@ cite { font-style: italic; }
 @media (prefers-reduced-motion: reduce) {
   .hl::after, .u-pencil::after { clip-path: none; transition: none; }
 }
+
+/* the first paint of the opening, before the canvas is up */
+html[data-ground="dusk"] { background: var(--ground); }

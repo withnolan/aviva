@@ -193,6 +193,17 @@ uniform vec4 uInkDot; uniform vec3 uInkColor; uniform vec3 uInkDeep;  // dot: xy
 uniform vec4 uBleed;                               // xy centre (m, rest), z progress 0..1, w amount
 uniform sampler2D uFloorPrint; uniform vec4 uFloorRect;      // xy origin (world xz), zw size (m)
 uniform vec4 uShow; uniform vec3 uShowTint;        // x amount, y floor height (world y), z gap range (m), w lod per mm
+uniform vec4 uCookO, uCookM, uCookN; uniform vec2 uCookB;   // the hero's window light (gallery.js poolUniforms): O xy origin on the floor, z softness, w amount
+uniform sampler2D uPlate; uniform vec4 uPlateR; uniform float uPlateK;   // a rendered picture of this sheet's lit surface: crop, amount
+varying vec4 vPlate;
+// 1 in the sunbeam, 0 outside it or behind a window bar: the point is slid down the beam to the floor, where the pool is drawn
+float paperCookie(vec3 P) {
+  if (uCookO.w <= 0.0) return 1.0;
+  vec2 q = P.xz - uCookN.zw * P.y - uCookO.xy, ab = vec2(dot(uCookM.xy, q), dot(uCookM.zw, q)), s = vec2(uCookO.z);
+  vec2 e = smoothstep(-s, s, ab) * smoothstep(-s, s, 1.0 - ab);
+  vec2 n = ab * uCookN.xy, d = abs(n - floor(n + 0.5)) / uCookN.xy, m = smoothstep(uCookB - 0.6 * s, uCookB + 0.6 * s, d);
+  return mix(1.0, e.x * e.y * m.x * m.y, uCookO.w);
+}
 uniform vec4 uMarks;                               // x crease-line darkening, y graphite map lines (s06 v0.1), z dimension lines, w unused
 ${TEAR_PARS}
 ${NOISE}
