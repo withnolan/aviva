@@ -389,12 +389,13 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
 
   /* ================================================================== s12: the lineup (Model) */
   const sr12 = $('#s12-sr'), copies12 = $('#s12-copies'), pages12 = $('#s12-pages');
-  const MODELS = { base: { n: 1, name: 'AVIVA' }, pro: { n: 80, name: 'AVIVA Notebook Pro' }, max: { n: 500, name: 'AVIVA Ream Pro Max' } };
+  const MODELS = { base: { n: 1, name: 'AVIVA', ground: 'lemon' }, pro: { n: 80, name: 'AVIVA Notebook Pro', ground: 'coral' }, max: { n: 500, name: 'AVIVA Ream Pro Max', ground: 'sky' } };
   const radios12 = $$('#s12-model input[type="radio"]'), s12 = S.byKey('s12');
   /** show a model everywhere (dialog, tier text, table, the 3D stack via E.size.model); announce only a visitor's choice */
   function showModel(value, announce) {
     const m = MODELS[value]; if (!m || value === E.size.model) return;
     E.size.model = value; E.size.choice = 'A4';          // the sheet stays A4: the Pro models only add sheets (the stack)
+    if (s12) { s12.ground0 = m.ground; s12.el.dataset.ground = m.ground; }      // each model has its own studio paper (grounds.js, wall.js)
     for (const r of radios12) r.checked = r.value === value;
     for (const t of $$('#s12-tier [data-tier]')) t.hidden = t.dataset.tier !== value;
     for (const th of $$('#s12-cmp thead th[data-tier]')) th.classList.toggle('is-sel', th.dataset.tier === value);
