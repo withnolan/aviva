@@ -7,6 +7,7 @@
 // Frame (metres): length along x (bow -x, stern +x), up +y, beam along z. The sail's peak is at (0, PEAK, 0); the
 // sheet places the mesh so the peak hangs at the sheet's top centre (where the drying-line clip holds a card).
 import * as THREE from 'three';
+import { buildDart } from './flock.js';
 
 export const BOAT = { length: 0.142, peak: 0.075, beam: 0.044 };
 
@@ -46,3 +47,15 @@ export function boatGeometry() {
   g.computeBoundingSphere();
   return g;
 }
+
+/** the finished paper plane for the same card line (boat: 2): the flock's crisp dart, hanging by its tail at y = 0, nose down,
+ *  turned so a wing, the crease and the keel all show (the slab's own folds saw-tooth along the long diagonals) */
+export function dartGeometry() {
+  const g = buildDart(), p = g.attributes.position, rest = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { rest[i * 2] = p.getX(i) * 1.6; rest[i * 2 + 1] = p.getZ(i) * 0.95; }
+  g.setAttribute('aRest', new THREE.BufferAttribute(rest, 2)); g.deleteAttribute('color');
+  g.rotateX(Math.PI / 2); g.rotateY(DART_YAW); g.computeBoundingBox(); g.translate(0, -g.boundingBox.max.y, 0);
+  g.computeBoundingSphere();
+  return g;
+}
+const DART_YAW = 2.4;

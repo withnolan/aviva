@@ -20,6 +20,19 @@ import { Sheet } from './sheet.js';
 import { Stack } from './stack.js';
 import { createBleed } from './bleed.js';
 import { Letters, LETTER_LAYOUT } from './letters.js';
+import { Bench } from './bench.js';
+import { DraftingBoard } from './board.js';
+import { WeightsCase } from './weights.js';
+import { DryingLine } from './line.js';
+import { Arena } from './arena.js';
+import { CraneCrowd } from './crowd.js';
+import { ReviewSet } from './reviews.js';
+import { Printer } from './printer.js';
+import { Flock } from './flock.js';
+import { Generations } from './generations.js';
+import { Cleanup } from './cleanup.js';
+import { Printout, ObjViewer } from './printout.js';
+import { CreaseRelief } from './relief.js';
 import { sheetSegments } from './geometry.js';
 import * as folds from './folds.js';
 
@@ -27,17 +40,30 @@ export { LIGHT_PRESETS, blendPresets, folds, Sheet, Stack };
 export { createPencil } from './pencil.js';
 export { createBleed } from './bleed.js';
 export { Letters, LETTER_LAYOUT } from './letters.js';
+export { Bench, BENCH, BENCH_TOP_Y } from './bench.js';
+export { DraftingBoard, BOARD } from './board.js';
+export { WeightsCase, WEIGHTS } from './weights.js';
+export { DryingLine } from './line.js';
+export { Arena, ARENA } from './arena.js';
+export { CraneCrowd } from './crowd.js';
+export { ReviewSet, REVIEWERS } from './reviews.js';
+export { Printer } from './printer.js';
+export { Flock } from './flock.js';
+export { Generations } from './generations.js';
+export { Cleanup } from './cleanup.js';
+export { Printout, ObjViewer } from './printout.js';
 
 // Colours (sRGB hex). paper / studio / graphite / ink / inkDeep match docs/css/tokens.css. The decision #24 families
 // (charcoal, the cool greys, HB-pencil yellow, blueprint blue) are provisional here until tokens.css carries them:
 // pass the final values with createPaperSystem(renderer, { colors }) or setColors() / setGround().
 export const TOKENS = {
   paper: '#F7F5F0', studio: '#ECEBE7', graphite: '#2A2926', ink: '#1F1B6E', inkDeep: '#120F45',   // ink: decisions #42/#43 (darker)
-  sheet: '#F3F4F1',                 // the 3D sheet's albedo: a cooler, truer copy-paper white than the page ground
+  sheet: '#F4F5F5',                 // the 3D sheet's albedo: neutral office white; #F3F4F1 read cream, #F3F5F8 lavender on the warm grounds
   charcoal: '#1F2328', grey: '#CDD1D6', greyLight: '#E3E5E8',
   pencil: '#F2B820', pencilDeep: '#C98A0B', blueprint: '#2F6DB5',
 };
 /** Named grounds for setGround(): the page ground under each section (decision #24). */
+const UV_ROOM = new THREE.Color('#0b0814');   // near-black violet (linear-converted by Color)
 export const GROUNDS = { white: TOKENS.studio, studio: TOKENS.studio, paper: TOKENS.paper, grey: TOKENS.grey, greyLight: TOKENS.greyLight, charcoal: TOKENS.charcoal, ink: TOKENS.ink };
 
 export const PAPER_TONEMAP_GLSL = /* glsl */`
@@ -69,7 +95,7 @@ export function detectTier() {
 export const TIERS = [
   { name: 'low', segW: 70, tooth: 512, macro: 512, formation: [256, 362], shadow: 0, contact: 256, paint: 1024, dpr: 1.0 },
   { name: 'mobile', segW: 84, tooth: 1024, macro: 1024, formation: [512, 724], shadow: 1024, contact: 512, paint: 1024, dpr: 1.5 },
-  { name: 'desktop', segW: 128, tooth: 1024, macro: 1024, formation: [512, 724], shadow: 2048, contact: 768, paint: 1536, dpr: 2.0 },
+  { name: 'desktop', segW: 72, tooth: 1024, macro: 1024, formation: [512, 724], shadow: 1024, contact: 512, paint: 1536, dpr: 1.5 },
 ];
 
 export async function createPaperSystem(renderer, opts = {}) {
@@ -93,7 +119,7 @@ export async function createPaperSystem(renderer, opts = {}) {
   tex.tooth = makeFibreTile(renderer, { size: tier.tooth });
   tex.formation = makeFormationMap(renderer, { width: tier.formation[0], height: tier.formation[1] });
   tex.macro = null; tex.fibreGeo = null;          // lazy: ensureMacro()
-  tex.watermark = makeLogomarkTexture({ size: 512 });
+  tex.watermark = makeLogomarkTexture({ size: 512, weight: 0.07, blur: 0.014 });   // ~2.9 mm wire lines (T28b: weight 0.05 -> 0.07, rect 75 -> 95 mm)
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = true;
   tex.floorPrint = makeTextTexture({ text: 'AVIVA', font: `300 400px ${opts.font || '"Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif'}`, tracking: -0.035, height: 512, pad: 0.1 }).texture;
 
@@ -112,6 +138,7 @@ export async function createPaperSystem(renderer, opts = {}) {
     uFloorPrint: { value: tex.floorPrint }, uFloorRect: { value: new THREE.Vector4(-0.5, 0.2, 1, -0.4) },
     uShowTint: { value: lin(colors.graphite).lerp(new THREE.Color(0.55, 0.57, 0.6), 0.55) },
     uFibreGeo: { value: blank }, uFibreGeoP: { value: new THREE.Vector4(6, 1, 1, 0) },
+    uUV: { value: new THREE.Vector4(0, 0.95, 1.35, 2.6) },   // the glow: a saturated blue-white, brighter than lit paper
   };
 
   /* ---------- environment, backdrop, lights, contact shadows */
@@ -144,6 +171,34 @@ export async function createPaperSystem(renderer, opts = {}) {
     createStack(o = {}) { return new Stack(sys, o); },
     /** the hero: AVIVA in five folded sheets + the graphite "4" (letters.js; brief 10.3) */
     createLetters(o = {}) { return new Letters(sys, o); },
+    /** the s02 metrology bench (bench.js; brief 5.12, T7): granite plate, micrometer, 10-sheet stack */
+    createBench(o = {}) { return new Bench(sys, o); },
+    /** the s03 drafting board (board.js; brief 5.12, T9): board, parallel rule, tape, lamp; its frame = the sheet's mount */
+    /** the s04 calibration-weights case (weights.js; T12): eight weights = 4.99 g, walnut case, tweezers */
+    /** the s04 drying line (line.js; T13): clips, swinging outputs, the cursor's breeze */
+    /** the s10 arena (arena.js; T15): stage, lecterns A / B with easels, spotlight cones, the board housing */
+    /** the s10 audience (crowd.js; T16): 300 instanced cranes, applaud(), lookAt(), update(dt) */
+    createCraneCrowd(crowd, o = {}) { return new CraneCrowd(sys, crowd, o); },
+    /** the s09 office after hours (reviews.js; T19): six card standees with feet, downlights, tent cards; lookAt(), focus(i), hit() */
+    createReviewSet(o = {}) { return new ReviewSet(sys, o); },
+    /** the s06 dot-matrix printer (printer.js; T27): fanfold strip, zig-zag pile; feed(p), setContent({ entries, spacing }) */
+    createPrinter(o = {}) { return new Printer(sys, o); },
+    /** the s14 flock (flock.js; T38): 24 instanced dart planes as boids; launch(from, to), avoid(x, y, z, r), update(dt) */
+    createFlock(o = {}) { return new Flock(sys, o); },
+    /** the s08 generations stage (generations.js; T33): GEN 1-7 sheets ageing, the balance (tilt(k)) and the jar */
+    createGenerations(o = {}) { return new Generations(sys, o); },
+    /** the s13b cleanup (cleanup.js; T37): debris into a wire bin; drop(kind), push(x, y, z, r, s), update(dt), count */
+    createCleanup(o = {}) { return new Cleanup(sys, o); },
+    /** the s13 printout (printout.js; T36): the paper's eight pages on the floor; hover(x, z) curls a corner; update(dt) */
+    createPrintout(o = {}) { return new Printout(sys, o); },
+    /** the s13 .obj viewer (printout.js; T36): aviva-a4.obj as a wireframe; drag(dx, dy), turn(yaw, pitch), update(dt) */
+    createObjViewer(o = {}) { return new ObjViewer(sys, o); },
+    /** the s06b crease relief (relief.js; T30): the dart's 7 creases as relief on a sheet; set({ draw, k }), preview(n, t), pick(ray), update(dt) */
+    createCreaseRelief(sheet, o = {}) { return new CreaseRelief(sheet, o); },
+    createArena(o = {}) { return new Arena(sys, o); },
+    createLine(o = {}) { return new DryingLine(sys, o); },
+    createWeightsCase(o = {}) { return new WeightsCase(sys, o); },
+    createDraftingBoard(o = {}) { const b = new DraftingBoard(sys, o); this.boards.add(b); if (this.uv) b.setUV(this.uv); return b; },
     /** The Bleed's full-screen carry (bleed.js): a drop-in for the site's props.createBleed(), in the module's ink colours */
     createBleed(o = {}) { return createBleed({ ink: colors.ink, inkDeep: colors.inkDeep, ...o }); },
     stacks: new Set(),
@@ -169,9 +224,24 @@ export async function createPaperSystem(renderer, opts = {}) {
       backdrop.userData.uniforms.uStudio.value.copy(c);
       if (this.scene && this.scene.background && this.scene.background.isColor) this.scene.background.copy(c);
       this.groundLuminance = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;   // linear
+      this._ground = (this._ground || new THREE.Color()).copy(c); if (this.uv > 0) this.setUV(this.uv);
       return this;
     },
     groundLuminance: 0.83,
+    uv: 0, boards: new Set(),
+    /**
+     * s03 dark mode (T10): 0 = the room as lit, 1 = blacklight. The ground and background go violet-black, the rig's
+     * lights and the environment dim, every sheet fluoresces one cool blue-white (graphite stays dark), and every
+     * drafting board's materials go dim violet. Crossfade it with the switch; call it after setGround / lights.set.
+     */
+    setUV(k = 0) {
+      k = Math.min(1, Math.max(0, k)); this.uv = k; shared.uUV.value.x = k; lights.uv = k;
+      const g = _gc.copy(this._ground || backdrop.userData.uniforms.uStudio.value).lerp(UV_ROOM, k);
+      backdrop.userData.uniforms.uStudio.value.copy(g);
+      if (this.scene && this.scene.background && this.scene.background.isColor) this.scene.background.copy(g);
+      for (const b of this.boards) b.setUV(k);
+      return this;
+    },
     /** the floor print (the giant wordmark): texture (alpha = ink) placed on the floor, centre (x, z) and width in metres */
     setFloorPrint({ texture = null, center = [0, 0], width = 1.0, opacity = 1, visible = true } = {}) {
       if (texture) shared.uFloorPrint.value = texture;
@@ -227,8 +297,9 @@ export async function createPaperSystem(renderer, opts = {}) {
       for (const s of sheets) { s.shadowOffset(lights.shadowOffset || 3); s.update(camera, dt); }
       for (const st of this.stacks) st.update(camera, dt);
       if (contact.enabled) {
-        contact.setLight(lights.keyDirection(_kd), 1);
         contact.follow(lights.focus.x, lights.focus.z);
+        contact.place(camera, sheets);
+        contact.setLight(lights.keyDirection(_kd), 1);
         contact.update(scene);
         contact.syncBackdrop();
       }

@@ -40,13 +40,13 @@ function paperShadowChunk() {
       }
       shadow = acc / float( PAPER_SHADOW_TAPS );
     }
-    return mix( 1.0, shadow, shadowIntensity );
+    return mix( 1.0, shadow, shadowIntensity * uShadowK );
   `;
   return src.slice(0, a) + '#ifndef PAPER_SHADOW_TAPS\n#define PAPER_SHADOW_TAPS 16\n#endif\n' + fn + src.slice(close);
 }
 let SHADOW_CHUNK = null;
 const arr4 = (n) => Array.from({ length: n }, () => v4());
-export const MAX_CREASES = 4;
+export const MAX_CREASES = 8;   // the s06b relief draws 7 (T30); the loops stop at uCreaseN
 
 /** Per-sheet uniforms. `shared` = the system's shared uniform objects (textures, colours). */
 export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
@@ -55,19 +55,20 @@ export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
     uSheet: { value: new THREE.Vector2(size.w, size.h) },
     uHalfThick: { value: 0.00005 }, uDeformEps: { value: 0.0008 },
     uFoldCount: { value: 0 }, uFoldQ: { value: arr4(MAX_FOLDS) }, uFoldA: { value: arr4(MAX_FOLDS) }, uFoldM: { value: arr4(MAX_FOLDS) }, uFoldR: { value: arr4(MAX_FOLDS) },
-    uBend: { value: v4() }, uPleat: { value: v4(0.015, 0, 0, 0.05) }, uFlutter: { value: v4(0, 9, 0, 0) }, uCockle: { value: v4(0.00045, 16, 3.7, 0) },
+    uBend: { value: v4() }, uPleat: { value: v4(0.015, 0, 0, 0.05) }, uFlutter: { value: v4(0, 9, 0, 0) }, uCockle: { value: v4(0.00045, 16, 3.7, 0) }, uTape: { value: v4() },
     uFormP: { value: v4(0, 0, 0.12, 0.37) },
     uEdgeP: { value: v4(1.4, 0.18, 0.1, 0.85) },
     uTransP: { value: v4(0.22, 0.35, 0.3, 0) },
-    uWatermarkRect: { value: v4(0, -0.035, 0.034, 0.048) },
+    uWatermarkRect: { value: v4(0, -0.04, 0.095, 0.095) },   // square: the logomark canvas is square (1 : sqrt2 trim box 42 x 59 mm, ~66 x 83 mm with its marks; T28b: was 0.075)
+    uTorch: { value: v4(0, 0, 0.07, 0) }, uTorchC: { value: new THREE.Color(1.0, 0.84, 0.62).multiplyScalar(0.62) },
     uPaint: { value: shared.uBlank.value }, uPaintP: { value: v4(0, 1, 0.12, 0.92) },
     uOverlay: { value: shared.uBlank.value }, uOverlayP: { value: v4(0, 1, 0, 0) },
     uInkDot: { value: v4(0.072, -0.118, 0.0015, 0) },
     uBleed: { value: v4(0, 0, 0, 8) }, uBleedP: { value: v4(0, 0, 0, 0) },
     uShow: { value: v4(0, 0, 0.006, 1.9) },
-    uCrease: { value: arr4(MAX_CREASES) },
+    uCrease: { value: arr4(MAX_CREASES) }, uCreaseN: { value: 0 },
     uTear0: { value: v4() }, uTear1: { value: v4() }, uTearFx0: { value: v4(1, 0, 0.0016, 55) }, uTearFx1: { value: v4(1, 0, 0.0016, 55) },
-    uGain: { value: 1 }, uFacet: { value: 0.5 }, uShift: { value: new THREE.Vector3() }, uRest: { value: v4() },
+    uGain: { value: 1 }, uShadowK: { value: 1 }, uContactK: { value: 1 }, uFacet: { value: 0.5 }, uShift: { value: new THREE.Vector3() }, uRest: { value: v4() },
   };
 }
 
@@ -75,7 +76,8 @@ export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
 const FRAG_PARS_EXTRA = /* glsl */`
 uniform float uFacet;                                     // crumple: 0 smooth .. 1 faceted shading
 uniform sampler2D uOverlay; uniform vec4 uOverlayP;      // decal in sheet uv (graphite map lines etc.): x opacity, y face
-uniform vec4 uCrease[${MAX_CREASES}];                     // remembered creases: xy rest normal, z offset (m), w strength
+uniform vec4 uCrease[${MAX_CREASES}];                     // remembered creases: xy rest normal, z offset (m), w strength (+ groove, - ridge)
+uniform int uCreaseN;
 uniform vec4 uBleedP;                                     // x amount, y absorption grade, z -, w -
 ${INK_FRONT}
 `;
@@ -122,9 +124,10 @@ else {                                                                      // a
 alb = mix(alb, min(alb * 1.06 + 0.04, vec3(0.985)), tearBand * uEdgeP.w);    // torn edge: raw, whiter fibres (delaminated, thinner)
 // remembered creases: a faint line where the sheet was folded and unfolded
 for (int i = 0; i < ${MAX_CREASES}; i++) {
-  if (uCrease[i].w <= 0.0) continue;
+  if (i >= uCreaseN) break;
+  if (uCrease[i].w == 0.0) continue;
   float cd = abs(dot(vRest, uCrease[i].xy) - uCrease[i].z);
-  alb *= 1.0 - 0.07 * uCrease[i].w * exp(-pow(cd / max(0.00022, paperPx * 0.8), 2.0));
+  alb *= 1.0 - 0.07 * abs(uCrease[i].w) * exp(-pow(cd / max(0.00022, paperPx * 0.8), 2.0));
 }
 // pencil (graphite density r, impression a: the eraser leaves a ghost)
 float paperGraphite = 0.0;
@@ -135,7 +138,8 @@ if (uPaintP.x > 0.5 && (uPaintP.y == 0.0 || paperFace * uPaintP.y > 0.5)) {
 }
 if (uOverlayP.x > 0.0 && (uOverlayP.y == 0.0 || paperFace * uOverlayP.y > 0.5)) {
   vec4 oc = texture2D(uOverlay, paperUv);
-  alb = mix(alb, oc.rgb, oc.a * uOverlayP.x);
+  float oa = uOverlayP.z > 0.0 ? pow(oc.a, 1.0 / (1.0 + uOverlayP.z)) : oc.a;   // ink: denser coverage after filtering
+  alb = mix(alb, oc.rgb, oa * uOverlayP.x);
 }
 // the 3 mm ink dot: soaked through (lighter on the verso)
 float paperRim; float paperDot = inkDotCover(vRest, paperRim) * (paperFace < 0.0 ? 0.72 : 1.0);
@@ -190,8 +194,9 @@ if (paperFace != 0.0) {
   tn += vec2(sign(vRest.x) * (1.0 - smoothstep(0.0, bw, ad.x)), sign(vRest.y) * (1.0 - smoothstep(0.0, bw, ad.y))) * uEdgeP.y;
   #endif
   for (int i = 0; i < ${MAX_CREASES}; i++) {
-    if (uCrease[i].w <= 0.0) continue;
-    float cs = dot(vRest, uCrease[i].xy) - uCrease[i].z, w = max(0.00035, paperPx * 1.2);
+    if (i >= uCreaseN) break;
+    if (uCrease[i].w == 0.0) continue;
+    float cs = dot(vRest, uCrease[i].xy) - uCrease[i].z, w = max(0.00035, paperPx * 1.2);   // w > 0 a groove (valley), < 0 a ridge
     tn += uCrease[i].xy * (-cs / w) * exp(-pow(cs / w, 2.0)) * 0.9 * uCrease[i].w;
   }
   normal = normalize(ptbn * vec3(tn, 1.0));
@@ -216,31 +221,58 @@ material.specularColorBlended = mix(material.specularColorBlended, vec3(0.11), p
 
 // light through the paper: warm, cloudy (formation-modulated), not shadowed by the sheet itself
 const FRAG_TRANS = /* glsl */`
-if (uTransP.x > 0.0) {
-  float thick = mix(0.82, 1.18, paperForm.b);
-  if (uTransP.w > 0.0) {
-    vec2 wuv = (vRest - uWatermarkRect.xy) / uWatermarkRect.zw + 0.5;
-    if (wuv.x > 0.0 && wuv.y > 0.0 && wuv.x < 1.0 && wuv.y < 1.0) thick *= 1.0 - 0.5 * uTransP.w * texture2D(uWatermark, wuv).a;
+// the torch (s06, T28): a small warm lamp held right behind the sheet at the cursor (uTorch: xy rest m, z radius m,
+// w amount). Under it the sheet reads back-lit, as paper does held up to a bulb: the formation's flocs show as soft
+// darker, warmer clouds, the watermark (thinner paper) as brighter lines, and the eye adapts to the glow (the room-lit
+// front dims a little inside the spot, so the light coming through has room to show). Outside the circle: no change.
+float torchM = 0.0, torchCore = 0.0;
+if (uTorch.w > 0.0) {
+  float td = distance(vRest, uTorch.xy) / max(uTorch.z, 1e-4);
+  torchM = uTorch.w * pow(1.0 + 3.0 * td * td, -1.5) * (1.0 - smoothstep(0.5, 1.0, td));   // a bulb's falloff, 0 at r
+  torchCore = uTorch.w * exp(-20.0 * td * td);                                            // and its hot spot (1/e at 0.22 r)
+}
+if (uTransP.x > 0.0 || torchM > 0.0) {
+  float wm = 0.0; bool wmIn = false;
+  vec2 wuv = (vRest - uWatermarkRect.xy) / uWatermarkRect.zw + 0.5;
+  if (max(uTransP.w, torchM) > 0.0) {
+    wmIn = wuv.x > 0.0 && wuv.y > 0.0 && wuv.x < 1.0 && wuv.y < 1.0;
+    if (wmIn) wm = texture2D(uWatermark, wuv).a;
   }
   float block = 1.0 - 0.9 * clamp(max(paperDot, paperGraphite * 0.6), 0.0, 1.0);
-  vec3 Nb = -normal, tr = vec3(0.0);
-  #if NUM_DIR_LIGHTS > 0
-  for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
-    vec3 L = directionalLights[i].direction; float b = saturate(dot(Nb, L));
-    tr += directionalLights[i].color * b * (1.0 + uTransP.y * pow(saturate(dot(geometryViewDir, -L)), 8.0) * 3.0);
+  if (uTransP.x > 0.0) {
+    float thick = mix(0.82, 1.18, paperForm.b) * (1.0 - 0.5 * uTransP.w * wm);
+    vec3 Nb = -normal, tr = vec3(0.0);
+    #if NUM_DIR_LIGHTS > 0
+    for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+      vec3 L = directionalLights[i].direction; float b = saturate(dot(Nb, L));
+      tr += directionalLights[i].color * b * (1.0 + uTransP.y * pow(saturate(dot(geometryViewDir, -L)), 8.0) * 3.0);
+    }
+    #endif
+    #if NUM_SPOT_LIGHTS > 0
+    for (int i = 0; i < NUM_SPOT_LIGHTS; i++) {
+      IncidentLight il; getSpotLightInfo(spotLights[i], geometryPosition, il);
+      float b = saturate(dot(Nb, il.direction));
+      tr += il.color * b * (1.0 + uTransP.y * pow(saturate(dot(geometryViewDir, -il.direction)), 8.0) * 3.0);
+    }
+    #endif
+    #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
+    tr += getIBLIrradiance(Nb) * uTransP.z;
+    #endif
+    reflectedLight.indirectDiffuse += tr * (uTransP.x / thick) * uTransTint * material.diffuseColor * block * RECIPROCAL_PI;
   }
-  #endif
-  #if NUM_SPOT_LIGHTS > 0
-  for (int i = 0; i < NUM_SPOT_LIGHTS; i++) {
-    IncidentLight il; getSpotLightInfo(spotLights[i], geometryPosition, il);
-    float b = saturate(dot(Nb, il.direction));
-    tr += il.color * b * (1.0 + uTransP.y * pow(saturate(dot(geometryViewDir, -il.direction)), 8.0) * 3.0);
+  if (torchM > 0.0) {
+    float adapt = 1.0 - 0.55 * torchM;   // T28b: 0.42 -> 0.55, so the warm pool sits lower and the watermark's lines stand out
+    reflectedLight.directDiffuse *= adapt; reflectedLight.indirectDiffuse *= adapt;
+    reflectedLight.directSpecular *= adapt; reflectedLight.indirectSpecular *= adapt;
+    // optical thickness under the lamp (1 = mean): the flocs (softened), a gentle larger cloud, and the watermark:
+    // thinner along its wire lines, a little thicker just beside them (the fibres the wire pushed aside)
+    float floc = texture2D(uFormation, paperUv + uFormP.xy, 1.5).b;
+    float cloud = texture2D(uFormation, paperUv * 0.37 + uFormP.xy + vec2(0.29, 0.61), 1.0).b;
+    float wmRim = wmIn ? max(0.0, texture2D(uWatermark, wuv, 2.2).a - wm) : 0.0;
+    float tt = (1.0 + 0.8 * (floc - 0.5) + 0.6 * (cloud - 0.5)) * (1.0 - 0.55 * wm + 0.5 * wmRim);
+    vec3 through = exp(-2.2 * (tt - 1.0) * vec3(0.8, 1.0, 1.35));   // Beer-Lambert: thicker paper is darker and warmer
+    reflectedLight.indirectDiffuse += uTorchC * through * ((torchM + 0.75 * torchCore) * block) * uTransTint * material.diffuseColor;
   }
-  #endif
-  #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_CUBE_UV )
-  tr += getIBLIrradiance(Nb) * uTransP.z;
-  #endif
-  reflectedLight.indirectDiffuse += tr * (uTransP.x / thick) * uTransTint * material.diffuseColor * block * RECIPROCAL_PI;
 }
 `;
 
@@ -258,6 +290,16 @@ const FRAG_AO = /* glsl */`
 #endif
 `;
 
+// s03 dark mode (T10): under UV the sheet's optical brighteners glow one cool blue-white, scaled by its albedo, so
+// graphite (and ink) stay dark; a fine dither grain (#48), never a colour ramp
+const FRAG_UV = /* glsl */`
+if (uUV.x > 0.0) {
+  float uvA = clamp(dot(diffuseColor.rgb, vec3(0.3333)), 0.0, 1.0);
+  float uvG = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
+  vec3 uvGlow = uUV.yzw * uvA * uvA * uvA * (0.93 + 0.14 * uvG);
+  outgoingLight = mix(outgoingLight, uvGlow, uUV.x);
+}
+`;
 /* ------------------------------------------------------------------------------------------------ vertex snippets */
 const VERT_SLAB = /* glsl */`
 ${DEFORM_VERTEX}
@@ -298,7 +340,7 @@ function patchFragment(shader) {
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + FRAG_PHYS)
     .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FRAG_TRANS + FRAG_MACRO_FILL)
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + FRAG_AO)
-    .replace('#include <opaque_fragment>', 'outgoingLight *= uGain;\n#include <opaque_fragment>');
+    .replace('#include <opaque_fragment>', 'outgoingLight *= uGain;\n' + FRAG_UV + '#include <opaque_fragment>');
 }
 
 /**
@@ -360,24 +402,27 @@ export function createPaperDepthMaterial(uniforms, variant = 'slab', { instanced
 }
 
 /* ------------------------------------------------------------------------------------------------ contact-shadow caster */
-// Projects the sheet straight onto the floor's shadow map (world xz), sheared along the key light so a floating sheet's
-// shadow slides away from the light. Writes R = contact term (only very near the floor), G = soft term (fades with height).
+// Projects the sheet straight onto the receiver's shadow map (the floor, or the wall behind a floating sheet: contact.js),
+// sheared along the key light so a floating sheet's shadow slides away from the light. Writes R = contact term (only very near the floor), G = soft term (fades with height).
 // MAX blending: overlapping layers never darken beyond one sheet.
 const CASTER_VERT_COMMON = /* glsl */`
 uniform vec4 uCS;        // xy: centre (world xz), z: half extent (m), w: floor height (world y)
+uniform mat4 uCSMat;     // world -> the receiver: xy in its plane (m), z the height above it
+uniform vec4 uCSR;       // x: half extent of the receiver's window (m), y: 1 = the wall
 uniform vec4 uCSShear;   // xy: shear (dx/dh, dz/dh) toward away-from-light, z: contact falloff (m), w: mid falloff (m)
 uniform vec4 uCSRange;   // x: max height, y: soft falloff, z: soft rise, w: mid rise (m)
 varying float vH;
 vec4 casterClip(vec3 wp) {
-  float h = max(wp.y - uCS.w, 0.0); vH = h;
-  vec2 xz = wp.xz + uCSShear.xy * h;
-  vec2 c = (xz - uCS.xy) / uCS.z;
+  vec3 r = (uCSMat * vec4(wp, 1.0)).xyz;
+  float h = max(r.z, 0.0); vH = h;
+  vec2 c = (r.xy + uCSShear.xy * h) / uCSR.x;
   return vec4(c.x, -c.y, 0.0, 1.0);
 }
 `;
 const CASTER_FRAG = /* glsl */`
 precision highp float;
 uniform vec4 uCSShear; uniform vec4 uCSRange; varying float vH; varying vec2 vRest;
+uniform float uContactK;   // per sheet: the contact and mid lobes (the hero letters' landing bloom); the soft lobe stays
 ${TEAR_PARS}
 void main() {
   float pxm_ = max(length(fwidth(vRest)) * 0.7071, 1e-7); float band_ = 0.0;
@@ -386,7 +431,7 @@ void main() {
   float c = exp(-vH / uCSShear.z);                                         // contact: only within a few mm
   float m = exp(-vH / uCSShear.w) * (1.0 - exp(-vH / uCSRange.w));        // mid: a sheet a few mm .. cm up
   float s = exp(-vH / uCSRange.y) * (1.0 - exp(-vH / uCSRange.z)) * fade; // soft: a sheet in the air
-  gl_FragColor = vec4(c, m, s, 1.0);
+  gl_FragColor = vec4(c * uContactK, m * uContactK, s, 1.0);
 }`;
 
 export function createCasterMaterial(uniforms, csUniforms, variant = 'slab', { instanced = false } = {}) {

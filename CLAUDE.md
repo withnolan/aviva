@@ -10,7 +10,7 @@ The full mission, the KEEP / CHANGE rules and the section table are in `work/00-
 ## Where we run
 This project runs in a **Claude Code cloud session**: a Linux VM with no screen. That means:
 - There is no visible browser. To see a page, use `tools/shoot.mjs` (headless Chromium with WebGL, see "Looking at pages"), or write a short Playwright script.
-- Internet access depends on the environment's network setting. If a site can't be reached, say so in your report and work from `reference/` instead. Never try to get around a block.
+- Internet access depends on the environment's network setting. If a site can't be reached, say so in your report and work from `work/02-reference-teardown.md` instead. Never try to get around a block.
 - The VM can be reset when the session sits idle. Anything not committed and pushed can be lost, so the lead commits and pushes after every step.
 - Git: we work on the session's own branch (the cloud can only push there). The lead opens a pull request into `main`; the user merges it.
 
@@ -37,8 +37,6 @@ docs/                 THE WEBSITE. GitHub Pages publishes only this folder.
   .nojekyll  CREDITS.md  favicon.svg
 tools/shoot.mjs       headless screenshot + console + FPS checker
 package.json          tooling only (Playwright, and the libraries we copy into docs/vendor)
-reference/            ORYZO study material: VIDEO_NOTES.md + 84 frames from the user's screen recording.
-                      Never copied into docs/. The lead removes it in the final commit.
 work/                 notes, briefs and reviews (committed); work/screenshots/ is not committed
 README.md  LICENSE
 ```
@@ -52,7 +50,7 @@ README.md  LICENSE
 
 ## Rules for everyone
 1. **Same technique, different everything else.** Learn from ORYZO's format, pacing, tone and 3D techniques. Never copy from Lusion: no code (their site code is not open source), no renders, splats, videos, illustrations, font files, copy, jokes or logo. The ORYZO-1 GitHub repo is MIT licensed but contains only their coaster models and paper; we use it only to understand the *format* of their academic section. The KEEP / CHANGE rules in `work/00-mission.md` are binding.
-2. **Reference material stays out of the website.** Nothing from `reference/` goes into `docs/`.
+2. **Reference material stays out of the website.** Nothing of ORYZO's goes into `docs/`. (The `reference/` folder was removed when the project was finished.)
 3. **Tech: static site, no build step.** Copy pinned versions of three (plus the addons we use), gsap (with ScrollTrigger) and lenis from `node_modules` into `docs/vendor/`, keep their licence files, and load them with an import map using relative paths. Don't load scripts from CDNs, so the site works on GitHub Pages and inside the cloud VM. Google Fonts are fine, or self-host the font files in `docs/assets/fonts/`.
 4. **One canvas, one scene.** One fixed full-screen WebGL canvas behind the DOM content; scroll position drives the 3D scene.
 5. **Performance and robustness:** first load under about 3 MB; pixel ratio capped (2 on desktop, 1.5 on mobile); rendering pauses when the tab is hidden; a good-looking static fallback if WebGL is unavailable; `prefers-reduced-motion` gets a calm version.

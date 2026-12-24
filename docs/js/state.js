@@ -13,9 +13,17 @@
 const CHANNELS = [
   // camera rig
   ['cam.pitch', 0, 5], ['cam.yaw', 0, 5], ['cam.roll', 0, 5], ['cam.floor', 0, 4.5], ['cam.push', 0, 5],
-  ['cam.fov', 30, 5], ['cam.panX', 0, 6], ['cam.panY', 0, 6],
+  ['cam.fov', 30, 5], ['cam.panX', 0, 6], ['cam.panY', 0, 6], ['cam.hero', 0, 5],
+  // a world-space shot (T37: the cleanup on the floor): the rig blends to "keep this world point at (sx, sy) %, this far,
+  // at this pitch and yaw" by shot.w. Only shot.w is sprung (a presence channel, so it cross-fades at the section
+  // edges); the framing follows its target directly, so a section that claims it never swings in from a stale shot
+  ['shot.w', 0, 3.2], ['shot.x', 0, 0], ['shot.y', 0, 0], ['shot.z', 0, 0], ['shot.dist', 1.2, 0], ['shot.pitch', 0, 0],
+  ['shot.yaw', 0, 0], ['shot.sx', 50, 0], ['shot.sy', 50, 0],
+  // T36: the s13 printout shot (choreo PRINT): its weight only; the framing follows the page band directly
+  ['pr.w', 0, 3.2],
+  ['hero.lx', 0, 4.5], ['hero.lon', 0, 3], ['hero.glint', 0, 7],
   // ground, studio
-  ['bg.ink', 0, 0], ['bg.dark', 0, 4], ['bg.warm', 0, 3], ['world.print', 0, 6], ['world.shadow', 1, 6],
+  ['bg.ink', 0, 0], ['bg.dark', 0, 4], ['bg.warm', 0, 3], ['world.print', 0, 6], ['world.shadow', 1, 6], ['bg.grad', 0, 4],
   // ink: drop, absorption front, the screen-space bleed, grade
   ['ink.dropOn', 0, 0], ['ink.drop', 0, 0], ['ink.front', 0, 0], ['ink.grade', 0, 8], ['ink.bleed', 0, 0],
   // the hero sheet A (screen-space pose: x/y in % of the viewport, size = long side of an A4 at that depth in % of
@@ -27,6 +35,11 @@ const CHANNELS = [
   ['A.halving', 0, 10], ['A.plane', 0, 0], ['A.crumple', 0, 0], ['A.show', 0, 10], ['A.trans', 0.24, 6], ['A.wm', 0, 6],
   ['A.map', 0, 6], ['A.dot', 0, 6], ['A.paint', 0, 0], ['A.macro', 0, 6], ['A.thick', 0.0001, 8], ['A.gain', 1, 6],
   ['A.creaseMid', 0, 0], ['A.creaseDog', 0, 0],
+  // s03: the drafting board, the sheet's mount (the writing slope's pose; the same springs as A.x/y/size, so the
+  // board and the taped sheet move as one when the set reframes for the dark-mode coda)
+  ['Bd.x', 50, 7], ['Bd.y', 59, 7], ['Bd.size', 40, 7],
+  // the sheet's rest shape (bow, twist, lifting corner; paper/sheet.js `rest`): 0 = dead flat, e.g. taped to the board
+  ['A.rest', 1, 8],
   // the second instance B (Arena, the release-notes "known issue")
   ['B.on', 0, 0], ['B.op', 1, 10], ['B.x', 65, 7], ['B.y', 50, 7], ['B.size', 40, 7], ['B.rx', 0, 7], ['B.ry', 0, 7],
   ['B.rz', 0, 7], ['B.dz', 0, 7], ['B.crumple', 0, 0], ['B.bend', 0, 8],
@@ -49,7 +62,7 @@ const ENUMS = [
 
 // Presence channels: a section that does not claim one implicitly claims its default, so a sheet owned by one
 // section (the drying line, the twin, the tear pieces) hands over at the exact midpoint of the blend window.
-const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'N.on', 'ink.dropOn']);
+const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'N.on', 'ink.dropOn', 'shot.w', 'pr.w']);
 
 export class SceneState {
   constructor() {

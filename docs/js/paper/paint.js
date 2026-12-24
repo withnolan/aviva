@@ -54,6 +54,10 @@ void main(){
 
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+// typed lines: the font's em, the line pitch and the text width (mm)
+const EM_MM = 26, ROW_MM = 26, TEXT_W = 172;
+let font = null;
+
 export class PaintLayer {
   /**
    * @param {THREE.WebGLRenderer} renderer
@@ -161,6 +165,48 @@ export class PaintLayer {
       if (started) this.end();
     }
     this.version++;
+  }
+  /**
+   * `text` as pencil strokes, wrapped to the sheet: a path for strokeFromPath in mm, TEXT_W wide, plus `rows` (its lines,
+   * ROW_MM apart). null if the font has none of its characters. The font (EMS Felix, OFL: single pen strokes) loads on first use.
+   */
+  static async textPath(text) {
+    font ??= fetch(new URL('../../assets/fonts/ems-felix.svg', import.meta.url)).then((r) => { if (!r.ok) throw new Error('font ' + r.status); return r.text(); }).then((t) => {
+      const doc = new DOMParser().parseFromString(t, 'image/svg+xml'), adv = +doc.querySelector('font').getAttribute('horiz-adv-x'), g = {};
+      for (const e of doc.querySelectorAll('glyph')) {
+        const strokes = (e.getAttribute('d') || '').split('M').slice(1).map((s) => (s.match(/-?[\d.]+/g) || []).map(Number)).filter((n) => n.length > 3);
+        g[e.getAttribute('unicode')] = { adv: +(e.getAttribute('horiz-adv-x') || adv), strokes };
+      }
+      return g;
+    }).catch((e) => { font = null; throw e; });
+    const G = await font, k = EM_MM / 1000, rnd = mulberry(text.length * 7919 + 17);
+    const chars = [...text.normalize('NFC').replace(/\u2026/g, '...')].filter((c) => G[c]), wide = (w) => w.reduce((a, c) => a + G[c].adv * k, 0);
+    if (!chars.some((c) => c !== ' ')) return null;
+    const lines = [[]];
+    for (const word of chars.join('').split(' ').map((w) => [...w])) {
+      const line = lines[lines.length - 1];
+      if (line.length && wide([...line, ' ', ...word]) > TEXT_W) lines.push([]); else if (line.length) line.push(' ');
+      for (const c of word) { if (wide([...lines[lines.length - 1], c]) > TEXT_W) lines.push([]); lines[lines.length - 1].push(c); }   // a word longer than a line breaks
+    }
+    const strokes = []; let length = 0;
+    lines.forEach((line, row) => {
+      let x = 0, dy = 0;
+      for (const c of line) {
+        if (c === ' ') dy = (rnd() - 0.5) * 1.6;                      // a hand never keeps quite to the line
+        for (const n of G[c].strokes) {
+          const s = []; for (let i = 0; i + 1 < n.length; i += 2) s.push([x + n[i] * k, n[i + 1] * k - row * ROW_MM + dy, 0.85 + rnd() * 0.15]);
+          for (let i = 1; i < s.length; i++) length += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]);
+          strokes.push(s);
+        }
+        x += G[c].adv * k;
+      }
+    });
+    return { strokes, width: TEXT_W, length, rows: lines.length };
+  }
+  /** draw a textPath progressively (from..to of its length), starting on line `row` of the sheet (it takes 9) */
+  textLine(path, from, to, { row = 0, mirror = false } = {}) {
+    const w = TEXT_W / this.sizeMM.x, x = (1 - w) / 2;
+    this.strokeFromPath(path, { x: mirror ? 1 - x : x, y: 0.81 - row * ROW_MM / this.sizeMM.y, width: mirror ? -w : w, pressure: 2.2, from, to });   // below the tape; pressed hard, so it reads from across the desk
   }
   /** the placeholder API: draw the baked line progressively (from..to of its length); opts { row, mirror, seed } */
   bakedLine(from, to, { row = 0, mirror = false, seed = 3 } = {}) {

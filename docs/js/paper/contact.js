@@ -11,6 +11,10 @@
 // A sheet lying flat therefore casts only the thin contact line, offset a little away from the key (as a real sheet's
 // edge is never perfectly flat), and the shadow grows softer and lighter as the sheet rises.
 // The backdrop (studio.js) combines them: 1 - (1 - c * Pc)(1 - m * Pm)(1 - s * Ps), tinted cool-grey.
+//
+// The receiver: the floor, or, for sheets in the air (the stage: 0.4 m up, a level camera, so a floor shadow falls out of
+// frame), an unseen wall just behind them, facing the camera. Same pass, same cost: only the projection turns. A preset asks
+// for it with contact.wall (the wall shadow's strength; 0 = always the floor). See place().
 import * as THREE from 'three';
 
 const BLUR_VERT = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -36,6 +40,8 @@ export class ContactShadows {
     this.m = new THREE.WebGLRenderTarget(r2, r2, opt); this.m2 = new THREE.WebGLRenderTarget(r2, r2, opt);
     this.b = new THREE.WebGLRenderTarget(r4, r4, opt); this.b2 = new THREE.WebGLRenderTarget(r4, r4, opt);
     this.uniforms = {
+      uCSMat: { value: new THREE.Matrix4() },                     // world -> the receiver: xy in its plane (m, from the window's centre), z the height above it
+      uCSR: { value: new THREE.Vector4(halfExtent, 0, 0, 0) },     // x half extent of the receiver's window (m), y 1 = the wall
       uCS: { value: new THREE.Vector4(0, 0, halfExtent, floorY) },
       uCSShear: { value: new THREE.Vector4(0, 0, 0.0018, 0.016) },   // xy shear, z contact falloff (m), w mid falloff (m)
       uCSRange: { value: new THREE.Vector4(1.0, 0.35, 0.025, 0.003) },  // x max height, y soft falloff, z soft rise, w mid rise (m)
@@ -52,6 +58,7 @@ export class ContactShadows {
     this.lean = { contact: 0.0011, mid: 0.004, soft: 0.008 };
     this.leanVec = { contact: new THREE.Vector2(), mid: new THREE.Vector2(), soft: new THREE.Vector2() };
     this.tint = new THREE.Color(0.56, 0.565, 0.585);
+    this.wall = 0; this.gap = 0.012; this.wallK = 0; this.floorK = 1;   // see place()
   }
   get textureA() { return this.a.texture; }
   get textureB() { return this.b.texture; }
@@ -63,16 +70,47 @@ export class ContactShadows {
   /** centre the shadow window on a world xz point (the hero sheet) */
   follow(x, z) { const U = this.uniforms.uCS.value; if (U.x !== x || U.y !== z) { U.x = x; U.y = z; this.dirty = true; } }
   setFloor(y) { this.uniforms.uCS.value.w = y; this.dirty = true; }
-  /** dirToLight: world direction from the subject toward the key. The shadow shifts by -h * (Lx, Lz) / Ly. */
+  /**
+   * Choose the receiver for this frame: the floor, or (this.wall > 0 and a sheet facing the camera floats clear of it) a
+   * wall `gap` behind the deepest corner of the deepest such sheet, facing the camera. As a sheet lifts off, the floor
+   * shadow fades over its first 7 cm and the wall's fades in over the next 6; it fades again as the sheet turns edge-on.
+   */
+  place(camera, sheets) {
+    const U = this.uniforms, cs = U.uCS.value, R = U.uCSR.value, M = U.uCSMat.value;
+    let deep = 0, f = 0;
+    if (this.wall > 0 && camera) {
+      camera.matrixWorld.extractBasis(_r, _u, _n); _p.setFromMatrixPosition(camera.matrixWorld);
+      for (const s of sheets) {
+        let o = s.object; while (o && o.visible) o = o.parent;
+        if (o || !s.state.visible) continue;                                   // hidden, or inside a hidden set
+        s.object.updateWorldMatrix(true, false); s.object.matrixWorld.extractBasis(_x, _y, _z);
+        const hw = s.size.w / 2, hh = s.size.h / 2, face = Math.abs(_z.dot(_n)) / (_z.length() || 1); _z.setFromMatrixPosition(s.object.matrixWorld);
+        const lift = _z.y - Math.abs(_x.y) * hw - Math.abs(_y.y) * hh - cs.w;
+        const k = THREE.MathUtils.clamp((lift - 0.01) / 0.13, 0, 1) * THREE.MathUtils.smoothstep(face, 0.35, 0.65);
+        if (k <= 0) continue;
+        f = Math.max(f, k); deep = Math.max(deep, -_z.sub(_p).dot(_n) + Math.abs(_x.dot(_n)) * hw + Math.abs(_y.dot(_n)) * hh);
+      }
+    }
+    this.floorK = 1 - Math.min(1, 2 * f); this.wallK = Math.max(0, 2 * f - 1);
+    if (this.wallK > 0) {
+      const d = deep + this.gap, half = d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.max(1, camera.aspect) * 1.18;
+      _p.addScaledVector(_n, -d);                                              // the window's centre: on the camera's axis
+      M.set(_r.x, _r.y, _r.z, -_r.dot(_p), -_u.x, -_u.y, -_u.z, _u.dot(_p), _n.x, _n.y, _n.z, -_n.dot(_p), 0, 0, 0, 1);
+      R.set(half, 1, 0, 0);
+    } else { M.set(1, 0, 0, -cs.x, 0, 0, 1, -cs.y, 0, 1, 0, -cs.w, 0, 0, 0, 1); R.set(cs.z, 0, 0, 0); }
+    // heights above a wall are a few cm: the crisp lobe reaches further (mid falloff, no rise), the soft one is tighter
+    const w = this.wallK > 0; U.uCSShear.value.w = w ? 0.03 : 0.016; U.uCSRange.value.z = w ? 0.03 : 0.025; U.uCSRange.value.w = w ? 0.0001 : 0.003;
+  }
+  /** dirToLight: world direction from the subject toward the key. The shadow shifts by -h * (Lx, Ly) / Lh, in the receiver's plane. */
   setLight(dirToLight, amount = 1) {
-    const ly = Math.max(dirToLight.y, 0.25);
-    const sx = -dirToLight.x / ly * amount, sz = -dirToLight.z / ly * amount;
+    const l = _x.copy(dirToLight).transformDirection(this.uniforms.uCSMat.value), ly = Math.max(l.z, 0.25);
+    const near = this.wallK > 0 ? 0.42 : 1, sx = -l.x / ly * amount * near, sz = -l.y / ly * amount * near;   // on the wall: pulled in, so the shadow stays with its sheet
     const S = this.uniforms.uCSShear.value; S.x = THREE.MathUtils.clamp(sx, -2.5, 2.5); S.y = THREE.MathUtils.clamp(sz, -2.5, 2.5);
     for (const k of ['contact', 'mid', 'soft']) this.leanVec[k].set(S.x * this.lean[k], S.y * this.lean[k]);
   }
   _blur(src, dst, tmp, blurMM, mask) {
     const r = this.renderer, U = this.blurMat.uniforms;
-    const extentMM = this.uniforms.uCS.value.z * 2 * 1000;
+    const extentMM = this.uniforms.uCSR.value.x * 2 * 1000;
     const step = Math.max(blurMM / extentMM / 2.6, 0.35 / dst.width);   // uv units per tap
     U.uMask.value.set(1, 1, 1, 1);
     U.tSrc.value = src.texture; U.uDir.value.set(step, 0); r.setRenderTarget(tmp); r.render(this.quadScene, this.cam);
@@ -89,26 +127,28 @@ export class ContactShadows {
     this.quadScene.layers.set(this.layer); this.quad.layers.set(this.layer);
     r.setRenderTarget(this.raw); r.clear(); r.render(scene, this.cam);
     this._blur(this.raw, this.a, this.a2, this.contactBlurMM);
-    this._blur(this.raw, this.m, this.m2, this.midBlurMM);
+    this._blur(this.raw, this.m, this.m2, this.wallK > 0 ? 8 : this.midBlurMM);
     // soft lobe: blur into the quarter-res target, twice for a wide, smooth falloff
-    this._blur(this.raw, this.b, this.b2, this.softBlurMM * 0.72);
-    this._blur(this.b, this.b, this.b2, this.softBlurMM * 0.7);
+    const sb = this.wallK > 0 ? 20 : this.softBlurMM;
+    this._blur(this.raw, this.b, this.b2, sb * 0.72);
+    this._blur(this.b, this.b, this.b2, sb * 0.7);
     r.setRenderTarget(prevRT); r.setClearColor(prevColor, prevAlpha); r.toneMapping = prevTM; r.autoClear = prevAC; scene.background = bg;
     this.dirty = false;
   }
   /** connect to the backdrop material */
   bind(backdrop) {
     const U = backdrop.userData.uniforms;
-    U.uContactA.value = this.a.texture; U.uContactB.value = this.b.texture; U.uContactM.value = this.m.texture; U.uCS = this.uniforms.uCS;
+    U.uContactA.value = this.a.texture; U.uContactB.value = this.b.texture; U.uContactM.value = this.m.texture; U.uCS = this.uniforms.uCS; U.uCSMat = this.uniforms.uCSMat; U.uCSR = this.uniforms.uCSR;
     this._backdrop = backdrop;
   }
   syncBackdrop() {
     if (!this._backdrop) return; const U = this._backdrop.userData.uniforms;
-    U.uShadowP.value.set(this.strength.contact, this.strength.soft, this.enabled ? 1 : 0, this.strength.mid);
+    const S = this.strength, on = this.enabled ? 1 : 0, w = this.wall * this.wallK, f = this.floorK;
+    if (this.wallK > 0) U.uShadowP.value.set(0, w, on, w); else U.uShadowP.value.set(S.contact * f, S.soft * f, on, S.mid * f);
     U.uLeanA.value.set(this.leanVec.contact.x, this.leanVec.contact.y, this.leanVec.mid.x, this.leanVec.mid.y);
     U.uSoftShift.value.copy(this.leanVec.soft);
     U.uShadowTint.value.copy(this.tint);
   }
   dispose() { [this.raw, this.a, this.a2, this.m, this.m2, this.b, this.b2].forEach((t) => t.dispose()); this.blurMat.dispose(); this.quad.geometry.dispose(); }
 }
-const _c = new THREE.Color();
+const _c = new THREE.Color(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();

@@ -40,6 +40,7 @@ uniform vec4  uFlutter;                    // x: amplitude (m), y: frequency (1/
 uniform vec4  uCockle;                     // x: amplitude (m), y: frequency (1/m), z: seed
 uniform vec3  uShift;                      // a rigid shift after everything (the crumple slides onto the ball's centre)
 uniform vec4  uRest;                       // a real sheet at rest: x edge lift across the width (m), y twist (m), z corner lift (m), w corner (0..3)
+uniform vec4  uTape;                       // taped at its corners: x lift (m) of the untaped middle of one edge, y axis (0 top/bottom, 1 left/right), z side (+-1)
 #ifdef PAPER_INSTANCED
 attribute vec4 aInst;                      // per instance (stack.js): x bend (1/m), y flutter amplitude (m), z flutter time, w -
 #define PP_BEND vec4(aInst.x, uBend.y, uBend.z, uBend.w)
@@ -71,8 +72,12 @@ vec3 paperDeform(vec2 rest) {
     vec2 q = rest / (0.5 * uSheet);
     p.z += uRest.x * q.x * q.x + uRest.y * (q.x * q.y + 1.0) * 0.5;      // the centre stays put (a lying sheet touches there)
     vec2 cs = vec2(mod(uRest.w, 2.0) < 0.5 ? 1.0 : -1.0, uRest.w < 1.5 ? -1.0 : 1.0);   // 0 BR, 1 BL, 2 TR, 3 TL
-    float cd = length(max(vec2(0.0), q * cs - vec2(0.55)) / 0.45);
-    p.z += uRest.z * cd * cd;
+    float cd = max(0.0, dot(q, cs) * 0.5 - 0.2) / 0.8;                   // along the diagonal: 0 past the middle .. 1 at the corner
+    p.z += uRest.z * cd * cd * cd;                                       // (a real corner curls about a diagonal line; its two edges only follow)
+  }
+  if (uTape.x != 0.0) {                                // taped (s03): a curl can only lift the middle of its edge; the corners stay down
+    vec2 q = rest / (0.5 * uSheet), e = uTape.y < 0.5 ? q : q.yx;
+    p.z += uTape.x * (1.0 - smoothstep(0.35, 0.72, abs(e.x))) * smoothstep(0.3, 1.0, e.y * uTape.z);
   }
   if (uCockle.x > 0.0) {                               // a real sheet is never perfectly flat: sub-mm waviness
     vec2 q = rest * uCockle.y;
@@ -172,6 +177,8 @@ uniform vec2 uSheet;
 uniform vec3 uKeyDir;                              // world direction toward the key light (the cut edge shades like the lit face)
 uniform vec3 uPaperColor;                          // linear albedo
 uniform float uGain;                               // per-sheet light gain (drying-line focus etc.)
+uniform vec4 uUV;                                  // s03 dark mode: x amount 0..1, yzw the brighteners' glow (linear)
+uniform float uShadowK;                            // per-sheet received key shadow, 0..1 (the hero I: its neighbour's shadow off the hairline)
 uniform sampler2D uTooth;  uniform vec4 uToothP;   // x tile (m), y strength, zw bottom-face offset (tiles)
 uniform sampler2D uMacro;  uniform vec4 uMacroP;   // x tile (m), y strength, z amount 0..1, w texels per tile
 uniform sampler2D uFormation; uniform vec4 uFormP; // xy offset (sheet uv), z mottle amount, w back-face offset
@@ -179,6 +186,7 @@ uniform vec4 uEdgeP;                               // x bevel width (px), y beve
 uniform vec4 uTransP;                              // x amount, y forward glow, z environment share, w watermark amount
 uniform vec3 uTransTint;
 uniform sampler2D uWatermark; uniform vec4 uWatermarkRect;   // xy centre (m, rest), zw size (m)
+uniform vec4 uTorch; uniform vec3 uTorchC;                  // the cursor lamp behind the sheet (s06): xy centre (m, rest), z radius (m), w amount; its colour
 uniform sampler2D uPaint; uniform vec4 uPaintP;    // x on, y face (+1 / -1 / 0 both), z ghost (0.12), w darkness
 uniform vec3 uGraphite;
 uniform vec4 uInkDot; uniform vec3 uInkColor; uniform vec3 uInkDeep;  // dot: xy (m), z radius (m), w amount

@@ -99,7 +99,7 @@ export function createGrounds(scroll) {
     let k = secs.length - 1;
     for (let i = 0; i < secs.length; i++) if (Y < secs[i].bot) { k = i; break; }
     const s = secs[k], n = secs[k + 1];
-    const p = Y - s.top;
+    const p = s.raw;
     let ca = keyAt(s, p), ra = rolesKeyAt(s, p), cb = ca, rb = ra, tc = 0, tr = 0;
     if (n) {
       const nb = n.ground0;
@@ -142,7 +142,7 @@ export function createGrounds(scroll) {
       root.classList.toggle('is-ink', (tq >= 0.5 ? rb : ra) === 'ink');
     }
     const bg = css(out.canvas);
-    if (bg !== out._bg) { out._bg = bg; root.style.backgroundColor = bg; }
+    if (bg !== out._bg) { out._bg = bg; root.style.backgroundColor = bg; root.style.setProperty('--canvas', bg); }   // --canvas: backings match what is behind them
     return out;
   }
 

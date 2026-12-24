@@ -7,6 +7,7 @@
 // world is null on the static page: only the Arena, the size picker and the BibTeX copy work there.
 import { E, tween, timeline } from './events.js';
 import { copy, sanitise } from './copy.js';
+import { FEATURES } from './config.js';
 import { clamp, damp, seg } from './util.js';
 import { setVar } from './ui.js';
 import { magnetize } from './magnetic.js';
@@ -30,11 +31,11 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   const pencil = $('#pencil'), hintS03 = $('.draw-hint[data-hint="s03"]'), hintS14 = $('.draw-hint[data-hint="s14"]');
   const st03 = $('#s03-status'), echo03 = $('#s03-echo'), sr03 = $('#s03-sr'), sr14 = $('#s14-sr'), st14 = $('#s14-status');
   const D = { zone: null, over: false, stroking: false, toggle: false, eraser: false, everDrew: false, tipShown: false,
-    x: -999, y: -999, lastMove: 0, hoverTimer: 0, timers: [], row: { s03: 0, s14: 0 }, enteredS03: false, leftS03: false };
+    x: -999, y: -999, lastMove: 0, hoverTimer: 0, timers: [], row: 0, enteredS03: false, leftS03: false };
 
   function zoneNow() {
     if (!world || !world.heroOn()) return null;
-    if (s03 && s03.w > 0.5 && s03.p >= 0.8 && s03.p < 5 && !E.regen.busy) return 's03';
+    if (s03 && s03.w > 0.5 && ((s03.p >= 0.8 && s03.p < 5) || (s03.p >= 5.4 && s03.p < 6.6)) && !E.regen.busy) return 's03';   // the pencil draws in dark mode too
     if (s14 && s14.w > 0.5 && s14.p >= 0.6 && s14.p < 1.8 && !E.release.started) return 's14';
     return null;
   }
@@ -149,27 +150,31 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     }
   });
 
-  // keyboard: "Type a line" draws a pre-baked line of quick handwriting (never the typed text)
-  function typeLine(form, zone) {
+  // keyboard: "Type a line": the pencil writes it on the sheet by hand (decision #52), below the lines already there
+  async function typeLine(form, zone) {
     const input = $('input', form);
     const text = sanitise(input.value, 80);
     if (!world || !paint()) return;
+    if (!text) { if (zone === 's03') ui.say(st03, copy('s03.status.none')); input.focus(); return; }
     const p = paint();
     if (zone === 's03') {
       if (echo03) { echo03.hidden = !text; echo03.textContent = text ? copy('s03.kb.echo', { text }) : ''; }
       clearTimers(); ui.say(st03, copy('s03.status.receiving'));
     }
     input.value = '';
-    const row = D.row[zone]++ % 5;
+    const path = p.textLine ? await p.constructor.textPath(text).catch(() => null) : null;   // no font, or none of its characters: the scribble
+    const rows = path ? path.rows : 1, row = D.row + rows > (path ? 9 : 5) ? 0 : D.row;
+    D.row = row + rows;
     const prog = { t: 0 }; let last = 0;
-    const face = world.paintFace();
+    const face = world.paintFace(), o = { row, mirror: face < 0 };
+    const write = (a, b) => (path ? p.textLine(path, a, b, o) : p.bakedLine(a, b, o));
     D.everDrew = true;
     p.setEraser(false);
     tween(prog, {
-      t: 1, duration: reduce ? 0.01 : 1.5, ease: 'none',
-      onUpdate() { p.bakedLine(last, prog.t, { row, mirror: face < 0 }); last = prog.t; world.markDirty(); },
+      t: 1, duration: reduce ? 0.01 : 1.2 + text.length * 0.045, ease: 'none',
+      onUpdate() { write(last, prog.t); last = prog.t; world.markDirty(); },
       onComplete() {
-        p.bakedLine(last, 1, { row, mirror: face < 0 }); p.end(); p.setEraser(D.eraser); world.markDirty();
+        write(last, 1); p.end(); p.setEraser(D.eraser); world.markDirty();
         const sr = zone === 's03' ? sr03 : sr14;
         if (sr) { sr.textContent = ''; setTimeout(() => { sr.textContent = copy('s03.kb.sr'); }, 50); }
         if (zone === 's03') thinkSequence();
@@ -187,8 +192,8 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     if (R.busy || !world) return;
     R.busy = true; clearTimers();
     ui.say(st03, copy('s03.status.regen.1'));
-    ui.consume(world.heroAnchor());
-    const swap = () => { R.gen = (R.gen || 0) + 1; paint() && paint().clear(); if (echo03) echo03.hidden = true; world.markDirty(); };
+    ui.consume(world.heroAnchor(), ['crumple']);
+    const swap = () => { R.gen = (R.gen || 0) + 1; paint() && paint().clear(); D.row = 0; if (echo03) echo03.hidden = true; world.markDirty(); };
     if (reduce) {
       timeline({ onComplete() { R.busy = false; ui.say(st03, copy('s03.status.regen.2')); } })
         .to(R, { fade: 0, duration: 0.3, ease: 'power1.out' }).call(swap).to(R, { fade: 1, duration: 0.3, ease: 'power1.in' });
@@ -209,6 +214,38 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   const r1 = $('#s05-r1'), r2 = $('#s05-r2'), refuse = $('#s05-refuse');
   const T = { holding: false, dragging: false, stage: 1, announced: 0, refused: false, line: null };
   E.tear.refuse = 0;
+  // T32: the perforation stretch. The dotted line is an SVG path that bows toward the pointer: a soft bump under it,
+  // strongest ~45 px off the line, none on it or far away; the torn part follows the same curve
+  const perfSvg = FEATURES.confetti && tearLine ? $('.tear__svg', tearLine) : null;
+  const perfDots = perfSvg && $('.tear__dots', perfSvg), perfCut = perfSvg && $('.tear__cut', perfSvg);
+  const PS = { b: 0, u: 0, d: '', t: performance.now() };
+  if (perfDots && perfCut && tear) tear.classList.add('has-stretch');
+  function perfStretch(L) {
+    if (!perfDots || !perfCut) return;
+    const now = performance.now(), dt = Math.min(0.1, (now - PS.t) / 1000), P = E.pointer; PS.t = now;
+    let bt = 0, ut = PS.u;
+    if (P.on && !reduce) {
+      const dx = P.x - L.x, dy = P.y - L.y, c = Math.cos(L.rot), s = Math.sin(L.rot), u = dx * c + dy * s, v = -dx * s + dy * c;
+      if (u > -60 && u < L.len + 60 && Math.abs(v) < 180) { bt = v * 0.7 * Math.exp(-Math.abs(v) / 45); ut = clamp(u, 0, L.len); }
+    }
+    const k = 1 - Math.exp(-dt * 14);
+    PS.u = Math.abs(PS.b) < 0.05 ? ut : PS.u + (ut - PS.u) * k;
+    PS.b += (bt - PS.b) * k; if (Math.abs(PS.b) < 0.02 && bt === 0) PS.b = 0;
+    const N = 40, w = Math.max(40, L.len * 0.18); let d = '';
+    for (let i = 0; i <= N; i++) { const x = (L.len * i) / N; d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + (22 + PS.b * Math.exp(-(((x - PS.u) / w) ** 2))).toFixed(2); }
+    if (d !== PS.d) { PS.d = d; perfDots.setAttribute('d', d); perfCut.setAttribute('d', d); }
+  }
+  // T32: the wall's active size (world.js injects the drawing): its stroke draws on when the size changes
+  const wallHost = FEATURES.confetti ? $('#s05-wall') : null; let wallSize = null;
+  function setWallSize(sz) {
+    if (!wallHost || sz === wallSize) return;
+    const a = wallHost.querySelector('#wall-active'), l = wallHost.querySelector('#wall-active-label');
+    if (!a) return;
+    wallSize = sz;
+    if (sz) { a.setAttribute('href', '#wall-' + sz); if (l) l.setAttribute('href', '#wall-label-' + sz); }
+    wallHost.classList.remove('is-draw');
+    if (sz) { void wallHost.getBoundingClientRect(); wallHost.classList.add('is-draw'); }
+  }
   function tearStage() {
     const t = world ? world.ctx.tear : null;
     if (!t || !t.live) return 0;
@@ -227,6 +264,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       if (E.tear.p2 >= 1) tween(E.tear, { split2: 1, duration: reduce ? 0.3 : 0.85, ease: 'power2.inOut' });
     } else if (stage === 3 && !T.refused) {
       T.refused = true; E.tear.refuse = 1;
+      if (FEATURES.confetti && !reduce && world && sr05) sr05.textContent = copy('s05.g.confetti.sr');   // T32: with the puff
       tear && tear.classList.add(reduce ? 'is-grey' : 'is-refusing');
       setTimeout(() => tear && tear.classList.add('is-grey'), reduce ? 0 : 900);
     }
@@ -296,7 +334,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   }
 
   /* ================================================================== s10: the Arena */
-  const votes = $$('#s10-votes [data-vote]'), lb = $('#s10-lb');
+  const votes = $$('#s10-votes [data-vote]'), lb = $('#s10-lb'), crowdSr = $('#s10-crowd-sr');
   const res = { win: $('.s10__out[data-res="win"]'), tie: $('.s10__out[data-res="tie"]'), none: $('.s10__out[data-res="none"]') };
   const showRes = (k) => { for (const n in res) if (res[n]) res[n].hidden = n !== k; };
   const board = lb ? createSplitFlap(lb, { reduce: () => reduce }) : null;
@@ -306,6 +344,8 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     if (V.busy) return;
     const v = b.dataset.vote;
     V.voted = v;
+    V.votes = (V.votes || 0) + 1;                                  // T16: the crane audience applauds every vote
+    if (crowdSr && world && !reduce) { clearTimeout(crowdSr.__t); crowdSr.__t = setTimeout(() => { crowdSr.textContent = ''; crowdSr.textContent = copy('s10.crowd.sr'); }, 1400); }
     for (const o of votes) o.setAttribute('aria-pressed', String(o === b));
     showRes(v === 'tie' ? 'tie' : 'win');
     showBoard();
@@ -317,7 +357,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       return;
     }
     V.busy = true; V.loser = v === 'a' ? 'B' : 'A'; V.winner = v === 'a' ? 'A' : 'B';
-    ui.consume(world.sheetAnchor(V.loser, 0.9));        // low beside the sheet: the leaderboard sits high on the right
+    ui.consume(world.sheetAnchor(V.loser, 0.9), ['crumple']);   // low beside the sheet: the leaderboard sits high on the right
     const genKey = V.loser === 'A' ? 'genA' : 'genB';
     const swap = () => { V[genKey] = (V[genKey] || 0) + 1; world.markDirty(); };
     if (reduce) {
@@ -336,19 +376,138 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   /* ================================================================== s12: the lineup (Model) */
   const sr12 = $('#s12-sr'), copies12 = $('#s12-copies'), pages12 = $('#s12-pages');
   const MODELS = { base: { n: 1, name: 'AVIVA' }, pro: { n: 80, name: 'AVIVA Notebook Pro' }, max: { n: 500, name: 'AVIVA Ream Pro Max' } };
-  for (const r of $$('#s12-model input[type="radio"]')) r.addEventListener('change', () => {
-    if (!r.checked) return;
-    const m = MODELS[r.value];
-    E.size.model = r.value; E.size.choice = 'A4';        // the sheet stays A4: the Pro models only add sheets (T24 stacks)
-    for (const t of $$('#s12-tier [data-tier]')) t.hidden = t.dataset.tier !== r.value;
-    for (const th of $$('#s12-cmp thead th[data-tier]')) th.classList.toggle('is-sel', th.dataset.tier === r.value);
+  const radios12 = $$('#s12-model input[type="radio"]'), s12 = S.byKey('s12');
+  /** show a model everywhere (dialog, tier text, table, the 3D stack via E.size.model); announce only a visitor's choice */
+  function showModel(value, announce) {
+    const m = MODELS[value]; if (!m || value === E.size.model) return;
+    E.size.model = value; E.size.choice = 'A4';          // the sheet stays A4: the Pro models only add sheets (the stack)
+    for (const r of radios12) r.checked = r.value === value;
+    for (const t of $$('#s12-tier [data-tier]')) t.hidden = t.dataset.tier !== value;
+    for (const th of $$('#s12-cmp thead th[data-tier]')) th.classList.toggle('is-sel', th.dataset.tier === value);
     if (copies12) copies12.textContent = String(m.n);
     if (pages12) pages12.textContent = `${m.n} of ${m.n} (blank)`;
-    if (sr12) sr12.textContent = m.n === 1 ? copy('s12.sr.change.one') : copy('s12.sr.change', { model: m.name, n: m.n });
+    if (announce && sr12) sr12.textContent = m.n === 1 ? copy('s12.sr.change.one') : copy('s12.sr.change', { model: m.name, n: m.n });
     world && world.markDirty();
+  }
+  for (const r of radios12) r.addEventListener('change', () => { if (r.checked) { E.size.user = true; showModel(r.value, true); } });
+  // the passive preview (brief 2B s12): until the visitor picks one, scroll shows Notebook Pro at 0.8 vh, Ream Pro Max
+  // at 1.4 vh and AVIVA again at 2.0 vh; once they click, scroll never overrides their choice
+  E.size.preview = () => {
+    if (E.size.user || !s12 || s12.w < 0.5) return;
+    const p = s12.p;
+    if (p < 2.3) showModel(p < 0.8 ? 'base' : p < 1.4 ? 'pro' : p < 2.0 ? 'max' : 'base', false);
+  };
+
+  // PRINT: a blank sheet feeds out of the dialog, then the browser's own print dialog opens with one blank A4 page (print.css)
+  const print12 = $('#s12-print'), sheet12 = $('#s12-sheet'), tip12 = $('#s12-print-tip');
+  if (print12) print12.addEventListener('click', () => {
+    if (print12.busy) return;
+    print12.busy = true; E.size.user = true;             // the preview must not change the model meanwhile
+    sheet12.classList.remove('is-out'); void sheet12.offsetWidth; sheet12.classList.add('is-out');   // from the start again
+    setTimeout(() => {
+      window.print();                                    // blocks until the visitor prints or cancels
+      const n = MODELS[E.size.model].n;
+      tip12.textContent = sr12.textContent = n === 1 ? copy('s12.dlg.printed.one') : copy('s12.dlg.printed', { n });
+      tip12.classList.add('is-in'); print12.busy = false;
+    }, reduce ? 50 : 1300);
   });
 
+  /* s03 coda (T10): the DARK MODE switch. Scroll turns it on at 5.4 vh; the visitor can flip it either way; it goes off
+     as the coda ends (6.6 vh). The blacklight crossfades over 0.6 s (world: system.setUV) */
+  const dm = $('#s03-dm'), dmV = $('#s03-dm-v'), dmSr = $('#s03-dm-sr');
+  let dmTween = null;
+  function setDark(on, announce = true) {
+    if (on === E.uv.on) return;
+    E.uv.on = on;
+    if (dm) dm.setAttribute('aria-checked', String(on));
+    if (dmV) dmV.textContent = copy(on ? 's03.dm.on' : 's03.dm.off') || (on ? 'ON' : 'OFF');
+    if (announce && dmSr) dmSr.textContent = copy(on ? 's03.dm.sr' : 's03.dm.sr.off');
+    if (dmTween) dmTween.kill();
+    // on-demand rendering: mark every step dirty, so the last value (k = 0: the tube off) is drawn too
+    const redraw = () => { if (world) world.markDirty(); };
+    dmTween = tween(E.uv, { k: on ? 1 : 0, duration: reduce ? 0.2 : 0.6, ease: 'power2.inOut', onUpdate: redraw, onComplete: redraw });
+    world && world.markDirty();
+  }
+  if (dm) dm.addEventListener('click', () => { E.uv.user = !E.uv.on; setDark(E.uv.user); });
+  E.uvFrame = () => {                                    // called each frame (frame() below)
+    const inCoda = s03 && s03.w > 0.5 && s03.p >= 5.4 && s03.p < 6.6;
+    if (!inCoda) E.uv.user = null;
+    setDark(inCoda ? (E.uv.user ?? true) : false, inCoda);
+  };
   magnetize(document);                                    // [data-magnetic]: the s10 votes, the s12 options
+  // the mouse anywhere (the hero letters lean toward it, T6)
+  addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const P = E.pointer; P.x = e.clientX; P.y = e.clientY; P.nx = (e.clientX / innerWidth) * 2 - 1; P.ny = (e.clientY / innerHeight) * 2 - 1; P.on = true; }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { E.pointer.on = false; });
+
+  /* ================================================================== s06b: the crease pattern (T30) */
+  // T29's notation, registered over the sheet each frame (its projected corners); each fold's line draws with the scroll
+  // as the relief creases it; the fold being previewed turns blueprint. The numbers are buttons: hover or keyboard focus
+  // previews; Enter previews and lets go 0.6 s after its release
+  const sheet6b = world ? $('#s06b-sheet') : null, svg6b = sheet6b && $('#s06b-svg', sheet6b);
+  const C6b = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], N6b = { key: '', draw: [], cur: -1, folds: [], nums: [] };
+  if (sheet6b && svg6b) {
+    fetch('assets/illustrations/fold-notation.svg').then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))).then((t) => {
+      svg6b.innerHTML = t;
+      for (let n = 1; n <= 7; n++) { N6b.folds[n] = svg6b.querySelector('#fold-' + n); N6b.nums[n] = svg6b.querySelector('#fold-num-' + n); }
+      sheet6b.classList.add('is-live');
+    }).catch(() => { /* no notation: the relief alone */ });
+    let rel = 0;
+    for (const b of sheet6b.querySelectorAll('.s06b__num')) {
+      const n = +b.dataset.fold, go = (v) => world.reliefBtn && world.reliefBtn(v);
+      b.addEventListener('pointerenter', () => go(n));
+      b.addEventListener('pointerleave', () => { if (!b.matches(':focus-visible')) go(0); });
+      b.addEventListener('focus', () => { if (b.matches(':focus-visible')) go(n); });
+      b.addEventListener('blur', () => { clearTimeout(rel); go(0); });
+      b.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); clearTimeout(rel); go(n); } });
+      b.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') { clearTimeout(rel); rel = setTimeout(() => go(0), 600); } });
+    }
+  }
+  function frame6b() {
+    if (!sheet6b || !sheet6b.classList.contains('is-live')) return;
+    const s = scroll.byKey && scroll.byKey('s06b');
+    const on = !!s && s.w > 0.02 && world.heroCorners(C6b, false);
+    let key = 'off';
+    if (on) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const q of C6b) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+      const p = s.p, o = clamp((p - 0.05) / 0.12) * (1 - 0.8 * clamp((p - 1.1) / 0.4)) * clamp(s.w * 2);   // drawn, then 20 %
+      key = [x0, y0, x1 - x0, y1 - y0].map((v) => v.toFixed(1)).join() + '|' + o.toFixed(3);
+      if (key !== N6b.key) {
+        setVar(sheet6b, '--sx', x0.toFixed(1) + 'px'); setVar(sheet6b, '--sy', y0.toFixed(1) + 'px');
+        setVar(sheet6b, '--sw', (x1 - x0).toFixed(1) + 'px'); setVar(sheet6b, '--sh', (y1 - y0).toFixed(1) + 'px'); setVar(sheet6b, '--o', o.toFixed(3));
+      }
+      for (let n = 1; n <= 7; n++) {
+        const d = reduce ? 1 : clamp((p - 0.1 - (n - 1) * 0.14) / 0.14), el = N6b.folds[n];
+        if (el && d !== N6b.draw[n]) { N6b.draw[n] = d; el.style.setProperty('--draw', d.toFixed(3)); }
+      }
+    } else if (N6b.key !== 'off') setVar(sheet6b, '--o', 0);
+    N6b.key = key;
+    const cur = on && world.reliefCur ? world.reliefCur() : 0;
+    if (cur !== N6b.cur) {
+      for (let n = 1; n <= 7; n++) { const a = n === cur; if (N6b.folds[n]) N6b.folds[n].classList.toggle('is-active', a); if (N6b.nums[n]) N6b.nums[n].classList.toggle('is-active', a); }
+      N6b.cur = cur;
+    }
+  }
+
+  /* ================================================================== s13: the .obj viewer (T36) */
+  // drag turns the model (pointer capture, so the drag survives leaving the slot); focused, the arrow keys turn it
+  const objSlot = $('#s13-model');
+  if (objSlot && world && world.objDrag) {
+    let od = null;
+    objSlot.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      od = { x: e.clientX, y: e.clientY }; objSlot.classList.add('is-drag');
+      try { objSlot.setPointerCapture(e.pointerId); } catch { /* */ }
+      e.preventDefault();
+    });
+    objSlot.addEventListener('pointermove', (e) => { if (!od) return; world.objDrag(e.clientX - od.x, e.clientY - od.y); od.x = e.clientX; od.y = e.clientY; });
+    const odEnd = () => { od = null; objSlot.classList.remove('is-drag'); };
+    objSlot.addEventListener('pointerup', odEnd); objSlot.addEventListener('pointercancel', odEnd); objSlot.addEventListener('lostpointercapture', odEnd);
+    objSlot.addEventListener('keydown', (e) => {
+      const k = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[e.key];
+      if (k && world.objDrag(k[0], k[1])) e.preventDefault();
+    });
+  }
 
   /* ================================================================== s13: copy BibTeX */
   const copyBtn = $('#s13-copy'), bib = $('#s13-bib');
@@ -368,7 +527,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   });
 
   /* ================================================================== s14: release it */
-  const relBtn = $('#s14-release-btn'), credit = $('#s14-credit'), tools14 = $('.s14__tools');
+  const relBtn = $('#s14-release-btn'), credit = $('#s14-credit'), tools14 = $('.s14__tools'), ga14 = $('#s14-ga'), head14 = $('.s14__head');
   function released() {
     if (E.release.done) return;
     E.release.done = true; E.release.plane = 7; E.release.fly = 1; E.release.fade = 0;
@@ -397,6 +556,8 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   /* ================================================================== per frame */
   let prevS03 = 0;
   function frame(dt) {
+    if (E.uvFrame) E.uvFrame();
+    if (E.size.preview) E.size.preview();
     // s04 hover: damped lean
     E.hover.x = damp(E.hover.x, E.hover.tx || 0, 5, dt); E.hover.y = damp(E.hover.y, E.hover.ty || 0, 5, dt);
     if (!world) return;
@@ -412,6 +573,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       if (p > 5 && prevS03 <= 5 && !D.everDrew) ui.say(st03, copy('s03.status.none'));
       prevS03 = p;
     }
+    frame6b();                                                      // T30
     // s05: the hold, the perforation, the results
     if (s05) {
       const t = world.ctx.tear, stage = tearStage();
@@ -428,24 +590,40 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
           setVar(tearLine, '--len', T.line.len.toFixed(1)); setVar(tearLine, '--rot', T.line.rot.toFixed(4));
           setVar(tearLine, '--torn', (stage === 1 ? t.p1 : stage === 2 ? t.p2 : 0).toFixed(3));
         }
+        if (T.line) perfStretch(T.line);
         setHidden(instr1, stage !== 1);
         setHidden(instr2, stage !== 2);
       }
       setVar(hold, '--hold', (stage === 1 ? t.p1 : stage === 2 ? t.p2 : stage === 3 ? 1 : 0).toFixed(3));
       const inBeat = s05.w > 0.5 && s05.p >= 1.6 && s05.p < 4.4;
       setHidden(r1, !(inBeat && t.s1 > 0.9 && t.s2 <= 0.9));
+      // T32: a passive visitor sees the third line refuse too (and the confetti); the wall's active size follows the sheet:
+      // A4, A5 while folded and after the first tear, A6 after the second, A4 again when the fresh sheet arrives
+      if (FEATURES.confetti && stage === 3 && !T.refused && s05.w > 0.5 && s05.p >= 4.05 && s05.p < 4.4) advance(3, 0);
+      setWallSize(!(s05.w > 0.5) ? '' : s05.p >= 4.75 ? 'a4' : t.s2 > 0.9 ? 'a6' : (t.s1 > 0.9 || (s05.p > 0.85 && s05.p < 1.4)) ? 'a5' : 'a4');
       setHidden(r2, !(inBeat && t.s2 > 0.9 && !T.refused));
       setHidden(refuse, !(inBeat && T.refused));
-      if (s05.p >= 4.75 && s05.w > 0.5 && t.p1 > 0 && !E.tear.counted) { E.tear.counted = true; ui.consume(world.heroAnchor()); }
+      if (s05.p >= 4.75 && s05.w > 0.5 && t.p1 > 0 && !E.tear.counted) {
+        E.tear.counted = true;
+        ui.consume(world.heroAnchor(), t.s2 > 0.9 ? ['quarter', 'quarter', 'quarter', 'quarter'] : ['quarter', 'quarter']);   // T37: its pieces
+      }
     }
     // s07: the magnifier follows its value across the content width
     if (loupe && s07 && s07.w > 0) setVar(loupe, '--lx', (40 + E.loupe.x * (innerWidth - 80)).toFixed(1));
+    E.loupe.box = loupe && s07 && s07.w > 0 && loupe.classList.contains('is-in') ? bar.getBoundingClientRect() : null;   // world.js draws the magnified paper here
     // s10: no vote is also a preference
-    if (s10 && s10.w > 0.5 && s10.p > 2.2 && !E.arena.voted && res.none && res.none.hidden) { showRes('none'); showBoard(); }
+    if (s10 && s10.w > 0.5 && s10.p > 1.4 && !E.arena.voted && res.none && res.none.hidden) { showRes('none'); showBoard(); }
     // s14: the release (button or scroll), the variants
     if (s14 && s14.w > 0) {
       const r = world.ctx.rel;
       if (!E.release.done && ((reduce && r.fade < 0.05) || (!reduce && r.fly > 0.95))) { E.release.started = true; released(); }
+      // T38: "Now generally available." under the status as the flock crosses (reduced motion: no flock, the line alone)
+      const Fk = world.ctx.flock;
+      if (E.release.done && ga14 && ga14.hidden && (reduce || (Fk && Fk.launched))) {
+        setHidden(ga14, false);
+        if (!reduce && head14) head14.classList.add('is-gone');
+        if (!reduce && sr14) setTimeout(() => { sr14.textContent = copy('s14.flock.sr'); }, 1600);
+      }
       const drawn = !!(paint() && paint().hasInk);
       if (drawn !== D.drawnVariant) {
         D.drawnVariant = drawn;
@@ -454,5 +632,5 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     }
   }
 
-  return { frame, get drawing() { return D.stroking; }, setLoupe };
+  return { frame, get drawing() { return D.stroking; }, setLoupe, setReduced(on) { reduce = on; } };
 }

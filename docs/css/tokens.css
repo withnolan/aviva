@@ -105,7 +105,7 @@
   --fs-body: clamp(1rem, 0.9536rem + 0.1905vw, 1.125rem);            /* 16 · 16.7 · 18 */
   --fs-small: clamp(0.8438rem, 0.8205rem + 0.0952vw, 0.9063rem);     /* 13.5 · 13.9 · 14.5 */
   --fs-label: clamp(0.7188rem, 0.7071rem + 0.0476vw, 0.75rem);       /* 11.5 · 11.7 · 12, UPPERCASE */
-  --fs-micro: clamp(0.6563rem, 0.6446rem + 0.0476vw, 0.6875rem);     /* 10.5 · 10.7 · 11, UPPERCASE */
+  --fs-micro: clamp(0.75rem, 0.7rem + 0.06vw, 0.8125rem);     /* 12 · 12 · 13, UPPERCASE: nothing on the page is smaller */
   --fs-mono: 0.8125rem;                                               /* [added] 13, the BibTeX box */
 
   --lh-display: 0.84;  --tracking-display: -0.045em;
@@ -151,13 +151,11 @@
   /* ── Elevation ─────────────────────────────────────────────────────────────────── */
   --z-canvas: 0;
   --z-content: 10;
-  --z-grain: 90;             /* [added] the film-grain overlay, under the nav */
   --z-nav: 100;
   --z-overlay: 1000;
   --shadow-contact: 0 1px 1px rgba(42, 41, 38, 0.05), 0 14px 28px -18px rgba(42, 41, 38, 0.32); /* [added] a sheet resting on a surface */
   --shadow-lift: 0 2px 4px rgba(42, 41, 38, 0.06), 0 24px 48px -24px rgba(42, 41, 38, 0.30);   /* [added] a sheet held just above */
   --edge-light: inset 0 1px 0 rgba(255, 255, 255, 0.9);  /* [added] the 1 px highlight on a paper edge (s11 ground) */
-  --grain-opacity: 0.05;     /* [added] 4–6 % per the brief */
 
   /* ── Motion ────────────────────────────────────────────────────────────────────── */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -184,7 +182,6 @@
     --dur-press: 240ms;               /* the reveal becomes a short fade */
     --dur-draw: 1ms;                  /* drawings appear in one step */
     --stagger: 0ms;
-    --grain-opacity: 0;               /* grain off */
   }
 }
 

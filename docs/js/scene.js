@@ -16,7 +16,7 @@ export const DMAX = 2.3;
 
 export function createStage(canvas, { tier = 2, onLost, onRestored } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier > 0, alpha: false, stencil: false, powerPreference: 'high-performance' });
-  const maxDpr = [1, 1.5, 2][tier] ?? 2;                    // CLAUDE.md rule 5: 2 desktop, 1.5 mobile
+  const maxDpr = [1, 1.5, 1.5][tier] ?? 1.5;           // speed: 1.5 even on desktop (≈45 % fewer pixels than 2); the governor in world.js goes lower                    // CLAUDE.md rule 5: 2 desktop, 1.5 mobile
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -79,11 +79,21 @@ export function createStage(canvas, { tier = 2, onLost, onRestored } = {}) {
     size.dpr = renderer.getPixelRatio();
   }
 
+  /** performance: one step down in render resolution (a slow GPU keeps a smooth scroll); false at the floor (1) */
+  function lowerDpr(step = 0.25) {
+    const cur = renderer.getPixelRatio();
+    if (cur <= 1) return false;
+    renderer.setPixelRatio(Math.max(1, cur - step));
+    renderer.setSize(size.w, size.h, false);
+    size.dpr = renderer.getPixelRatio();
+    return true;
+  }
+
   const canvasEl = renderer.domElement;
   canvasEl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); onLost && onLost(); }, false);
   canvasEl.addEventListener('webglcontextrestored', () => { onRestored && onRestored(); }, false);
 
-  return { renderer, scene, camera, rig, size, applyRig, screenPlace, screenToWorld, screenQuat, toScreen, resize, maxDpr };
+  return { renderer, scene, camera, rig, size, applyRig, screenPlace, screenToWorld, screenQuat, toScreen, resize, lowerDpr, maxDpr };
 }
 
 /** Hero framing (s01): the floor print spans `frac` of the viewport width; the sheet lands at (50 %, 55 %).

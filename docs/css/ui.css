@@ -1,4 +1,4 @@
-/* ui.css: the furniture and overlays: canvas, grain, nav, mm ruler, scroll hint, loader, dimension overlay,
+/* ui.css: the furniture and overlays: canvas, nav, mm ruler, scroll hint, loader, dimension overlay,
    pencil cursor, ream / context status, fallback banner. */
 
 /* ---------- the one canvas ---------- */
@@ -19,20 +19,6 @@
 }
 .gl.is-veiled .gl__veil { opacity: 1; }
 
-.grain {
-  position: fixed;
-  inset: -50%;
-  z-index: var(--z-grain);
-  pointer-events: none;
-  opacity: var(--grain-opacity);
-  mix-blend-mode: multiply;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  background-size: 160px 160px;
-}
-html.is-dark .grain { mix-blend-mode: soft-light; opacity: calc(var(--grain-opacity) * 1.4); }
-.reduce-motion .grain { opacity: 0; }
-.tier-0 .grain { display: none; }   /* the lowest tier (and software WebGL): a full-screen blend layer costs more than it adds */
-
 /* ---------- furniture wrapper: recoloured as a whole when the screen ground is ink ---------- */
 .furniture { position: relative; z-index: var(--z-nav); color: var(--text); }
 
@@ -48,6 +34,12 @@ html.is-dark .grain { mix-blend-mode: soft-light; opacity: calc(var(--grain-opac
   pointer-events: none;
 }
 .nav > * { pointer-events: auto; }
+/* the ground fades in behind the nav while page content scrolls under it (ui.js .is-backed) */
+.nav::before {
+  content: ""; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--canvas, var(--ground)) 60%, transparent); opacity: 0; transition: opacity var(--dur-base) var(--ease-out);
+}
+.nav.is-backed::before { opacity: 1; }
 .nav__logo {
   display: inline-flex;
   align-items: center;
@@ -134,9 +126,10 @@ html.is-dark .grain { mix-blend-mode: soft-light; opacity: calc(var(--grain-opac
   white-space: nowrap;
   text-align: right;
   min-width: 4.5em;
-  background: var(--ground);           /* design system: the readout sits on a ground backing, never on a tick */
+  background: var(--canvas, var(--ground));   /* what is really behind it (grounds.js), never on a tick */
   padding: 2px 6px;
 }
+.ruler__marker[data-ground] .ruler__readout { background: var(--ground); }   /* over the footer's own block */
 .ruler.is-message .ruler__readout { min-width: 0; }
 
 /* ---------- scroll hint ---------- */
@@ -157,6 +150,8 @@ html.is-dark .grain { mix-blend-mode: soft-light; opacity: calc(var(--grain-opac
 .hint__label { font-size: var(--fs-micro); letter-spacing: var(--tracking-micro); font-weight: var(--fw-medium); white-space: nowrap; }
 .hint.is-dim { opacity: 0.32; transition-duration: var(--dur-base); }
 .hint.is-off { opacity: 0; }
+/* on charcoal the bench (s02) and the board (s03) run under it: the same backing as the s03 status line */
+.is-dark:not(.is-ink) .hint { bottom: 15px; padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ground) 84%, transparent); }
 
 /* ---------- s00 loader: crop marks + dimension lines registered to the sheet's first pose ---------- */
 .loader {
@@ -370,3 +365,39 @@ html.is-dark .pencil__body { stroke: none; }
 .seg__opt[data-magnetic].is-magnet > :not(input) { transition-duration: 140ms; }
 button.seg__opt[data-magnetic] { text-shadow: none; }
 .reduce-motion [data-magnetic], .reduce-motion .seg__opt[data-magnetic] > * { transform: none !important; }
+
+/* ---------- s00: the registration-mark cursor (T6), while the loader drawing is up */
+.reg-cursor { position: fixed; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; z-index: 10000; pointer-events: none;
+  color: var(--dims, #1D4590); opacity: 0; transform: translate3d(var(--cx, -100px), var(--cy, -100px), 0); transition: opacity 200ms ease-out; }
+.reg-cursor svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; }
+html.is-reg .reg-cursor.is-on { opacity: 1; }
+html.is-reg, html.is-reg * { cursor: none !important; }
+
+/* ---------- s02 (T8): the micrometer reading and the stack label, registered to the 3D bench */
+.bench-ov { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+.bench-ov > p { position: absolute; left: 0; top: 0; margin: 0; white-space: nowrap; opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
+.bench-ov > p.is-in { opacity: 1; }
+.bench-ov__read { transform: translate3d(calc(var(--x, -999) * 1px), calc(var(--y, -999) * 1px - 50%), 0); color: var(--text); font-size: 1.5rem; font-weight: 300; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.bench-ov__stack { transform: translate3d(calc(var(--x, -999) * 1px - 50%), calc(var(--y, -999) * 1px - 100%), 0); color: var(--text-muted); text-align: center; }
+.bench-ov__stack::after { content: ""; display: block; width: 1px; height: 56px; margin: 6px auto 0; background: currentColor; opacity: 0.55; }
+.reduce-motion .bench-ov > p { transition-duration: 160ms; }
+
+/* ---------- s00 (T5): the construction drawing of the five letters (loader-drawing.js), blueprint on the studio */
+.ld { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; color: var(--dims, #1D4590); }
+.ld path { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ld__o, .ld__s, .ld__chain, .ld__dims path[pathLength] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ld__o { animation: ld-draw 900ms var(--ease-out) calc(200ms + var(--i) * 140ms) forwards; }
+.ld__chain, .ld__dims path[pathLength] { animation: ld-draw 1100ms var(--ease-in-out) 500ms forwards; opacity: 0.75; }
+.ld__s { stroke: var(--color-graphite); stroke-width: 1.5; }
+.ld__f--m { stroke-dasharray: 6 2 1 2 1 2; } .ld__f--v { stroke-dasharray: 4 3; }
+/* .ld__l: no CSS transition: the intro clock already fades each letter over 0.2 s (loader-drawing.js clock()); a
+   transition on top lagged it into the DOM fold label's fade-in (a doubled VALLEY for a few frames, T5) */
+.reduce-motion .loader.is-done .ld__l, .reduce-motion .loader.is-done .ld__four { opacity: 0; transition: opacity 300ms var(--ease-out); }
+.ld__t { fill: currentColor; font-size: var(--fs-micro); letter-spacing: var(--tracking-micro); font-weight: var(--fw-medium); text-anchor: middle; dominant-baseline: middle; }
+.ld__crops path { stroke: var(--color-graphite); }
+.ld__dims, .ld__crops { transition: opacity 300ms var(--ease-out); }
+.loader.is-done .ld__dims, .loader.is-done .ld__crops { opacity: 0; }
+@keyframes ld-draw { to { stroke-dashoffset: 0; } }
+.reduce-motion .ld__o, .reduce-motion .ld__chain, .reduce-motion .ld__dims path { animation: none; stroke-dashoffset: 0; }
+.loader > .loader__counter { left: 0; top: 0; padding: 0; background: none; transform: translate3d(-200px, -200px, 0); font-variant-numeric: tabular-nums; }
+.loader > .loader__label { top: 80%; }

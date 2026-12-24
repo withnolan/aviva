@@ -11,7 +11,7 @@
 //   paper.setFloorPrint({ center, width, opacity, visible })   paper.loadFloorPrint(url)
 //   paper.setGround(color)                       the studio colour (backdrop + clear colour), every frame
 //   paper.pick(sheet, raycaster)                 → { u, v, face } | null   (ray–plane in the sheet's frame)
-//   paper.prepare(renderer, scene, camera)       precompile every material variant behind the loader
+//   paper.prepare(renderer, obj, camera, scene)  precompile an object's materials, opaque and transparent
 //   paper.warmCrumple(renderer, scene, camera, sheets)   after the reveal: fetch the baked crumple, build + compile it
 //   paper.ensureMacro()                          the s07 fibre layers (real module; no-op on the placeholder)
 //
@@ -21,12 +21,12 @@
 //   folds to a packet below folds.CRUMPLE_SWAP, then the baked crush, when FEATURES.paperCrumple; else a fold-based
 //   stand-in) · paint / paintFace (real: the module's GPU pencil) · map (the v0.1 lines, drawn into the sheet's overlay)
 import * as THREE from 'three';
-import { FLAGS, FEATURES } from './config.js';
+import { FLAGS, FEATURES, loadFailed } from './config.js';
 
 export async function createPaper(renderer, { tier = 2 } = {}) {
   if (FLAGS.paper !== 'placeholder') {
     try {
-      const m = await import('./paper/index.js');
+      const m = await import('./paper/index.js').catch(loadFailed);
       const sys = await m.createPaperSystem(renderer, { tier });
       return wrapReal(sys, m, renderer);
     } catch (e) {
@@ -80,16 +80,13 @@ function pinLights(rig) {
   if (rig.key && rig.shadowEnabled) rig.key.castShadow = true;
 }
 
-/** precompile: three compiles only visible objects, and `transparent` is part of the program key, so compile
- *  everything twice (opaque, then transparent) with every object made visible for the call. */
-function prepare(renderer, scene, camera, setAllTransparent) {
-  const hidden = [];
-  scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-  const parallel = renderer.extensions.has('KHR_parallel_shader_compile');
-  const run = () => (parallel ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera)));
-  return run()
-    .then(() => { if (setAllTransparent) { setAllTransparent(true); return run(); } return null; })
-    .finally(() => { if (setAllTransparent) setAllTransparent(false); for (const o of hidden) o.visible = false; });
+/** precompile `obj` for the scene's lights: opaque, then transparent (`transparent` is part of the program key). Only the
+ *  call itself needs the state, so it is put back at once: frames drawn while the programs link never see it. */
+function prepare(renderer, obj, camera, scene, setAllTransparent) {
+  const run = () => (renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(obj, camera, scene) : Promise.resolve(renderer.compile(obj, camera, scene)));
+  const a = run();
+  setAllTransparent(true);
+  try { return Promise.all([a, run()]); } finally { setAllTransparent(false); }
 }
 
 /* ------------------------------------------------------------------------------------------------ placeholder */
@@ -97,7 +94,7 @@ function wrapPlaceholder(sys, renderer) {
   const lights = cachedLights(sys.lights);
   const wrapped = [];
   const paper = {
-    kind: 'placeholder', raw: sys, lights, folds: null,
+    kind: 'placeholder', raw: sys, lights, folds: null, createLetters: () => null, createBench: () => null, createDraftingBoard: () => null, setUV: () => {}, contact: null,
     install: (scene) => { sys.install(scene); paper.scene = scene; return paper; },
     createSheet({ name = 'sheet', hero = false, low = false } = {}) {
       const s = sys.createSheet({ name, surface: hero, segments: low ? [28, 40] : [42, 60] });
@@ -123,7 +120,7 @@ function wrapPlaceholder(sys, renderer) {
     pick,
     ensureMacro() {},
     warmCrumple: async () => false,
-    prepare: (r, scene, camera) => prepare(r, scene, camera, (on) => {
+    prepare: (r, obj, camera, scene) => prepare(r, obj, camera, scene, (on) => {
       for (const w of wrapped) { const m = w.raw.material; m.transparent = on; m.needsUpdate = true; }
     }),
     dispose: () => sys.dispose(),
@@ -141,10 +138,18 @@ function wrapReal(sys, m, renderer) {
 
   const paper = {
     kind: 'real', raw: sys, lights, tier: sys.tier, folds: m.folds,
+    /** the hero letters (letters.js): five module Sheets + the "4"; the site drives them with hero.set(i, {...}) */
+    createLetters: (o) => (sys.createLetters ? sys.createLetters(o) : null),
+    /** the s02 metrology bench (bench.js, T7): granite, micrometer, 10-sheet stack */
+    createBench: (o) => (sys.createBench ? sys.createBench(o) : null),
+    /** s03 (T9/T10): the drafting board, and the dark-mode blacklight crossfade (call after setGround and lights.set) */
+    createDraftingBoard: (o) => (sys.createDraftingBoard ? sys.createDraftingBoard(o) : null),
+    setUV: (k) => { if (sys.setUV && (k > 0 || sys.uv > 0)) sys.setUV(k); },
+    contact: sys.contact || null,
     install: (scene) => { sys.install(scene); paper.scene = scene; return paper; },
-    createSheet({ name = 'sheet', hero = false, low = false } = {}) {
-      const segs = low ? [64, 90] : null;
-      const s = sys.createSheet({ name, segments: segs, castShadow: true, contact: true });
+    createSheet({ name = 'sheet', hero = false, low = false, fine = false } = {}) {
+      const segs = fine ? [96, 136] : low ? [64, 90] : null;
+      const s = sys.createSheet({ name, segments: segs, castShadow: !fine, contact: !fine });      // fine: one pass, or it costs as much as the rest of the line
       s.set({ flutterAuto: true });
       const w = realSheet(s, { F, hero, getPaint: () => paintRef });
       wrapped.push(w);
@@ -180,7 +185,7 @@ function wrapReal(sys, m, renderer) {
     ensureMacro() {
       try { sys.ensureMacro && sys.ensureMacro(); sys.ensureFibreGeo && sys.ensureFibreGeo(); } catch (e) { console.warn('[aviva] macro textures:', e && e.message); }
     },
-    prepare: (r, scene, camera) => prepare(r, scene, camera, (on) => { for (const w of wrapped) w._setTransparent(on, true); }),
+    prepare: (r, obj, camera, scene) => prepare(r, obj, camera, scene, (on) => { for (const w of wrapped) w._setTransparent(on, true); }),
     /**
      * The baked crumple loads on first use (Regenerate, an Arena vote): a 160 KB fetch, then a shader compile in the
      * middle of the gesture. Called once the page is idle after the reveal, this does both ahead of time: the module

@@ -10,32 +10,40 @@
 //   flutter (m) flutterFreq (1/m) flutterTime (s; auto-advances when flutterAuto)       cockle (m)
 //   folds [fold2D...]   plane 0..7   halving 0..2   sixfold 0..6   dogEar 0..1 (+dogEarCorner)   peel 0..1
 //   curl { corner:'tr'|..., or edge:'bottom'|..., t|at, r, angle, size, taper, toward }
+//   rest 0..1 (1 free; 0 = taped at its corners to a mount on its +z side, s03: no rest shape, and a curl keeps the
+//   taped corners down: it becomes a gentle lift, off the mount, of the untaped middle of its edge)
 //   fan 0..1 | { period, gamma, open, pivot }        crumple 0..1 (baked; swaps in the crumple mesh)
 //   thickness (m, 0.0001 real)   translucency 0..1   watermark 0..1   showThrough 0..1
 //   inkDot 0..1 (+ inkDotAt [x,y] m, inkDotRadius m)   bleed { t, at:[x,y], radiusMM, amount, grade }
-//   macro 0..1   paint true|false (+ paintFace 1|-1|0)   overlay { texture, opacity, face }
-//   creases [{ n:[nx,ny], d, strength }] (<= 4, remembered folds)   gain   visible
+//   torch { at:[x,y] (m, rest), r (m, 0.07), k (0..1) } | null: the s06 cursor lamp behind the sheet. Inside r the sheet
+//   reads back-lit (a warm glow with a hot spot, the formation's clouds, the crop-mark watermark at (0, -0.04) m);
+//   outside it nothing changes. Colour: sheet.uniforms.uTorchC. Cost: 2 texture reads inside the circle, 4 over the watermark.
+//   macro 0..1   paint true|false (+ paintFace 1|-1|0)   overlay { texture, opacity, face, ink (0..1: thin type denser at a distance) }
+//   relief { k, draw, preview, angles, previewDeg } | null: the s06b crease relief (folds.creaseRelief; drive it with
+//   paper.createCreaseRelief(sheet)): the dart's 7 creases as folds of a few degrees + their crease lines, and previews
+//   creases [{ n:[nx,ny], d, strength (+ valley groove, - mountain ridge) }] (<= 8 with the relief's, remembered folds)   gain   shadowRecv (0..1, received key shadow)   contactK (0..1, its contact + mid shadow lobes)   visible
 //   tear { p1: 0..1, p2: 0..1 | [top, bottom], gap (m), jag (m) }   -> pieces: sheet.piece('T'|'B'|'TL'|'TR'|'BL'|'BR')
 import * as THREE from 'three';
 import { createSheetGeometry, releaseSheetGeometry } from './geometry.js';
 import { makeSheetUniforms, createPaperMaterial, createPaperDepthMaterial, createCasterMaterial, createPickMaterial, MAX_CREASES } from './material.js';
 import { MAX_FOLDS } from './glsl.js';
 import * as F from './folds.js';
-import { boatGeometry, BOAT } from './boat.js';
+import { boatGeometry, dartGeometry, BOAT } from './boat.js';
 
 const DEFAULT_STATE = () => ({
   bend: 0, bendAxis: Math.PI / 2, twist: 0, flutter: 0, flutterFreq: 9, flutterTime: 0, flutterAuto: false, cockle: 0.00045,
   rest: 1, restCorner: 0,
   folds: null, plane: 0, halving: 0, sixfold: 0, dogEar: 0, dogEarCorner: 'tr', peel: 0, curl: null, fan: 0, crumple: 0,
   boat: 0, thickness: 0.0001, translucency: 0.24, watermark: 0, showThrough: 0, inkDot: 0, inkDotAt: [0.072, -0.118], inkDotRadius: 0.0015,
-  bleed: null, macro: 0, paint: false, paintFace: 1, overlay: null, creases: null, gain: 1, visible: true, tear: null,
+  bleed: null, macro: 0, paint: false, paintFace: 1, overlay: null, creases: null, relief: null, gain: 1, shadowRecv: 1, contactK: 1, visible: true, tear: null,
+  torch: null,
 });
 
 let SEED = 1;
 
 export class Sheet {
   constructor(sys, { width = 0.21, height = 0.297, segments = null, name = 'sheet', castShadow = true, contact = true, seed = SEED++, shadowTaps = 16 } = {}) {
-    this.shadowTaps = shadowTaps;                     // PCF taps of this sheet's material (16; the hero letters take more)
+    this.shadowTaps = shadowTaps;                     // PCF taps of this sheet's material (16)
     this.sys = sys; this.name = name; this.size = { w: width, h: height };
     const seg = segments || sys.segmentsFor(width);
     this.segments = seg;
@@ -97,7 +105,7 @@ export class Sheet {
       if (k === 'bend' && typeof s.bend === 'object' && s.bend) { S.bend = s.bend.k ?? 0; if (s.bend.axis !== undefined) S.bendAxis = s.bend.axis; if (s.bend.twist !== undefined) S.twist = s.bend.twist; continue; }
       S[k] = s[k];
     }
-    if (['folds', 'plane', 'halving', 'sixfold', 'dogEar', 'dogEarCorner', 'peel', 'curl', 'crumple', 'boat'].some((k) => k in s)) this._dirtyFolds = true;
+    if (['folds', 'plane', 'halving', 'sixfold', 'dogEar', 'dogEarCorner', 'peel', 'curl', 'crumple', 'boat', 'rest', 'relief'].some((k) => k in s)) this._dirtyFolds = true;
     this._apply(s);
     return this;
   }
@@ -113,6 +121,7 @@ export class Sheet {
       if (f) U.uPleat.value.set(f.period ?? 0.015, f.gamma ?? 0.6, f.open ?? 0, f.pivot ?? 0.05); else U.uPleat.value.y = 0;
     }
     U.uTransP.value.x = S.translucency; U.uTransP.value.w = S.watermark;
+    const T = S.torch; U.uTorch.value.set(T ? T.at[0] : 0, T ? T.at[1] : 0, T ? T.r ?? 0.07 : 0.07, T ? T.k ?? 1 : 0);
     U.uShow.value.x = S.showThrough;
     U.uInkDot.value.set(S.inkDotAt[0], S.inkDotAt[1], S.inkDotRadius, S.inkDot);
     const b = S.bleed;
@@ -121,12 +130,16 @@ export class Sheet {
     U.uMacroP.value.z = S.macro;
     U.uPaintP.value.x = S.paint && this.paint ? 1 : 0; U.uPaintP.value.y = S.paintFace;
     if (this.paint) U.uPaint.value = this.paint.texture;
-    if (S.overlay && S.overlay.texture) { U.uOverlay.value = S.overlay.texture; U.uOverlayP.value.set(S.overlay.opacity ?? 1, S.overlay.face ?? 1, 0, 0); } else U.uOverlayP.value.x = 0;
+    if (S.overlay && S.overlay.texture) { U.uOverlay.value = S.overlay.texture; U.uOverlayP.value.set(S.overlay.opacity ?? 1, S.overlay.face ?? 1, S.overlay.ink ?? 0, 0); } else U.uOverlayP.value.x = 0;
+    if ('relief' in s) this._reliefCreases = S.relief ? F.reliefCreaseLines(S.relief, { size: this.size }) : null;
+    const uc = S.creases || [], rc = this._reliefCreases || [];
+    let nCrease = 0;
     for (let i = 0; i < MAX_CREASES; i++) {
-      const c = S.creases && S.creases[i];
-      if (c) { const n = new THREE.Vector2(...c.n).normalize(); U.uCrease.value[i].set(n.x, n.y, c.d ?? 0, c.strength ?? 1); } else U.uCrease.value[i].w = 0;
+      const c = i < uc.length ? uc[i] : rc[i - uc.length];
+      if (c) { const n = new THREE.Vector2(...c.n).normalize(); U.uCrease.value[i].set(n.x, n.y, c.d ?? 0, c.strength ?? 1); nCrease = i + 1; } else U.uCrease.value[i].w = 0;
     }
-    U.uGain.value = S.gain;
+    U.uCreaseN.value = nCrease;
+    U.uGain.value = S.gain; U.uShadowK.value = S.shadowRecv ?? 1; U.uContactK.value = S.contactK ?? 1;
     for (const p of this.pieces) p.object.visible = S.visible && !(S.crumple >= F.CRUMPLE_SWAP && this.crumpleMesh) && !(S.boat >= 0.5);
     if ('boat' in s || 'visible' in s) this._applyBoat();
     if ('tear' in s) this._applyTear(S.tear);
@@ -182,14 +195,14 @@ export class Sheet {
     this.crumpleMesh = m; this.object.add(m);
   }
   // the boat: below 0.5 the slab folds the hat (folds.boatHat); from 0.5 the finished boat (boat.js) hangs by its peak
-  // at the sheet's top centre, where a drying-line clip holds a card
+  // at the sheet's top centre, where a drying-line clip holds a card; boat: 2 is the finished paper plane, by its tail
   _applyBoat() {
     const S = this.state, on = S.boat >= 0.5 && S.visible;
     if (on && !this.boatMesh) {
-      const m = new THREE.Mesh(boatGeometry(), createPaperMaterial(this.uniforms, { variant: 'static' }));
+      const m = new THREE.Mesh(S.boat === 2 ? dartGeometry() : boatGeometry(), createPaperMaterial(this.uniforms, { variant: 'static' }));
       m.customDepthMaterial = createPaperDepthMaterial(this.uniforms, 'static');
       m.castShadow = this.castShadow; m.receiveShadow = true; m.frustumCulled = false; m.name = 'paper.' + this.name + '.boat';
-      m.position.y = this.size.h / 2 - BOAT.peak;
+      m.position.y = this.size.h / 2 - (S.boat === 2 ? 0 : BOAT.peak);
       if (this.contact && this.sys.contact) { const c = new THREE.Mesh(m.geometry, createCasterMaterial(this.uniforms, this.sys.contact.uniforms, 'static')); c.layers.set(this.sys.contact.layer); c.frustumCulled = false; m.add(c); }
       this.boatMesh = m; this.object.add(m);
     }
@@ -205,11 +218,13 @@ export class Sheet {
     if (S.halving > 0) out.push(...F.halving(S.halving, { size }));
     if (S.sixfold > 0) out.push(...F.sixfold(S.sixfold, { size }).folds);
     if (S.folds) out.push(...S.folds);
+    if (S.relief) out.push(...F.creaseRelief(S.relief, { size }));   // s06b: composes on a flat sheet
     if (S.dogEar > 0) out.push(...F.dogEar(S.dogEar, { corner: S.dogEarCorner, sheet: size }));
-    if (S.curl) {
+    const free = Math.min(1, Math.max(0, S.rest ?? 1));        // taped (rest 0): the curl moves to the edge's middle (update)
+    if (S.curl && free > 0) {
       const c = S.curl;
-      if (c.edge) out.push(...F.edgeCurl({ edge: c.edge, at: c.at ?? c.t ?? 0.2, r: c.r ?? 0.02, angle: c.angle ?? Math.PI * 0.6, toward: c.toward ?? 1, sheet: size }));
-      else out.push(...F.cornerCurl(c.t ?? 1, { corner: c.corner || 'tr', size: c.size ?? 0.06, r: c.r ?? 0.015, angle: c.angle ?? 0.44, taper: c.taper ?? 0, toward: c.toward ?? 1, sheet: size }));
+      if (c.edge) out.push(...F.edgeCurl({ edge: c.edge, at: (c.at ?? c.t ?? 0.2) * free, r: c.r ?? 0.02, angle: c.angle ?? Math.PI * 0.6, toward: c.toward ?? 1, sheet: size }));
+      else out.push(...F.cornerCurl((c.t ?? 1) * free, { corner: c.corner || 'tr', size: c.size ?? 0.06, r: c.r ?? 0.015, angle: c.angle ?? 0.44, taper: c.taper ?? 0, toward: c.toward ?? 1, sheet: size }));
     }
     if (S.peel > 0) out.push(...F.peel(S.peel, { sheet: size }));
     if (S.boat > 0 && S.boat < 0.5) out.push(...F.boatHat(S.boat * 2, { sheet: size }));
@@ -260,7 +275,15 @@ export class Sheet {
       edgeOn = THREE.MathUtils.smoothstep(Math.abs(_n.dot(_vd)), 0.12, 0.4);
     }
     const r = (S.rest ?? 1) * (1 - foldT) * (S.crumple > 0 ? 0 : 1) * (S.boat > 0 ? 0 : 1) * edgeOn;
-    U.uRest.value.set(0.0045 * r, 0.0008 * r * (this.restTwist > 0 ? 1 : 0), 0.0055 * r, S.restCorner ?? 0);
+    // a sheet in the air (contact.js: its shadow is on the wall) bows toward the viewer and lifts a corner; a lying one stays low
+    const ct = this.sys.contact, air = ct ? ct.wallK * Math.min(1, ct.wall / 0.4) : 0, mix = THREE.MathUtils.lerp;
+    U.uRest.value.set(mix(0.0045, -0.008, air) * r, 0.0008 * r * (this.restTwist > 0 ? 1 : 0), mix(0.0055, 0.03, air) * r, S.restCorner ?? 0);
+    // taped at its corners: the curl's lift goes to the untaped middle of its edge (a corner curl: its short edge), off the mount
+    const taped = 1 - Math.min(1, Math.max(0, S.rest ?? 1)), c = S.curl;
+    if (c && taped > 0) {
+      const edge = c.edge || ((c.corner || 'tr')[0] === 'b' ? 'bottom' : 'top'), ct = Math.min(1, Math.abs(c.edge ? (c.at ?? c.t ?? 0.2) / 0.2 : c.t ?? 1));
+      U.uTape.value.set(-0.005 * ct * taped, edge === 'left' || edge === 'right' ? 1 : 0, edge === 'bottom' || edge === 'left' ? -1 : 1, 0);
+    } else if (U.uTape.value.x !== 0) U.uTape.value.x = 0;
   }
 
   /** slope-scaled offset of this sheet's shadow-map depth (set by the system from the key's PCF radius) */
