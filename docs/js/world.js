@@ -296,6 +296,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     await landed();
     try { w.paper.ensureMacro(); } catch { /* optional: the fibre layers The Bleed needs */ }
     await each(p.numerals.mesh); await each(p.line.group);
+    try { await r.compileAsync(lensScene, stage.camera); } catch { /* built on first use */ }
     await each(stage.scene);
     if (gone()) return false;
     try { lightsOn(); const t = w.paper.prepare(r, w.A.object, stage.camera, stage.scene); lightsRestore(); await t; } catch (e) { console.warn('[aviva] precompile:', e && e.message); }
@@ -350,14 +351,20 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   }
   function lightsRestore() { for (const P of pinned) P.L.intensity = P.k; }
 
-  /** s07: inside the magnifier's frame the same paper again, 5 times closer: a second look through the same camera at the
-   *  small patch under the frame's centre. The scissor keeps it to the frame, so it costs that many pixels */
+  /** s07: in the magnifying glass the same paper again, 5 times closer: a second look through the same camera at the small
+   *  patch under its centre. The scissor keeps it to the glass's square, so it costs that many pixels; the mask fills the
+   *  square's corners with the nearest depth, so the paper is drawn in the circle only */
+  const lens = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ colorWrite: false, depthFunc: THREE.AlwaysDepth,
+    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, -1.0, 1.0); }',
+    fragmentShader: 'varying vec2 vP; void main() { if (dot(vP, vP) < 1.0) discard; gl_FragColor = vec4(1.0); }' }));
+  lens.frustumCulled = false; const lensScene = new THREE.Scene(); lensScene.add(lens);
   function loupePass(r, b) {
-    const { w, h } = stage.size, c = stage.camera, k = 5, bw = b.width / k, bh = b.height / k, macro = W.A.raw && W.A.raw.uniforms && W.A.raw.uniforms.uMacroP.value, y0 = macro && macro.y, sh = r.shadowMap.autoUpdate;
+    const { w, h } = stage.size, c = stage.camera, k = 5, bw = b.width / k, bh = b.height / k, macro = W.A.raw && W.A.raw.uniforms && W.A.raw.uniforms.uMacroP.value, y0 = macro && macro.y, sh = r.shadowMap.autoUpdate, bg = stage.scene.background;
+    stage.scene.background = null;                      // a background colour clears the depth again, and the mask with it
     c.setViewOffset(w, h, b.left + (b.width - bw) / 2, b.top + (b.height - bh) / 2, bw, bh);
     r.setViewport(b.left, h - b.bottom, b.width, b.height); r.setScissor(b.left, h - b.bottom, b.width, b.height); r.setScissorTest(true);
     if (macro) macro.y = y0 * 2.4;                      // up close the fibres stand out more
-    r.shadowMap.autoUpdate = false; r.clearDepth(); r.render(stage.scene, c); r.shadowMap.autoUpdate = sh;
+    r.shadowMap.autoUpdate = false; r.clearDepth(); r.render(lensScene, c); r.render(stage.scene, c); r.shadowMap.autoUpdate = sh; stage.scene.background = bg;
     if (macro) macro.y = y0;
     r.setScissorTest(false); r.setViewport(0, 0, w, h); c.clearViewOffset();
   }

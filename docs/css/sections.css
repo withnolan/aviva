@@ -378,56 +378,56 @@
 .log__e--removed .log__t { text-decoration: line-through; text-decoration-thickness: 1px; }
 
 /* ======================= s07 · macro → absorption → The Bleed ======================= */
-.s07__head {
-  top: calc(var(--nav-h) + 4%);
-  left: 50%;
-  width: min(620px, calc(100% - 2 * var(--gutter)));
-  transform: translateX(-50%);
-  text-align: center;
-}
-.s07__head .h2 { margin-bottom: var(--space-4); }
-/* a laptop's window (wide and short): the subtitles run on one line, clear of the desk and the magnifier; the metrics sit lower */
+.s07__head { top: 50%; left: var(--gutter); width: min(440px, 31vw); transform: translateY(-56%); }
+.s07__note { margin-top: var(--space-4); padding-top: var(--space-3); border-top: var(--line-strong); }
+.s07__head .h2 { margin-bottom: var(--space-4); max-width: 7em; }
+/* a laptop's window (wide and short): the subtitle runs on one line, clear of the desk; the metrics sit lower */
 @media (min-width: 1100px) and (max-height: 800px) {
-  .s03__head, .s07__head { width: min(1040px, 74vw); }
-  .s03__head .eyebrow, .s07__head .eyebrow { margin-bottom: var(--space-2); }
-  .s03__h2, .s07__head .h2 { margin-bottom: var(--space-3); }
-  .s03__h2, .s04__intro .h2, .s07__head .h2 { font-size: min(var(--fs-h2), 6.2vh); }
+  .s03__head { width: min(1040px, 74vw); }
+  .s03__head .eyebrow { margin-bottom: var(--space-2); }
+  .s03__h2 { margin-bottom: var(--space-3); }
+  .s03__h2, .s04__intro .h2 { font-size: min(var(--fs-h2), 6.2vh); }
   .metrics { width: min(1240px, calc(100% - 2 * var(--gutter) - 88px)); bottom: calc(var(--hint-h) - 6px); }
   .metric { padding-top: var(--space-2); }
   .s04__copy { bottom: calc(var(--hint-h) + 1%); }
 }
 @media (min-width: 1100px) and (max-height: 700px) { .metric__n { display: none; } }
 .loupe { inset: 0; pointer-events: none; }
+/* the magnifying glass follows the pointer (interactions.js: --lx, --ly, its centre); the paper in it is drawn on the canvas (world.js loupePass) */
 .loupe__bar {
+  --d: clamp(180px, min(25vw, 46vh), 400px);
   position: absolute;
-  top: 34%;
-  left: 0;
-  width: clamp(200px, 24vw, 400px);
-  height: 46%;
-  transform: translate3d(calc(var(--lx, 0) * 1px - 50%), 0, 0);
-  border: var(--hairline) solid var(--text);      /* the magnified view inside is drawn on the canvas (world.js loupePass) */
-  box-shadow: 0 0 0 5px rgb(255 255 255 / 0.55), 0 22px 44px -18px rgb(32 30 25 / 0.5), inset 0 0 28px rgb(32 30 25 / 0.16);
+  top: 0; left: 0;
+  width: var(--d); height: var(--d);
+  transform: translate3d(calc(var(--lx, 0) * 1px - 50%), calc(var(--ly, 0) * 1px - 50%), 0);
+  border-radius: 50%;
   pointer-events: auto;
   touch-action: none;
-  cursor: ew-resize;
+  cursor: none;
 }
-.loupe__scale {
-  position: absolute;
-  left: 0; right: 0; top: 0;
-  height: 10px;
-  background: repeating-linear-gradient(90deg, var(--text) 0 1px, transparent 1px 10%);
-  opacity: 0.6;
+.loupe__glass {      /* the light on the lens, and the shadow it throws */
+  position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(ellipse 34% 20% at 32% 17%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0)),
+    radial-gradient(closest-side, transparent 76%, rgb(20 22 40 / 0.34));
+  box-shadow: 0 30px 50px -8px rgb(32 30 25 / 0.5), 0 8px 18px 8px rgb(32 30 25 / 0.2);
 }
-.loupe__readout {
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  padding: 10px 12px;
-  white-space: normal;
-  color: var(--text);
-  background: rgb(246 245 241 / 0.9);
+.loupe__glass::before {      /* the metal rim: a ring cut out of a turned gradient */
+  content: ""; position: absolute; inset: -12px; border-radius: 50%;
+  background: conic-gradient(from 210deg, #15161a, #7b7e87 12%, #24262b 26%, #0f1013 48%, #5d6068 62%, #1b1c21 78%, #15161a);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 14px), #000 calc(100% - 13px));
+          mask: radial-gradient(closest-side, transparent calc(100% - 14px), #000 calc(100% - 13px));
 }
-.loupe__label { position: absolute; top: calc(34% + 46% + 14px); left: 0; transform: translate3d(calc(var(--lx, 0) * 1px - 50%), 0, 0); color: var(--text-muted); white-space: nowrap; }
-.s07__drop { top: 37%; left: calc(50% + 28px); color: var(--text); }
+.loupe__bar:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 18px; }
+.loupe__handle {
+  position: absolute; left: 50%; top: 50%; width: 24px; height: calc(var(--d) * 0.62); margin-left: -12px;
+  transform: rotate(-38deg) translateY(calc(var(--d) * 0.5 + 6px)); transform-origin: 50% 0;
+  border-radius: 5px 5px 12px 12px;
+  background: linear-gradient(#8b8e95 0 7%, #3a3c42 7% 9%, transparent 9%), linear-gradient(90deg, #0e0f12, #494c53 30%, #1d1e23 62%, #0c0d10);
+  box-shadow: 0 22px 34px -10px rgb(32 30 25 / 0.5);
+}
+.loupe__label { position: absolute; top: 0; left: 0; transform: translate3d(calc(var(--lx, 0) * 1px - 50%), calc(var(--ly, 0) * 1px - 50% - clamp(180px, min(25vw, 46vh), 400px) / 2 - 30px), 0); color: var(--text); white-space: nowrap; }
+.s07__drop { top: 37%; left: calc(50% + 46px); color: var(--text); }
 .s07__abs { bottom: calc(var(--hint-h) + 6%); left: var(--gutter); width: min(380px, 30vw); }
 .s07__abs .h3 { margin-bottom: var(--space-3); }
 /* T14: the absorption view's instrument readouts (bottom right, mirroring the text block) and the ink hint (top) */
@@ -953,11 +953,8 @@
   .log__v, .log__d, .log__t, .log__n { grid-column: 1; grid-row: auto; }
   .log__v, .log__d { display: inline; }
 
-  .s07__head { top: calc(var(--nav-h) + 2%); }
+  .s07__head { top: calc(var(--nav-h) + 2%); width: calc(100% - 2 * var(--gutter)); transform: none; }
   .s07__head .body { font-size: var(--fs-small); }
-  .loupe__bar { width: 92px; top: 40%; height: 36%; }
-  .loupe__label { top: calc(40% + 36% + 10px); }
-  .loupe__readout { display: none; }
   .s07__abs { left: var(--gutter); right: var(--gutter); width: auto; }
 
   .s08 { padding-top: calc(var(--vh100) * 0.42); }
