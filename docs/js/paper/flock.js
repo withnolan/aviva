@@ -11,7 +11,7 @@
 //   flock.update(dt);                                  // every frame
 //   flock.done                                         // true once every plane is past `to` (hide it then)
 //
-// Options: { count: 24, speed: 1.3 (m/s), size: 1 (x a real A4 plane, 297 mm nose to tail), seed }
+// Options: { count: 24, speed: 1.3 (m/s), size: 1 (x a real A4 plane, 297 mm nose to tail), pitch: 0.06 (rad, the nose above the course), seed }
 // Cost: 1 draw call, 16 triangles a plane (384 for 24; flat-shaded, a tone per facet), CPU ~0.05 ms a frame.
 import * as THREE from 'three';
 
@@ -41,8 +41,8 @@ export function buildDart() {
 }
 
 export class Flock {
-  constructor(sys, { count = 24, speed = 1.3, size = 1, seed = 3, from = [-2.4, 1.0, -1.2], to = [2.6, 1.4, -1.4] } = {}) {
-    this.sys = sys; this.count = count; this.speed = speed; this.object = new THREE.Group(); this.object.name = 'paper.flock';
+  constructor(sys, { count = 24, speed = 1.3, size = 1, seed = 3, pitch = 0.06, from = [-2.4, 1.0, -1.2], to = [2.6, 1.4, -1.4] } = {}) {
+    this.sys = sys; this.count = count; this.speed = speed; this.pitch = pitch; this.object = new THREE.Group(); this.object.name = 'paper.flock';
     const geo = buildDart(); if (size !== 1) geo.scale(size, size, size);
     const mat = new THREE.MeshStandardMaterial({ color: '#f4f2ed', vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, flatShading: true });
     this.mesh = new THREE.InstancedMesh(geo, mat, count); this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.name = 'flock.planes';
@@ -100,12 +100,13 @@ export class Flock {
     this.done = past === B.length;
   }
   _write() {
-    const up = new THREE.Vector3(0, 1, 0), M = this._m, X = this._x, Y = this._y, Z = this._z, qr = new THREE.Quaternion(), ax = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0), M = this._m, X = this._x, Y = this._y, Z = this._z, qr = new THREE.Quaternion(), ax = new THREE.Vector3(), dir = this.goal.clone().sub(this.from).normalize();
     this.b.forEach((b, i) => {
       Z.copy(b.v).normalize(); X.crossVectors(up, Z).normalize(); Y.crossVectors(Z, X);
       M.makeBasis(X, Y, Z); this._q.setFromRotationMatrix(M);
       const flutterR = 0.05 * Math.sin(this.t * 9 + b.ph), flutterP = 0.03 * Math.sin(this.t * 7.3 + b.ph * 1.7);
-      qr.setFromAxisAngle(ax.set(0, 0, 1), b.roll + flutterR); this._q.multiply(qr); qr.setFromAxisAngle(ax.set(1, 0, 0), -0.06 + flutterP); this._q.multiply(qr);
+      qr.setFromAxisAngle(ax.set(0, 0, 1), b.roll + flutterR); this._q.multiply(qr); qr.setFromAxisAngle(ax.set(1, 0, 0), flutterP - this.pitch); this._q.multiply(qr);
+      this._s.setScalar(THREE.MathUtils.clamp(ax.subVectors(this.goal, b.p).dot(dir) / 2.5, 0.001, 1));      // swallowed by the light at the goal
       M.compose(b.p, this._q, this._s); this.mesh.setMatrixAt(i, M);
     });
     this.mesh.instanceMatrix.needsUpdate = true;

@@ -14,7 +14,7 @@
 //   taped corners down: it becomes a gentle lift, off the mount, of the untaped middle of its edge)
 //   fan 0..1 | { period, gamma, open, pivot }        crumple 0..1 (baked; swaps in the crumple mesh)
 //   thickness (m, 0.0001 real)   translucency 0..1   watermark 0..1   showThrough 0..1
-//   inkDot 0..1 (+ inkDotAt [x,y] m, inkDotRadius m)   bleed { t, at:[x,y], radiusMM, amount, grade }
+//   inkDot 0..1 (+ inkDotAt [x,y] m, inkDotRadius m)
 //   torch { at:[x,y] (m, rest), r (m, 0.07), k (0..1) } | null: the s06 cursor lamp behind the sheet. Inside r the sheet
 //   reads back-lit (a warm glow with a hot spot, the formation's clouds, the crop-mark watermark at (0, -0.04) m);
 //   outside it nothing changes. Colour: sheet.uniforms.uTorchC. Cost: 2 texture reads inside the circle, 4 over the watermark.
@@ -35,7 +35,7 @@ const DEFAULT_STATE = () => ({
   rest: 1, restCorner: 0,
   folds: null, plane: 0, halving: 0, sixfold: 0, dogEar: 0, dogEarCorner: 'tr', peel: 0, curl: null, fan: 0, crumple: 0,
   boat: 0, thickness: 0.0001, translucency: 0.24, watermark: 0, showThrough: 0, inkDot: 0, inkDotAt: [0.072, -0.118], inkDotRadius: 0.0015,
-  bleed: null, macro: 0, paint: false, paintFace: 1, overlay: null, creases: null, relief: null, gain: 1, shadowRecv: 1, contactK: 1, visible: true, tear: null,
+  macro: 0, paint: false, paintFace: 1, overlay: null, creases: null, relief: null, gain: 1, shadowRecv: 1, contactK: 1, visible: true, tear: null,
   torch: null,
 });
 
@@ -105,7 +105,7 @@ export class Sheet {
       if (k === 'bend' && typeof s.bend === 'object' && s.bend) { S.bend = s.bend.k ?? 0; if (s.bend.axis !== undefined) S.bendAxis = s.bend.axis; if (s.bend.twist !== undefined) S.twist = s.bend.twist; continue; }
       S[k] = s[k];
     }
-    if (['folds', 'plane', 'halving', 'sixfold', 'dogEar', 'dogEarCorner', 'peel', 'curl', 'crumple', 'boat', 'rest', 'relief'].some((k) => k in s)) this._dirtyFolds = true;
+    if (['folds', 'plane', 'paintFace', 'halving', 'sixfold', 'dogEar', 'dogEarCorner', 'peel', 'curl', 'crumple', 'boat', 'rest', 'relief'].some((k) => k in s)) this._dirtyFolds = true;
     this._apply(s);
     return this;
   }
@@ -124,9 +124,6 @@ export class Sheet {
     const T = S.torch; U.uTorch.value.set(T ? T.at[0] : 0, T ? T.at[1] : 0, T ? T.r ?? 0.07 : 0.07, T ? T.k ?? 1 : 0);
     U.uShow.value.x = S.showThrough;
     U.uInkDot.value.set(S.inkDotAt[0], S.inkDotAt[1], S.inkDotRadius, S.inkDot);
-    const b = S.bleed;
-    if (b) { U.uBleed.value.set(b.at ? b.at[0] : 0, b.at ? b.at[1] : 0, b.t ?? 0, b.radiusMM ?? 8); U.uBleedP.value.set(b.amount ?? 1, b.grade ?? 0, 0, 0); }
-    else U.uBleedP.value.set(0, 0, 0, 0);
     U.uMacroP.value.z = S.macro;
     U.uPaintP.value.x = S.paint && this.paint ? 1 : 0; U.uPaintP.value.y = S.paintFace;
     if (this.paint) U.uPaint.value = this.paint.texture;
@@ -214,7 +211,7 @@ export class Sheet {
   /* ------------------------------------------------------------------ folds */
   _collectFolds() {
     const S = this.state, out = [], size = this.size;
-    if (S.plane > 0) out.push(...F.dartPlane(S.plane, { size }));
+    if (S.plane > 0) out.push(...F.dartPlane(S.plane, { size, face: S.paintFace < 0 ? -1 : 1 }));
     if (S.halving > 0) out.push(...F.halving(S.halving, { size }));
     if (S.sixfold > 0) out.push(...F.sixfold(S.sixfold, { size }).folds);
     if (S.folds) out.push(...S.folds);

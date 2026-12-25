@@ -153,7 +153,7 @@ class Surface {
   }
   draw(S, paintVersion) {
     const k = [S.showThrough.toFixed(3), S.watermark.toFixed(2), (S.map || 0).toFixed(2), S.inkDot.toFixed(2),
-      S.bleed ? S.bleed.t.toFixed(3) : 0, S.paint ? 1 : 0, paintVersion, this.print ? 1 : 0].join('|');
+      S.paint ? 1 : 0, paintVersion, this.print ? 1 : 0].join('|');
     if (k === this.key) return false;
     this.key = k;
     const { ctx: x, canvas: c } = this, w = c.width, h = c.height;
@@ -194,28 +194,6 @@ class Surface {
     }
     if (S.paint && this.paint) {
       x.save(); x.globalCompositeOperation = 'multiply'; x.drawImage(this.paint.canvas, 0, 0, w, h); x.restore();
-    }
-    if (S.bleed && S.bleed.t > 0.001) {   // ink front stand-in: a ragged blot with tendrils (the module's shader replaces it)
-      const t = S.bleed.t, at = S.bleed.at || [0, 0];
-      const cx = (at[0] / A4.w + 0.5) * w, cy = (1 - (at[1] / A4.h + 0.5)) * h;
-      const R = (0.004 + 0.25 * Math.sqrt(t)) * w;
-      x.save();
-      x.fillStyle = 'rgba(31,27,110,0.92)';
-      x.beginPath();
-      for (let i = 0; i <= 64; i++) {
-        const ang = (i / 64) * Math.PI * 2;
-        const rr = R * (1 + 0.16 * Math.sin(ang * 5 + 1.3) + 0.09 * Math.sin(ang * 11 + 0.2) + 0.05 * Math.sin(ang * 23));
-        const px = cx + Math.cos(ang) * rr, py = cy + Math.sin(ang) * rr;
-        i ? x.lineTo(px, py) : x.moveTo(px, py);
-      }
-      x.fill();
-      x.strokeStyle = 'rgba(31,27,110,0.55)'; x.lineWidth = 1.2;
-      for (let i = 0; i < 26; i++) {
-        const ang = i * 2.39996, len = R * (1.1 + 0.6 * ((i * 37) % 10) / 10);
-        x.beginPath(); x.moveTo(cx + Math.cos(ang) * R * 0.7, cy + Math.sin(ang) * R * 0.7);
-        x.lineTo(cx + Math.cos(ang + 0.08) * len, cy + Math.sin(ang + 0.08) * len); x.stroke();
-      }
-      x.restore();
     }
     if (S.inkDot > 0.01) {
       const at = S.inkDotAt, px = (at[0] / A4.w + 0.5) * w, py = (1 - (at[1] / A4.h + 0.5)) * h;
@@ -310,7 +288,7 @@ const BAKED_LINE = (() => {
 const DEFAULT_STATE = () => ({
   bend: 0, bendAxis: Math.PI / 2, twist: 0, flutter: 0, flutterFreq: 9, flutterTime: 0, plane: 0, halving: 0, dogEar: 0,
   dogEarCorner: 'tr', peel: 0, curl: null, fan: 0, crumple: 0, thickness: 0.0001, translucency: 0.24, watermark: 0,
-  showThrough: 0, inkDot: 0, inkDotAt: [0.072, -0.118], inkDotRadius: 0.0015, bleed: null, macro: 0, paint: false,
+  showThrough: 0, inkDot: 0, inkDotAt: [0.072, -0.118], inkDotRadius: 0.0015, macro: 0, paint: false,
   paintFace: 1, map: 0, gain: 1, visible: true, tear: null, boat: 0, opacity: 1,
 });
 

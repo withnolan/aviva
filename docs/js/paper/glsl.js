@@ -190,7 +190,6 @@ uniform vec4 uTorch; uniform vec3 uTorchC;                  // the cursor lamp b
 uniform sampler2D uPaint; uniform vec4 uPaintP;    // x on, y face (+1 / -1 / 0 both), z ghost (0.12), w darkness
 uniform vec3 uGraphite;
 uniform vec4 uInkDot; uniform vec3 uInkColor; uniform vec3 uInkDeep;  // dot: xy (m), z radius (m), w amount
-uniform vec4 uBleed;                               // xy centre (m, rest), z progress 0..1, w amount
 uniform sampler2D uFloorPrint; uniform vec4 uFloorRect;      // xy origin (world xz), zw size (m)
 uniform vec4 uShow; uniform vec3 uShowTint;        // x amount, y floor height (world y), z gap range (m), w lod per mm
 uniform vec4 uCookO, uCookM, uCookN; uniform vec2 uCookB;   // the hero's window light (gallery.js poolUniforms): O xy origin on the floor, z softness, w amount
@@ -225,47 +224,5 @@ float inkDotCover(vec2 r, out float rim) {
   float feather = (1.0 - smoothstep(rag, rag + 0.35, rr)) * smoothstep(0.55, 0.9, pp_vn2(vec2(d.x * 2.0, d.y * 9.0))) * 0.55;
   rim = smoothstep(rag * 0.62, rag * 0.97, rr) * c;
   return clamp(max(c, feather), 0.0, 1.0) * uInkDot.w;
-}
-`;
-
-/* ------------------------------------------------------------------------------------------------ the ink front (The Bleed) */
-// Closed form, scrubbable: coverage of ink at position p (mm, relative to the drop) for progress t in 0..1.
-// A ragged blot growing ~sqrt(t), plus tendrils that wick along the real fibres of the macro tile: each texel of the
-// fibre-geometry map stores its top fibre (centre offset, angle, half length), so the ink climbs the fibres you see.
-export const INK_FRONT = /* glsl */`
-uniform sampler2D uFibreGeo; uniform vec4 uFibreGeoP;   // x tile (mm), y max offset (mm), z max half length (mm), w enabled
-// returns vec3(body coverage 0..1, damp halo 0..1, core weight 0..1)
-vec3 inkFront(vec2 p, float t, float Rmax) {
-  float r = length(p), a = atan(p.y, p.x);
-  float R = Rmax * (0.04 + 0.96 * sqrt(clamp(t, 0.0, 1.0)));
-  float rag = 1.0 + 0.3 * (pp_fbm2(vec2(cos(a), sin(a)) * 1.7 + 2.0) - 0.5) + 0.12 * (pp_fbm2(p / Rmax * 9.0) - 0.5);   // as ragged as the screen-space carry
-  float Re = R * rag;
-  float aa = max(fwidth(r), Rmax * 0.002);
-  float blot = 1.0 - smoothstep(Re - aa * 1.5 - R * 0.015, Re + aa, r);
-  float wick = 0.0;
-  if (uFibreGeoP.w > 0.5) {
-    vec4 g = texture2D(uFibreGeo, p / uFibreGeoP.x);
-    if (g.a > 0.02) {
-      vec2 off = (g.rg * 2.0 - 1.0) * uFibreGeoP.y;            // this texel's fibre centre, relative to the texel (mm)
-      float ang = g.b * 3.14159265; vec2 dir = vec2(cos(ang), sin(ang));
-      float hl = g.a * uFibreGeoP.z;                            // half length (mm)
-      vec2 fc = p + off;                                        // fibre centre (mm, drop frame)
-      float s0 = clamp(dot(-fc, dir), -hl, hl);                 // point of the fibre closest to the drop centre
-      vec2 cl = fc + dir * s0; float dist = length(cl);
-      float rag2 = 1.0 + 0.16 * (pp_fbm2(normalize(cl + 1e-5) * 1.7 + 2.0) - 0.5);
-      float Rf = R * rag2;
-      if (dist < Rf) {
-        float chord = sqrt(max(Rf * Rf - dist * dist, 0.0));
-        float sp = dot(p - fc, dir);
-        float speed = 0.45 + 0.75 * abs(dir.x);                 // capillary flow is faster along the grain (x)
-        float reach = chord + Rmax * 0.55 * t * speed * (0.6 + 0.8 * fract(g.b * 37.0 + g.a * 11.0));
-        wick = 1.0 - smoothstep(reach - Rmax * 0.02, reach, abs(sp - s0));
-        wick *= smoothstep(-hl, -hl + 0.02, sp) * (1.0 - smoothstep(hl - 0.02, hl, sp));
-      }
-    }
-  }
-  float halo = (1.0 - smoothstep(Re, Re * 1.22 + Rmax * 0.02, r)) * (1.0 - blot) * smoothstep(0.0, 0.15, t);
-  float core = exp(-r / max(R * 0.45, 1e-4));
-  return vec3(max(blot, wick), halo, core);
 }
 `;

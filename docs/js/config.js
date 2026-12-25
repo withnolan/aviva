@@ -19,7 +19,7 @@ export const SECTIONS = [
   { id: 's05-architecture', key: 's05', len: 5, pin: true },
   { id: 's06-release-notes', key: 's06', len: 4, pin: false },
   { id: 's06b-roadmap', key: 's06b', len: 1.5, pin: true },   // T30: the crease pattern (sec--hold: pinned all 1.5 vh)
-  { id: 's07-surface', key: 's07', len: 4.5, pin: true },
+  { id: 's07-surface', key: 's07', len: 5.2, pin: true },
   { id: 's08-afterlife', key: 's08', len: 3, pin: true, ink: true },        // T34: the generations stage (pinned)
   { id: 's09-reviews', key: 's09', len: 4, pin: false, ink: true },
   { id: 's10-arena', key: 's10', len: 3, pin: true, ink: true },
@@ -27,7 +27,7 @@ export const SECTIONS = [
   { id: 's12-sizes', key: 's12', len: 4.2, pin: true },
   { id: 's13-paper', key: 's13', len: 2, pin: false },
   { id: 's13b-session', key: 's13b', len: 0.9, pin: false },   // T37: the cleanup (brief Part 11)
-  { id: 's14-release', key: 's14', len: 3, pin: true },   // T38: 2.5 + 0.5 so the scroll-scrubbed release (1.8 → 2.5) ends above the footer (10.1 #75)
+  { id: 's14-release', key: 's14', len: 3.4, pin: true },   // T38: the scroll-scrubbed release (1.5 → 2.6) ends above the footer (it rises from 2.4)
   { id: 's15-footer', key: 's15', len: 0.5, pin: false },
 ];
 
@@ -52,7 +52,6 @@ export const FEATURES = {
   paperPaint: true,        // docs/js/paper/paint.js (the GPU pencil). Off: the canvas pencil, shown as an overlay.
   paperCrumple: true,      // docs/assets/paper/crumple.bin.gz (the baked crumple, decision #32). Off: a fold-based stand-in.
   fallbackStills: false,   // docs/assets/fallback/f1–f6.webp (brief 5.10). Until then: CSS-drawn sheet slots.
-  claimRenders: 9,         // how many of docs/assets/claims/c1–c9.webp have landed (T20–T22): set 9 when c7–c9 do. The rest stay blank, undeveloped prints.
   floorPrint: false,       // the old hero's floor wordmark decal: removed with the folded-letter hero (brief 10.3)
   printer: true,           // T27 s06: the dot-matrix printer printing the changelog (checked by work/scripts/web/s06-printer.mjs). Off: the DOM list.
   torch: true,             // T28 s06: the cursor lamp behind the sheet (same check). Off: the old watermark cue.

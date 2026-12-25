@@ -4,7 +4,6 @@
 //                              "tooth": felt + short fibre streaks. The detail you see at 5 cm to 1 m.
 //   makeMacroTile(renderer)    6 mm tile, RGBA8: RG normal, B height (cavity / AO), A per-fibre brightness
 //                              individual cellulose fibres (ribbons 20-50 um wide), for the camera at 1-3 cm.
-//   makeFibreGeoTile(renderer) the same fibres as geometry (centre offset, angle, half length): the ink front wicks along them.
 //   makeFormationMap(renderer) one map for the whole sheet (periodic, so per-sheet variants can offset it), RGBA8:
 //                              R = formation (the cloudy flocs you see against the light), G = roughness multiplier,
 //                              B = optical thickness for transmission, A = fine "fill" noise.
@@ -156,14 +155,11 @@ export function makeFibreTile(renderer, { size = 1024, tileMM = 30, seed = 3, st
 }
 
 /* ---------- macro tile: cellulose fibres as stacked, twisted, collapsed ribbons (6 mm tile) ----------
- * One fibre loop, two outputs (define GEO):
- *   height pass:   RG = 16-bit height, B = per-fibre brightness, A = fibre mask
- *   geometry pass: the TOP fibre at each texel: RG = its centre offset from the texel (mm, +-uMaxOff), B = angle / pi,
- *                  A = half length / uMaxHalf. The ink front (glsl.js INK_FRONT) wicks along exactly these fibres.
+ * The pass writes RG = 16-bit height, B = per-fibre brightness, A = fibre mask
  */
 const MACRO_FRAG = /* glsl */`
 precision highp float; varying vec2 vUv;
-uniform float uTileMM, uSeed, uGrain, uCellMM, uMaxOff, uMaxHalf;
+uniform float uTileMM, uSeed, uGrain, uCellMM;
 ${NOISE_GLSL}
 #define FIB 4
 // Cellulose fibres as they look under a raking light at 1-3 cm: fine, flattened RIBBONS (15-30 um wide, ~1 mm long,
@@ -178,7 +174,6 @@ void main(){
   float filler = smoothstep(0.14, 0.0, fr) * step(0.82, hash12(mod(fi, cells * 7.0) + 9.0));
   base += 0.03 * filler;
   float h = base, bright = 0.5 + 0.3 * filler, mask = 0.0;
-  vec4 geo = vec4(0.5, 0.5, 0.0, 0.0);
   for (int j = -3; j <= 3; j++) for (int i = -3; i <= 3; i++) {
     vec2 cell = ip + vec2(float(i), float(j)), wc = mod(cell, cells);
     for (int k = 0; k < FIB; k++) {
@@ -203,39 +198,22 @@ void main(){
       float hh = layer + 0.09 * prof;
       if (hh > h) {
         h = hh; bright = 0.55 + 0.25 * hash12(wc * 7.0 + float(k) * 1.3) + 0.2 * twist; mask = tipFade;
-        vec2 off = (c - p) * cmm;
-        geo = vec4(clamp(off / uMaxOff, -1.0, 1.0) * 0.5 + 0.5, fract(ang / 3.14159265), clamp(len * cmm / uMaxHalf, 0.0, 1.0));
       }
     }
   }
-#ifdef GEO
-  gl_FragColor = mask > 0.05 ? geo : vec4(0.5, 0.5, 0.0, 0.0);
-#else
   gl_FragColor = vec4(encode16(clamp(h, 0.0, 1.0)), bright, mask);
-#endif
 }`;
 
 /** 6 mm macro tile: RG normal, B height, A per-fibre brightness. */
 export function makeMacroTile(renderer, { size = 1024, tileMM = 6, seed = 9, strength = 11, grain = 0.4, cellMM = 0.25 } = {}) {
   const h = rt(size, size, { mip: false });
   const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: MACRO_FRAG, depthTest: false, depthWrite: false,
-    uniforms: { uTileMM: { value: tileMM }, uSeed: { value: seed }, uGrain: { value: grain }, uCellMM: { value: cellMM }, uMaxOff: { value: 1.0 }, uMaxHalf: { value: 1.0 } } });
+    uniforms: { uTileMM: { value: tileMM }, uSeed: { value: seed }, uGrain: { value: grain }, uCellMM: { value: cellMM } } });
   gpuPass(renderer, m, h); m.dispose();
   const out = heightToNormal(renderer, h, size, strength * size / 1024);
   h.dispose();
   out.texture.name = 'paper.macroTile';
   out.texture.userData.tileMM = tileMM;
-  return out.texture;
-}
-
-/** The fibre-geometry map of the same macro tile (same seed / params!). NEAREST, no mips. */
-export function makeFibreGeoTile(renderer, { size = 1024, tileMM = 6, seed = 9, grain = 0.4, cellMM = 0.25, maxOff = 1.0, maxHalf = 1.0 } = {}) {
-  const out = rt(size, size, { mip: false, filter: THREE.NearestFilter });
-  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: MACRO_FRAG, depthTest: false, depthWrite: false, defines: { GEO: '' },
-    uniforms: { uTileMM: { value: tileMM }, uSeed: { value: seed }, uGrain: { value: grain }, uCellMM: { value: cellMM }, uMaxOff: { value: maxOff }, uMaxHalf: { value: maxHalf } } });
-  gpuPass(renderer, m, out); m.dispose();
-  out.texture.name = 'paper.fibreGeo';
-  out.texture.userData = { tileMM, maxOff, maxHalf };
   return out.texture;
 }
 

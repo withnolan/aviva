@@ -9,7 +9,6 @@ import { gsap } from 'gsap';
 export const INTRO = { end: 4.8, retract: 2.6, gone: 3.0, l1: 2.7, foot: 3.3, hint: 3.8, ff: 0.4 };
 
 export const E = {
-  loader: { sheet: 0 },                              // sheet opacity at the end of the loader
   intro: { clock: 0, fade: 0, started: false, done: false, ff: false, hint: false },   // the hero intro (INTRO)
   think: { curl: 0 },                                 // s03 "thinking" corner curl
   regen: { crumple: 0, roll: 0, drop: 1, hidden: 0, fade: 1, busy: false },

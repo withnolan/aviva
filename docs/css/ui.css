@@ -168,44 +168,13 @@
 .no-js .loader { display: none; }
 .loader.is-clear { background-color: transparent; }
 .loader.is-gone { display: none; }
-.loader__frame {
-  /* first pose of the sheet: centre (50 %, 52 %), long side 46 % of the viewport height (JS refines it) */
-  position: absolute;
-  left: var(--lx, calc(50% - var(--vh100) * 0.46 * 210 / 297 / 2));
-  top: var(--ly, calc(var(--vh100) * 0.52 - var(--vh100) * 0.23));
-  width: var(--lw, calc(var(--vh100) * 0.46 * 210 / 297));
-  height: var(--lh, calc(var(--vh100) * 0.46));
-}
-.loader__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.loader__svg path { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.loader__crops path { stroke: var(--text); }
-.loader__label { color: var(--text); }
-.loader__crops path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw 700ms var(--ease-out) forwards; }
-.loader__dims path { stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 1200ms var(--ease-in-out) 250ms forwards; opacity: 0.7; }
-.loader__crops { transition: transform 300ms var(--ease-out), opacity 300ms var(--ease-out); }
-@keyframes draw { to { stroke-dashoffset: 0; } }
-.loader__lab, .loader__counter {
-  position: absolute;
-  font-size: var(--fs-micro);
-  letter-spacing: var(--tracking-micro);
-  font-weight: var(--fw-medium);
-  white-space: nowrap;
-  opacity: 0;
-  animation: fadeIn 500ms var(--ease-out) 600ms forwards;
-}
-.loader__lab--w { left: 50%; top: 0; transform: translate(-50%, calc(-100% - 40px)); }
-.loader__lab--h { left: 100%; top: 50%; transform: translate(48px, -50%) rotate(90deg); transform-origin: 0 50%; }
-.loader__counter {   /* climbs the 297 mm line from the bottom (000) to the top (297) */
-  left: 100%;
-  top: calc(100% - var(--climb, 0) * 100%);
-  transform: translate(14px, -50%);
-  padding-left: 18px;
-  background: linear-gradient(currentColor, currentColor) left center / 12px 1px no-repeat;
-}
+.loader__counter { position: absolute; left: 0; top: 0; font-size: var(--fs-micro); letter-spacing: var(--tracking-micro); font-weight: var(--fw-medium); white-space: nowrap;
+  font-variant-numeric: tabular-nums; opacity: 0; animation: fadeIn 300ms var(--ease-out) 700ms forwards; }
 .loader__label {
   position: absolute;
   left: 0; right: 0;
-  top: calc(var(--ly, calc(var(--vh100) * 0.29)) + var(--lh, calc(var(--vh100) * 0.46)) + 34px);
+  top: 80%;
+  color: var(--text);
   text-align: center;
   font-size: var(--fs-label);
   letter-spacing: var(--tracking-label);
@@ -213,13 +182,11 @@
   opacity: 0;
   animation: fadeIn 500ms var(--ease-out) 200ms forwards;
 }
-.loader.is-done .loader__crops { transform: scale(var(--crop-out, 1.06)); opacity: 0; }
-.loader.is-done .loader__dims, .loader.is-done .loader__lab, .loader.is-done .loader__counter, .loader.is-done .loader__label {
+.loader.is-done .loader__counter, .loader.is-done .loader__label {
   opacity: 0; transition: opacity 300ms var(--ease-out) 100ms; animation: none;
 }
 @keyframes fadeIn { to { opacity: 1; } }
-.reduce-motion .loader__crops path, .reduce-motion .loader__dims path { animation: none; stroke-dashoffset: 0; }
-.reduce-motion .loader__lab, .reduce-motion .loader__counter, .reduce-motion .loader__label { animation: none; opacity: 1; }
+.reduce-motion .loader__counter, .reduce-motion .loader__label { animation: none; opacity: 1; }
 
 /* ---------- dimension lines and labels registered to the projected sheet ---------- */
 .dims {
@@ -229,7 +196,7 @@
   pointer-events: none;
   color: var(--dims);
 }
-.dims__lab--dot { color: var(--text); }
+.dims__lab--dot { color: var(--color-ink); }
 .dims__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .dims__svg path, .dims__svg line { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .dims__svg .is-faint { opacity: 0.45; }
@@ -368,12 +335,8 @@ html.is-dark .pencil__body { stroke: none; }
 button.seg__opt[data-magnetic] { text-shadow: none; }
 .reduce-motion [data-magnetic], .reduce-motion .seg__opt[data-magnetic] > * { transform: none !important; }
 
-/* ---------- s00: the registration-mark cursor (T6), while the loader drawing is up */
-.reg-cursor { position: fixed; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; z-index: 10000; pointer-events: none;
-  color: var(--dims, #1D4590); opacity: 0; transform: translate3d(var(--cx, -100px), var(--cy, -100px), 0); transition: opacity 200ms ease-out; }
-.reg-cursor svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1; }
-html.is-reg .reg-cursor.is-on { opacity: 1; }
-html.is-reg, html.is-reg * { cursor: none !important; }
+/* ---------- s00: the pointer is a registration mark while the loader drawing is up: a system cursor, which never lags */
+html.is-loading, html.is-loading * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' fill='none' stroke='%2399B9F0'%3E%3Ccircle cx='20' cy='20' r='8.5'/%3E%3Cpath d='M20 2v36M2 20h36'/%3E%3C/svg%3E") 20 20, crosshair !important; }
 
 /* ---------- s02: the label of the ten sheets, registered to the photograph */
 .bench-ov { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
@@ -386,10 +349,16 @@ html.is-reg, html.is-reg * { cursor: none !important; }
 /* ---------- s00 (T5): the construction drawing of the five letters (loader-drawing.js), blueprint on the studio */
 .ld { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; color: var(--dims, #1D4590); }
 .ld path { fill: none; stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke; }
-.ld__o, .ld__s, .ld__chain, .ld__dims path[pathLength] { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.ld__o { animation: ld-draw 900ms var(--ease-out) calc(200ms + var(--i) * 140ms) forwards; }
-.ld__chain, .ld__dims path[pathLength] { animation: ld-draw 1100ms var(--ease-in-out) 500ms forwards; opacity: 0.75; }
-.ld__s { stroke: var(--text); stroke-width: 1.5; }
+/* plotted from left to right: the frame slides in and its content slides back by as much, so only the edge moves. Transforms alone:
+   the browser runs them without the page's help, so the line keeps its pace while the 3D scene is being prepared */
+.ld-wipe, .ld-wipe__in { position: absolute; inset: 0; will-change: transform; animation: ld-in 1300ms cubic-bezier(0.5, 0, 0.3, 1) both; }
+.ld-wipe { overflow: hidden; }
+.ld-wipe__in { animation-name: ld-in-back; }
+.ld-wipe::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 1px; background: currentColor; opacity: 0.7; animation: ld-edge 300ms linear 1250ms forwards; }
+@keyframes ld-in { from { transform: translate3d(-100%, 0, 0); } }
+@keyframes ld-in-back { from { transform: translate3d(100%, 0, 0); } }
+@keyframes ld-edge { to { opacity: 0; } }
+.reduce-motion .ld-wipe, .reduce-motion .ld-wipe__in { animation: none; } .reduce-motion .ld-wipe::after { display: none; }
 .ld__f--m { stroke-dasharray: 6 2 1 2 1 2; } .ld__f--v { stroke-dasharray: 4 3; }
 /* .ld__l: no CSS transition: the intro clock already fades each letter over 0.2 s (loader-drawing.js clock()); a
    transition on top lagged it into the DOM fold label's fade-in (a doubled VALLEY for a few frames, T5) */
@@ -398,7 +367,3 @@ html.is-reg, html.is-reg * { cursor: none !important; }
 .ld__crops path { stroke: var(--text); }
 .ld__dims, .ld__crops { transition: opacity 300ms var(--ease-out); }
 .loader.is-done .ld__dims, .loader.is-done .ld__crops { opacity: 0; }
-@keyframes ld-draw { to { stroke-dashoffset: 0; } }
-.reduce-motion .ld__o, .reduce-motion .ld__chain, .reduce-motion .ld__dims path { animation: none; stroke-dashoffset: 0; }
-.loader > .loader__counter { left: 0; top: 0; padding: 0; background: none; transform: translate3d(-200px, -200px, 0); font-variant-numeric: tabular-nums; }
-.loader > .loader__label { top: 80%; }

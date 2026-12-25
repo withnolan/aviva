@@ -36,7 +36,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   function zoneNow() {
     if (!world || !world.heroOn()) return null;
     if (s03 && s03.w > 0.5 && ((s03.p >= 0.8 && s03.p < 5) || (s03.p >= 5.4 && s03.p < 6.6)) && !E.regen.busy) return 's03';   // the pencil draws in dark mode too
-    if (s14 && s14.w > 0.5 && s14.p >= 0.6 && s14.p < 1.8 && !E.release.started) return 's14';
+    if (s14 && s14.w > 0.5 && s14.p >= 0.6 && s14.p < 1.45 && !E.release.started) return 's14';
     return null;
   }
   const clearTimers = () => { for (const t of D.timers) clearTimeout(t); D.timers.length = 0; };
@@ -564,8 +564,8 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       return;
     }
     timeline({ onComplete: released })
-      .to(R, { plane: 7, duration: 1.2, ease: 'power1.inOut' })
-      .to(R, { fly: 1, duration: 1.6, ease: 'power1.inOut' });
+      .to(R, { plane: 7, duration: 2.2, ease: 'power1.inOut' })
+      .to(R, { fly: 1, duration: 2.6, ease: 'power1.in' });
   });
 
   /* ================================================================== per frame */

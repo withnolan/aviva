@@ -10,7 +10,7 @@
 //   shape    bend=k axis=deg twist=rad/m flutter=m ffreq ftime cockle=m rest=0..1  plane=0..7 halving=0..2 sixfold=0..6
 //            dogear=0..1 peel=0..1 curl=corner,t,r,deg  ecurl=edge,at,r,deg  fan=0..1  crumple=0..1  thick=mm
 //            tear=p1,p2top,p2bottom  tgap=m  sep=0..1 (moves torn pieces apart)  crease=1 (remembered midline crease)
-//   look     trans=0..1 wm=0..1 show=0..1 dot=0..1 bleed=0..1 grade=0..1 macro=0..1 gain=1 tooth=strength
+//   look     trans=0..1 wm=0..1 show=0..1 dot=0..1 macro=0..1 gain=1 tooth=strength
 //   paint    draw=demo|line|lines|list|scribble  erase=1 (erase half, leaving the 12 % ghost) | 2 (erase all)  ghost=0.12 (its strength)
 //   bar=n    the sheet folded the same way n times (the c9 bar: 6 -> 210 x 4.6 mm, 64 layers)
 //   relief=k (s06b crease relief, 1 = 4-6 deg)  rdraw=d|d1,..,d7  rprev=n,t (preview fold n)  ovl=notation (fold-notation.svg)
@@ -63,7 +63,6 @@ const STATES = {
   inkglow: 'cam=0,0,1.25&pos=0,0.5,0&dot=1&light=s08&ground=ink',
   macro: 'cam=0,8,0.022&target=0,0.5,0&pos=0,0.5,0&fov=22&light=s07&macro=1',
   macro3: 'cam=0,8,0.03&target=0,0.5,0&pos=0,0.5,0&fov=22&light=s07&macro=1',
-  bleed: 'cam=0,0,0.03&target=0,0.5,0&pos=0,0.5,0&fov=22&light=s07&macro=1&bleed=0.45&grade=1',
   pencil: 'cam=0,12,0.6&target=0,0.5,0&pos=0,0.5,0&rot=-35,0,0&light=s03&draw=demo',
   pencilmacro: 'cam=0,10,0.09&target=0,0.535,0&pos=0,0.5,0&light=raking&draw=demo',
   eraser: 'cam=0,12,0.6&target=0,0.5,0&pos=0,0.5,0&rot=-35,0,0&light=s03&draw=demo&erase=1',
@@ -98,11 +97,7 @@ const STATES = {
   boat: 'cam=-22,8,0.55&target=0,0.6,0&pos=0,0.5,0&rot=0,0,0&boat=1&light=card4&ground=grey',
   boatnear: 'cam=-35,22,0.32&target=0,0.6,0&pos=0,0.5,0&rot=0,0,0&boat=1&light=studio&ground=grey',
   boathat: 'cam=-20,12,0.9&target=0,0.5,0&pos=0,0.5,0&rot=0,0,0&boat=0.4&light=card4&ground=grey',
-  // s07 The Bleed (brief 5.3): the ink front on the sheet, then the screen-space carry; s07-s09 the persistent 3 mm dot
-  bleedmacro: 'cam=0,0,0.03&target=0,0.5,0&pos=0,0.5,0&fov=22&light=s07&macro=1&bleed=0.35&grade=1',
-  bleed40: 'cam=0,0,0.03&target=0,0.5,0&pos=0,0.5,0&fov=22&light=s07&macro=1&bleed=0.85&grade=1&bleedov=0.42',
-  bleed70: 'cam=0,0,0.03&target=0,0.5,0&pos=0,0.5,0&fov=22&light=s07&macro=1&bleed=1&grade=1&bleedov=0.7',
-  bleed90: 'cam=0,0,0.03&target=0,0.5,0&pos=0,0.5,0&fov=22&light=s07&macro=1&bleed=1&grade=1&bleedov=0.9',
+  // s07-s09 the persistent 3 mm dot
   dotkept: 'cam=0,0,1.3&target=0,0.5,0&pos=0,0.5,0&rot=0,-12,0&dot=1&light=s08&ground=ink',
   // decision #28: the stack that grows (s12 tiers)
   ream: 'cam=-32,26,0.72&target=0,0.03,0&pos=0,0.5,0&stack=500,500&light=grey&ground=grey&aim=0,0.03,0',
@@ -152,7 +147,7 @@ await paper.loadFloorPrint('../assets/logo/wordmark-floor.png').then((ok) => ok 
 const genMs = performance.now() - t0;
 
 let reviewsObj = null, printerObj = null, flockObj = null, gensObj = null, cleanupObj = null, printObj = null, objObj = null;
-let paint = null, pencilProp = null, stackObj = null, bleedOv = null, heroObj = null, heroStage = null, arenaObj = null, crowdObj = null; const letterSheets = [];
+let paint = null, pencilProp = null, stackObj = null, heroObj = null, heroStage = null, arenaObj = null, crowdObj = null; const letterSheets = [];
 async function ensurePaint() { if (!paint) { paint = await paper.createPaint(); sheet.attachPaint(paint); } return paint; }
 
 /* ------------------------------------------------------------------ apply */
@@ -182,9 +177,7 @@ async function apply(search) {
   const curl = P.has('curl') ? (() => { const [c, t, rr, a] = str('curl').split(','); return { corner: c, t: +t, r: +rr, angle: rad(+a) }; })()
     : P.has('ecurl') ? (() => { const [e, at, rr, a] = str('ecurl').split(','); return { edge: e, at: +at, r: +rr, angle: rad(+a) }; })() : null;
   const tear = P.has('tear') ? (() => { const [p1, a, b] = vec('tear'); return { p1, p2: [a || 0, b || 0], gap: num('tgap', 0.0012) }; })() : null;
-  const bleedT = num('bleed', 0);
-  if (num('macro', 0) > 0 || bleedT > 0) paper.ensureMacro();
-  if (bleedT > 0) paper.ensureFibreGeo();
+  if (num('macro', 0) > 0) paper.ensureMacro();
   paper.shared.uToothP.value.y = num('tooth', 0.65);
   // look-dev: regenerate the tiles (tgen=low,felt,fibre,strength  fgen=flocMM,contrast)
   const tgen = str('tgen', ''), fgen = str('fgen', '');
@@ -204,7 +197,6 @@ async function apply(search) {
     plane: num('plane', 0), halving: num('halving', 0), sixfold: num('sixfold', 0), dogEar: num('dogear', 0), peel: num('peel', 0), curl,
     fan: num('fan', 0), crumple: num('crumple', 0), boat: num('boat', 0), thickness: num('thick', 0.1) / 1000,
     translucency: num('trans', 0.24), watermark: num('wm', 0), showThrough: num('show', 0), inkDot: num('dot', 0),
-    bleed: bleedT > 0 || num('grade', 0) > 0 ? { t: bleedT, at: [0, 0], radiusMM: num('bleedr', 6), amount: bleedT > 0 ? 1 : 0, grade: num('grade', 0) } : null,
     macro: num('macro', 0), gain: num('gain', 1), tear, torch: P.has('torch') ? (() => { const [x, y, r, k] = vec('torch'); return { at: [x, y], r: r || 0.07, k: k ?? 1 }; })() : null, folds: num('bar', 0) > 0 ? barFolds(num('bar')) : null,
     creases: num('crease', 0) > 0 ? [{ n: [0, 1], d: 0, strength: num('crease', 1) }] : null,
   });
@@ -385,23 +377,15 @@ function frame() {
   const dbg = str('debug', '');
   if (dbg) {
     const [name, mode, rep] = dbg.split(',');
-    if (name === 'macro' || name === 'geo') paper.ensureMacro();
-    if (name === 'geo') paper.ensureFibreGeo();
+    if (name === 'macro') paper.ensureMacro();
     if (name.startsWith('contact')) paper.update(scene, camera, 1 / 60);   // the contact maps are rendered by update()
-    dbgMat.uniforms.t.value = { tooth: paper.textures.tooth, macro: paper.textures.macro, formation: paper.textures.formation, geo: paper.textures.fibreGeo, watermark: paper.textures.watermark, print: paper.shared.uFloorPrint.value, contactA: paper.contact.textureA, contactM: paper.contact.textureM, contactB: paper.contact.textureB }[name];
+    dbgMat.uniforms.t.value = { tooth: paper.textures.tooth, macro: paper.textures.macro, formation: paper.textures.formation, watermark: paper.textures.watermark, print: paper.shared.uFloorPrint.value, contactA: paper.contact.textureA, contactM: paper.contact.textureM, contactB: paper.contact.textureB }[name];
     dbgMat.uniforms.mode.value = +(mode || 0); dbgMat.uniforms.rep.value = +(rep || 1);
     const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.render(dbgScene, dbgCam); renderer.toneMapping = tm; return;
   }
   paper.update(scene, camera, 1 / 60);
   renderer.info.reset();
   renderer.render(scene, camera);
-  // The Bleed's screen-space carry over the scene: bleedov=coverage (0..1)
-  const ov = num('bleedov', 0);
-  if (ov > 0) {
-    if (!bleedOv) bleedOv = paper.createBleed();
-    const U = bleedOv.material.uniforms; U.uCov.value = ov; U.uAspect.value = innerWidth / innerHeight;
-    const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(bleedOv.scene, bleedOv.camera); renderer.autoClear = ac;
-  }
 }
 
 /* the same-direction bar (c9): halve the height n times, each fold's radius sized to the stack it wraps (2^i x 0.05 mm) */

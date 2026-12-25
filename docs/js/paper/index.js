@@ -12,13 +12,12 @@
 //
 // See README.md for the full API, units (metres; A4 = 0.21 x 0.297) and the cost of each feature.
 import * as THREE from 'three';
-import { makeFibreTile, makeMacroTile, makeFibreGeoTile, makeFormationMap, makeTextTexture, makeLogomarkTexture, makeCanvasTexture } from './textures.js';
+import { makeFibreTile, makeMacroTile, makeFormationMap, makeTextTexture, makeLogomarkTexture, makeCanvasTexture } from './textures.js';
 import { buildEnvironment, createBackdrop } from './studio.js';
 import { LightRig, LIGHT_PRESETS, blendPresets } from './lights.js';
 import { ContactShadows } from './contact.js';
 import { Sheet } from './sheet.js';
 import { Stack } from './stack.js';
-import { createBleed } from './bleed.js';
 import { Letters, LETTER_LAYOUT } from './letters.js';
 import { Arena } from './arena.js';
 import { CraneCrowd } from './crowd.js';
@@ -34,7 +33,6 @@ import * as folds from './folds.js';
 
 export { LIGHT_PRESETS, blendPresets, folds, Sheet, Stack };
 export { createPencil } from './pencil.js';
-export { createBleed } from './bleed.js';
 export { Letters, LETTER_LAYOUT } from './letters.js';
 export { Arena, ARENA } from './arena.js';
 export { CraneCrowd } from './crowd.js';
@@ -110,7 +108,7 @@ export async function createPaperSystem(renderer, opts = {}) {
   const tex = {};
   tex.tooth = makeFibreTile(renderer, { size: tier.tooth });
   tex.formation = makeFormationMap(renderer, { width: tier.formation[0], height: tier.formation[1] });
-  tex.macro = null; tex.fibreGeo = null;          // lazy: ensureMacro()
+  tex.macro = null;          // lazy: ensureMacro()
   tex.watermark = makeLogomarkTexture({ size: 512, weight: 0.07, blur: 0.014 });   // ~2.9 mm wire lines (T28b: weight 0.05 -> 0.07, rect 75 -> 95 mm)
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = true;
   tex.floorPrint = makeTextTexture({ text: 'AVIVA', font: `300 400px ${opts.font || '"Hanken Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif'}`, tracking: -0.035, height: 512, pad: 0.1 }).texture;
@@ -129,7 +127,6 @@ export async function createPaperSystem(renderer, opts = {}) {
     uWatermark: { value: tex.watermark },
     uFloorPrint: { value: tex.floorPrint }, uFloorRect: { value: new THREE.Vector4(-0.5, 0.2, 1, -0.4) },
     uShowTint: { value: lin(colors.graphite).lerp(new THREE.Color(0.55, 0.57, 0.6), 0.55) },
-    uFibreGeo: { value: blank }, uFibreGeoP: { value: new THREE.Vector4(6, 1, 1, 0) },
     uCookO: { value: new THREE.Vector4() }, uCookM: { value: new THREE.Vector4(1, 0, 0, 1) }, uCookN: { value: new THREE.Vector4(1, 1, 0, 0) }, uCookB: { value: new THREE.Vector2() },   // the hero's window light (gallery.js)
     uUV: { value: new THREE.Vector4(0, 0.95, 1.35, 2.6) },   // the glow: a saturated blue-white, brighter than lit paper
   };
@@ -184,8 +181,6 @@ export async function createPaperSystem(renderer, opts = {}) {
     /** the s06b crease relief (relief.js; T30): the dart's 7 creases as relief on a sheet; set({ draw, k }), preview(n, t), pick(ray), update(dt) */
     createCreaseRelief(sheet, o = {}) { return new CreaseRelief(sheet, o); },
     createArena(o = {}) { return new Arena(sys, o); },
-    /** The Bleed's full-screen carry (bleed.js): a drop-in for the site's props.createBleed(), in the module's ink colours */
-    createBleed(o = {}) { return createBleed({ ink: colors.ink, inkDeep: colors.inkDeep, ...o }); },
     stacks: new Set(),
     _forget(s) { sheets.delete(s); },
 
@@ -253,17 +248,13 @@ export async function createPaperSystem(renderer, opts = {}) {
       }
       if (formation) { const old = tex.formation; tex.formation = makeFormationMap(renderer, { width: tier.formation[0], height: tier.formation[1], ...formation }); shared.uFormation.value = tex.formation; old.dispose(); }
     },
-    /** macro fibres + the fibre-geometry map for the ink front (lazy: ~2 x one full-screen pass at load) */
+    /** macro fibres (lazy: about one full-screen pass at load) */
     ensureMacro() {
       if (!tex.macro) {
         tex.macro = makeMacroTile(renderer, { size: tier.macro });
         shared.uMacro.value = tex.macro; shared.uMacroP.value.w = tier.macro;
       }
       return tex.macro;
-    },
-    ensureFibreGeo() {
-      if (!tex.fibreGeo) { tex.fibreGeo = makeFibreGeoTile(renderer, { size: tier.macro }); shared.uFibreGeo.value = tex.fibreGeo; shared.uFibreGeoP.value.w = 1; }
-      return tex.fibreGeo;
     },
     /** the baked crumple (docs/assets/paper/crumple.bin), loaded on first use */
     loadCrumple(url = opts.crumpleUrl) {
