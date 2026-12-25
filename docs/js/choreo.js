@@ -46,14 +46,13 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, arena = null, gallery = null, wood = null, hall = null, eve = null, ink = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, eve = null, ink = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
   let reviews = null;                              // s09 (T19): built on approach by world.js (setReviews)
   let printer = null, printN = 0;                  // s06 (T27): built on approach by world.js (setPrinter)
   let printout = null, objv = null;                // s13 (T36): built on approach by world.js (setPrintout)
-  const crowd = arena && arena.crowdSet;           // s10 (T16): the cranes, in the arena's frame  // the product, second instance, falling output 1, outputs 2–8, the letters (letters.js)
   const ctx = {
     M: false, reduce: false, time: 0, hero: null, loop: false,
     tear: { p1: 0, s1: 0, p2: 0, s2: 0, live: false, fall: 0 }, rel: { plane: 0, fly: 0, fade: 1 },
@@ -64,8 +63,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     // next debris item; t = time to the next drop; busy = seconds of physics still to run; q* = the last pointer
     // s09 (T19): the review set; cur = the quote the scroll is on, hover = the standee under the pointer, show = in focus
     revs: { on: false, enter: 0, exit: 0, cur: -1, hover: -1, show: -2, busy: 0, moved: false, qx: -1, qy: -1, look: false },
-    // s10 (T16): the arena; easel poses on screen (claim), the board window and the label points (px, apply), spots
-    arena: { on: false, votes: 0, kA: 1, kB: 1, win: { x: 0, y: 0, w: 0, h: 0 }, lab: { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } }, qx: -1, qy: -1 },
+    // s10: the ring; its lamps (a, b: lit, claim; kA, kB: eased), the scoreboard's and the card's windows and the label points (px, apply)
+    arena: { on: false, votes: 0, fade: 0, out: 0, a: false, b: false, kA: 0, kB: 0, kH: 0.5, lit: false, win: { x: 0, y: 0, w: 0, h: 0 }, card: { x: 0, y: 0, w: 0, h: 0 }, lab: { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } }, qx: -1, qy: -1 },
     // s06 (T27/T28): the printer (f = the entry at the print head, from ui.js; head/edge = the DOM label's anchor, px)
     // and the torch (k eased 0..1, at = the cursor on the sheet, rest metres)
     print: { on: false, live: false, f: 0, head: { x: 0, y: 0 } },
@@ -386,10 +385,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     s09(S, p) {
       const M = ctx.M, mv = seg(p, 3.6, 4), top = Math.max(33, (E.layout.s09Top || 0) + 2), sz = clamp(72 - top, 26, 34);
       const yM = kf(p, [[0, 52], [0.35, 52], [0.8, -30], [3.4, -30], [4, 46]]);
-      const eA = !M && arena ? easelPose('A', _eA) : null;           // T16: it lands on lectern A's easel for s10
+      const eA = !M && ring ? ring.pose('A', _eA, view()) : null;    // it lands on its stool in the ring (s10)
       S.many('A.', { on: 1, op: 1, x: lerp(50, eA ? eA.x : M ? 28 : 35, mv), y: M ? yM : lerp(lerp(134, top + sz / 2, smooth(seg(p, 0, 0.6))), eA ? eA.y : 50, mv),   // up with the cast, below the quotes
         size: M ? kf(p, [[0, 18], [3.4, 18], [4, 24]]) : lerp(sz, eA ? eA.size : 40, mv),
-        ry: 15 * Math.sin(p * 1.7) * (1 - mv), rx: 0, rz: 0, dot: 1, dogEar: (E.cues.dogEar || 0) * (1 - mv),
+        ry: lerp(15 * Math.sin(p * 1.7), eA ? eA.ry : 0, mv), rx: eA ? eA.rx * mv : 0, rz: eA ? eA.rz * mv : 0, dot: 1, dogEar: (E.cues.dogEar || 0) * (1 - mv),
         creaseDog: E.cues.dogEarSeen && p > 3.7 ? 1 : 0 });
       S.setEnum('A.curlCorner', 'tr');
       // T19: the office after hours. The six standees rise into the room below the sheet (0-0.6 vh) and leave at the
@@ -409,28 +408,25 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
     },
     s10(S, p) {
-      const M = ctx.M, V = E.arena, exit = seg(p, 2.2, 2.9);
+      const M = ctx.M, V = E.arena, exit = seg(p, 1.9, 2.3), out = seg(p, 1.6, 1.95, ease.in);
       // brief: (35 | 65, 50), 40 vh%; on a short screen the pair shrinks and drops just enough to clear the header
       // (its bottom edge, measured by ui.js) and keep above the RESPONSE labels at 72 %
       const top = (E.layout.s10Top || 0) + 2;
-      let ax = M ? 28 : 35, bx = M ? 72 : 65, sz = M ? 24 : clamp(70 - top, 28, 40), sy = M ? 46 : Math.max(50, top + sz / 2), ay = sy, by = sy;
-      let lean = 0, ryA = 0, ryB = 0;
-      // T16: with the arena, each sheet stands on its lectern's easel (leaning back 12 deg, turned toward centre)
+      const sz = M ? 24 : clamp(70 - top, 28, 40), sy = M ? 46 : Math.max(50, top + sz / 2);
       const Ar = ctx.arena;
-      Ar.on = !M && !!arena && p < 2.9;
-      if (!M && arena) {
-        const eA = easelPose('A', _eA), eB = easelPose('B', _eB);
-        ax = eA.x; ay = eA.y; bx = eB.x; by = eB.y; sz = eA.size; lean = 12 - AV.tilt; ryA = eA.ry; ryB = eB.ry;
-        if (Ar.on && !ctx.reduce) ctx.loop = true;                    // the cranes breathe and follow the cursor
-      }
-      const win = V.winner || 'A';
+      Ar.on = !M && !!ring && p < 2.98; Ar.fade = seg(p, 0, 0.22); Ar.out = exit; Ar.a = p > 0.12; Ar.b = p > 0.42;      // each corner's lamp comes on with its sheet
+      if (Ar.on && !ctx.reduce) ctx.loop = true;                      // the cranes breathe and follow the cursor
+      const win = V.winner || 'A', inB = seg(p, 0.02, 0.42, ease.out);
       const pose = (who) => {
-        const isLoser = V.loser === who, base = who === 'A' ? ax : bx;
-        let x = who === 'B' ? lerp(125, bx, seg(p, 0, 0.5)) : base, y = who === 'A' ? ay : by;
+        const isLoser = V.loser === who, isA = who === 'A', o = isA ? _eA : _eB;
+        if (!M && ring) {
+          ring.pose(who, o, view());
+          if (who === win) o.y = lerp(o.y, -32, exit); else { const f = ring.pose(who + 'out', _eO, view()); for (const k of ['x', 'y', 'size', 'rx', 'ry', 'rz']) o[k] = lerp(o[k], f[k], out); }      // one goes up, the other is counted out
+        } else Object.assign(o, { x: isA ? (M ? 28 : 35) : (M ? 72 : 65), y: sy, size: sz, rx: 0, ry: 0, rz: 0 }, who === win ? { y: lerp(sy, -32, exit) } : { x: lerp(isA ? 35 : 65, 135, exit) });
+        let { x, y, rx, rz } = o;
+        if (!isA && inB < 1) { x = lerp(116, x, inB); y -= 26 * Math.sin(Math.PI * inB); rz -= 24 * (1 - inB); }                // B comes in over the ropes
         if (isLoser) { y += 70 * V.roll - 75 * (1 - V.drop); x += 6 * V.roll; }
-        if (who === win) y = lerp(y, -32, exit); else x = lerp(x, 135, exit);
-        return { x, y, size: sz, rx: lean + 10 * V.bow + (isLoser ? 50 * V.roll : 0), ry: who === 'A' ? ryA : ryB, rz: isLoser ? 120 * V.roll : 0,
-          crumple: isLoser ? V.crumple : 0, op: isLoser ? V.fade : 1 };
+        return { x, y, size: o.size, rx: rx + 10 * V.bow + (isLoser ? 50 * V.roll : 0), ry: o.ry, rz: rz + (isLoser ? 120 * V.roll : 0), crumple: isLoser ? V.crumple : 0, op: isLoser ? V.fade : 1 };
       };
       const a = pose('A'), b = pose('B');
       S.many('A.', { on: V.loser === 'A' && V.hidden ? 0 : 1, ...a, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
@@ -519,20 +515,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   };
 
   /* ------------------------------------------------------------------ per-frame: claim → resolve */
-  /* s10 (T16): the arena held camera-relative as in the paper lab's reference view (camera 3.1 m from (0, 0.6, 0),
-     7 deg above): AV.t is the arena's origin in camera space at scale 1, AV.q its tilt toward the camera. The sheets'
-     screen poses come from the easels (claim); apply scales the arena by the same factor screenPlace gives the sheets
-     (DMAX / their depth), so each stands exactly on its easel */
-  const AV = { t: new THREE.Vector3(0, -0.596, -3.173), tilt: 7, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 7 * DEG) };
-  const _eA = {}, _eB = {}, _ae = new THREE.Vector3();
-  function easelPose(key, out) {
-    const Es = arena.easels[key], t = Math.tan(camera.fov * DEG / 2);
-    _ae.set(0, A4.h / 2, 0).applyQuaternion(Es.quaternion).add(Es.position).applyQuaternion(AV.q).add(AV.t);   // the sheet's centre, camera space
-    const d = -_ae.z;
-    out.x = 50 + 50 * (_ae.x / d) / (t * size.aspect); out.y = 50 - 50 * (_ae.y / d) / t; out.size = (A4.h / (2 * t * d)) * 100; out.d = d;
-    out.ry = key === 'A' ? 6.9 : -6.9;                                 // turned toward centre (arena.js: 0.12 rad)
-    return out;
-  }
+  const _eA = {}, _eB = {}, _eO = {}, _view = { tan: 0, aspect: 0 };
+  /** the stage camera as the ring needs it (ring.js) */
+  function view() { _view.tan = Math.tan(camera.fov * DEG / 2); _view.aspect = size.aspect; return _view; }
 
   /* s13/s13b (T37): the cleanup's shot at weight w; drip: the debris may start landing */
   function cleanClaim(S, w, drip) {
@@ -861,7 +846,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       K.lx += ((live ? P.nx : 0) - K.lx) * k; K.ly += ((live ? P.ny : 0) - K.ly) * k;
       if (ink.object.visible = K.on) {
         ink.set(K.S, { aspect: size.aspect, time: ctx.reduce ? 0 : E.time, ground: bg, lean: [K.lx, K.ly], pan: (E.loupe.x - 0.5) * 0.08 * 70.7 * size.aspect, calm: ctx.reduce });
-        if (K.S.t > 0 && !ctx.reduce) ink.stir(dt, live ? ink.under(P.nx, P.ny) : null, clamp(K.S.pool / 10)); else ink.dry();
+        if (K.S.t > 0 && !ctx.reduce) ink.stir(dt, live ? ink.under(P.nx, -P.ny) : null, clamp(K.S.pool / 10)); else ink.dry();
       }
     }
 
@@ -1057,8 +1042,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
       Tq.was = Tq.k > 0;
     }
-    /* s09 (T19) / s10 (T16): the rooms bring their own grounds: the ink gradient (s09; under the arena's own backdrop in
-       s10), and the studio's sweep steps aside while a set is up (its floor would cut through them) */
+    /* s09 (T19): the ink gradient behind the standees; the studio's sweep steps aside while a set is up (its floor would cut through) */
     const ib = props.inkBack, gk = clamp(g('bg.grad'));
     if (ib) { ib.visible = gk > 0.002; ib.material.uniforms.uK.value = gk; ib.material.uniforms.uGround.value.copy(bg); ib.material.uniforms.uAspect.value = size.aspect; }
     const Rv = ctx.revs, Ar = ctx.arena;
@@ -1085,36 +1069,32 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         Rv.busy = Math.max(0, Rv.busy - dt);
       } else Rv.hover = -1;
     }
-    if (arena) {
-      const o = arena.object;
-      o.visible = Ar.on;
-      if (Ar.on) {
-        const k = Math.min(1, DMAX / Math.max(0.1, easelPose('A', _eA).d));
-        o.position.copy(AV.t).multiplyScalar(k).applyMatrix4(camera.matrixWorld);
-        o.quaternion.copy(camera.quaternion).multiply(AV.q); o.scale.setScalar(k); o.updateMatrixWorld(true);
-        // the spots: both up for a fair fight; after a win the loser's dims
-        const V = E.arena, kd = Math.min(dt, 0.1), won = V.voted && V.voted !== 'tie' && V.loser;
-        Ar.kA += ((won && V.loser === 'A' ? 0.25 : 1) - Ar.kA) * (1 - Math.exp(-4 * kd));
-        Ar.kB += ((won && V.loser === 'B' ? 0.25 : 1) - Ar.kB) * (1 - Math.exp(-4 * kd));
-        arena.setSpot('A', Ar.kA); arena.setSpot('B', Ar.kB);
-        if (crowd) {
-          if ((V.votes || 0) !== Ar.votes) { Ar.votes = V.votes || 0; if (!ctx.reduce) crowd.applaud(); }
-          const Pt = E.pointer;
-          if (Pt.on && !ctx.reduce && (Pt.x !== Ar.qx || Pt.y !== Ar.qy)) {   // the heads follow the cursor on the stage (0.4 m up)
-            _rn.set((Pt.x / size.w) * 2 - 1, -(Pt.y / size.h) * 2 + 1); _ray.setFromCamera(_rn, camera);
-            _rl.copy(_ray.ray.origin); o.worldToLocal(_rl); _rd.copy(_ray.ray.origin).add(_ray.ray.direction); o.worldToLocal(_rd); _rd.sub(_rl);
-            if (Math.abs(_rd.y) > 1e-5) { const t = (0.4 - _rl.y) / _rd.y; if (t > 0) { _rl.addScaledVector(_rd, t); crowd.lookAt(_rl.x, 0.4, _rl.z); } }
+    if (ring) {
+      const o = ring.object, V = E.arena, Pt = E.pointer, kd = Math.min(dt, 0.1), won = V.voted && V.voted !== 'tie' && V.loser;
+      if (o.visible = Ar.on && ring.ready) {
+        // the lamps: up as each sheet arrives, brighter on the corner being pointed at, and after a win down on the loser's
+        const lamp = (on, k, was) => was + ((on ? (won ? (V.loser === k ? 0.2 : 1.3) : V.hot === k ? 1.35 : 1) * (1 - 0.6 * Ar.out) : 0) - was) * (ctx.reduce ? 1 : 1 - Math.exp(-(on ? 9 : 5) * kd));
+        Ar.kA = lamp(Ar.a, 'A', Ar.kA); Ar.kB = lamp(Ar.b, 'B', Ar.kB); Ar.kH += ((Ar.a ? (won ? 0.72 : 1) : 0.45) * (1 - 0.5 * Ar.out) - Ar.kH) * (1 - Math.exp(-5 * kd));
+        ring.set({ view: view(), camera, time: ctx.reduce ? 0 : E.time, house: Ar.kH, a: Ar.kA, b: Ar.kB, fade: Ar.fade, ground: bg, calm: ctx.reduce });
+        push(A, { gain: lerp(0.3, 1, Math.min(1, Ar.kA)) }); push(B, { gain: lerp(0.3, 1, Math.min(1, Ar.kB)) }); Ar.lit = true;
+        paper.lights.aim(o.localToWorld(_rl.set(0, 0.24, -1.65)));      // between the corners: a fair fight
+        if (!ctx.reduce) {
+          if ((V.votes || 0) !== Ar.votes) { Ar.votes = V.votes || 0; ring.crowd.applaud(); ring.flash(14); }
+          if (Pt.on && (Pt.x !== Ar.qx || Pt.y !== Ar.qy)) {          // the heads follow the cursor over the ring's middle; whoever it touches jumps
+            _rn.set(Pt.nx, -Pt.ny); _ray.setFromCamera(_rn, camera); _rl.copy(_ray.ray.origin); o.worldToLocal(_rl); _rd.copy(_ray.ray.origin).add(_ray.ray.direction); o.worldToLocal(_rd); _rd.sub(_rl);
+            const t = (-1.35 - _rl.z) / _rd.z; if (t > 0) { _rl.addScaledVector(_rd, t); ring.crowd.lookAt(_rl.x, _rl.y, _rl.z); }
+            if (Ar.fade > 0.5) ring.brush(Pt.nx, -Pt.ny, view());
           }
-          Ar.qx = Pt.x; Ar.qy = Pt.y;
-          crowd.update(kd);
+          Ar.qx = Pt.x; Ar.qy = Pt.y; ring.update(kd);
         }
-        // the board's window and the labels' points, for the DOM (px)
-        const bw = arena.boardWindow;
-        stage.toScreen(o.localToWorld(_rl.copy(bw.center).add(_rd.set(-bw.width / 2, bw.height / 2, 0))), _sc); const x0 = _sc.x, y0 = _sc.y;
-        stage.toScreen(o.localToWorld(_rl.copy(bw.center).add(_rd.set(bw.width / 2, -bw.height / 2, 0))), _sc);
-        Ar.win.x = (x0 + _sc.x) / 2; Ar.win.y = (y0 + _sc.y) / 2; Ar.win.w = _sc.x - x0; Ar.win.h = _sc.y - y0;
-        for (const [key, e] of [['A', _eA], ['B', easelPose('B', _eB)]]) { Ar.lab[key].x = (e.x / 100) * size.w; Ar.lab[key].y = ((e.y - e.size / 2) / 100) * size.h; }
-      }
+        // the scoreboard's and the card's windows and the labels' points, for the DOM (px)
+        for (const [w, out] of [[ring.boardWindow, Ar.win], [ring.cardWindow, Ar.card]]) {
+          stage.toScreen(o.localToWorld(_rl.copy(w.center).add(_rd.set(-w.width / 2, w.height / 2, 0))), _sc); const x0 = _sc.x, y0 = _sc.y;
+          stage.toScreen(o.localToWorld(_rl.copy(w.center).add(_rd.set(w.width / 2, -w.height / 2, 0))), _sc);
+          out.x = (x0 + _sc.x) / 2; out.y = (y0 + _sc.y) / 2; out.w = _sc.x - x0; out.h = _sc.y - y0;
+        }
+        for (const [k, e] of [['A', _eA], ['B', _eB]]) { ring.pose(k, e, view()); Ar.lab[k].x = (e.x / 100) * size.w; Ar.lab[k].y = ((e.y - e.size / 2) / 100) * size.h; }
+      } else if (Ar.lit) { push(A, { gain: 1 }); push(B, { gain: 1 }); Ar.lit = false; }
     }
     if (gallery) {
       const G = ctx.gal;
@@ -1132,9 +1112,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
     // a photograph or the wall fills the frame and has its own shadows: the studio's sweep and its contact shadows rest
-    const set = [gallery, bench, desk, props.wall, wood, hall, eve, ink].some((o) => o && o.object.visible);
+    const set = [gallery, bench, desk, props.wall, wood, hall, eve, ink, ring].some((o) => o && o.object.visible);
     if (paper.contact) paper.contact.enabled = !set;
-    if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !(set || (reviews && reviews.object.visible) || (arena && arena.object.visible));
+    if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !(set || (reviews && reviews.object.visible));
 
     /* s13 (T36): the printout. The pages lie on the floor at PRINT.at; the page under the cursor lifts the corner nearest
        to it (the pointer's ray meets the floor). The .obj viewer is camera-relative, held in its DOM slot (ui.js measures

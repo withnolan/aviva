@@ -27,7 +27,7 @@ One sheet of paper, rendered live in WebGL, scrolled through about 60 screens:
 - **Distillation:** folded in half on a blueprint, then torn into A5 and A6.
 - **Release notes:** printed on a dot-matrix printer in an office with the blinds down; your cursor becomes a lamp that reveals the watermark.
 - **The Bleed:** a drop of ink falls, splashes and soaks away along the fibres, then becomes a pool your cursor can stir.
-- **Afterlife, reviews and the arena:** recycling generations, paper reviewers, and a vote in front of 300 origami cranes.
+- **Afterlife, reviews and the arena:** recycling generations, paper reviewers, and a boxing ring where AVIVA meets AVIVA in front of a hall full of origami cranes.
 - **Claims, lineup and paper:** nine staged photographs that develop as they arrive, the AVIVA / Notebook Pro / Ream Pro Max lineup, each on its own colour, with a PRINT button that prints the product (one blank page), and the research paper.
 - **Ending:** the paper bin in the last sunlight, in the room of the opening, then a birch wood at sunrise, where the sheet folds itself into a plane and leaves with a flock.
 

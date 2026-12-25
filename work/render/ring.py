@@ -16,7 +16,7 @@ if '--mix' in sys.argv:
     for k in GAIN:
         im = bpy.data.images.load(f'{D}/ring-{k}.exr'); w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); P[k] = a.reshape(h, w, 4)[..., :3] * GAIN[k]
     from scipy.ndimage import gaussian_filter
-    full = sum(P.values()); hot = np.clip(full - 1.5, 0, 12); full = full + sum(k * np.dstack([gaussian_filter(hot[..., c], w * r) for c in range(3)]) for k, r in ((0.30, 0.0022), (0.55, 0.009), (0.8, 0.035)))      # the bulbs glow
+    full = sum(P.values()); hot = np.clip(full - 1.5, 0, 12); full = full + sum(k * np.dstack([gaussian_filter(hot[..., c], w * r) for c in range(3)]) for k, r in ((0.22, 0.0022), (0.22, 0.008), (0.20, 0.030)))      # the bulbs glow
     s = bpy.context.scene; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = arg('ev', 0.0)
     im = bpy.data.images.new('full', w, h, float_buffer=True); im.colorspace_settings.name = 'Linear Rec.709'; im.pixels.foreach_set(np.dstack([full, np.ones((h, w))]).astype(np.float32).ravel())
     s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGB'; s.render.image_settings.color_depth = '16'; im.save_render(f'{D}/ring.png', scene=s)
@@ -37,9 +37,9 @@ def word(t, x, z, size, stretch=1.0):
 if FONT: word('A', -0.40, -1.415, 0.075, 1.5); word('B', 0.40, -1.415, 0.075, 1.5); word('AVIVA', 0, -1.60, 0.075, 1.7)
 pr.save(f'{D}/print.png'); img = bpy.data.images.load(f'{D}/print.png'); img.colorspace_settings.name = 'Non-Color'
 m = Mat('canvas'); co = m.n('ShaderNodeTexCoord'); weave = m.n('ShaderNodeTexNoise', Vector=(m.n('ShaderNodeMapping', Vector=(co, 'Object'), Scale=(900, 260, 1)), 0), Scale=1.0, Detail=2.0); weft = m.n('ShaderNodeTexNoise', Vector=(m.n('ShaderNodeMapping', Vector=(co, 'Object'), Scale=(260, 900, 1)), 0), Scale=1.0, Detail=2.0)
-stain = m.n('ShaderNodeTexNoise', Vector=(co, 'Object'), Scale=5.5, Detail=8.0, Roughness=0.62); scuff = m.n('ShaderNodeTexNoise', Vector=(m.n('ShaderNodeMapping', Vector=(co, 'Object'), Scale=(9, 60, 1), Rotation=(0, 0, 0.7)), 0), Scale=1.0, Detail=6.0)
-tex = m.n('ShaderNodeTexImage', {'image': img, 'extension': 'CLIP'}, Vector=(co, 'UV')); worn = m.n('ShaderNodeMapRange', Value=(scuff, 0), _1=0.30, _2=0.62, _3=0.62, _4=0.97)
-ink = m.n('ShaderNodeMath', {'operation': 'MULTIPLY'}, _0=(tex, 0), _1=(worn, 0)); base = m.ramp((stain, 0), [(0.28, (0.50, 0.455, 0.375)), (0.68, (0.66, 0.62, 0.535))])
+stain = m.n('ShaderNodeTexNoise', Vector=(co, 'Object'), Scale=5.5, Detail=8.0, Roughness=0.62); scuff = m.n('ShaderNodeTexNoise', Vector=(m.n('ShaderNodeMapping', Vector=(co, 'Object'), Scale=(16, 24, 1), Rotation=(0, 0, 0.7)), 0), Scale=1.0, Detail=9.0, Roughness=0.72)
+tex = m.n('ShaderNodeTexImage', {'image': img, 'extension': 'CLIP'}, Vector=(co, 'UV')); worn = m.n('ShaderNodeMapRange', Value=(scuff, 0), _1=0.30, _2=0.52, _3=0.70, _4=0.98)
+ink = m.n('ShaderNodeMath', {'operation': 'MULTIPLY'}, _0=(tex, 0), _1=(worn, 0)); base = m.ramp((stain, 0), [(0.28, (0.33, 0.295, 0.235)), (0.68, (0.47, 0.43, 0.355))])
 mx = m.n('ShaderNodeMix', {'data_type': 'RGBA'}); m.t.links.new(ink.outputs[0], mx.inputs[0]); m.t.links.new(base.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (*INK, 1)
 ht = m.n('ShaderNodeMath', {'operation': 'ADD'}, _0=(weave, 0), _1=(weft, 0)); bp = m.n('ShaderNodeBump', Strength=0.5, Distance=0.0008, Height=(ht, 0))
 canvas = m.surface(m.n('ShaderNodeBsdfPrincipled', Base__Color=(mx, 2), Roughness=0.82, Sheen__Weight=0.15, Normal=(bp, 0)))
@@ -133,9 +133,9 @@ def stand(place, half, rows, y0, rise, depth, gap):
         s_ = -hw + rnd.uniform(0, 0.1)
         while s_ < hw:
             if min(abs(s_ - g) for g in gap) > 0.075 and rnd.random() > 0.04:
-                o = bpy.data.objects.new('fan', birds[rnd.choice(3, p=[b[1] for b in birds])][0]); s.collection.objects.link(o); k = 0.112 * rnd.uniform(0.78, 1.18); x, yy, z = place(s_, d + depth * 0.45 + rnd.normal(0, 0.030), y + abs(rnd.normal(0, 0.006))); o.location = V(x, yy, z); o.scale = (k, k, k)
-                yaw = math.atan2(0.0 - x, -1.5 - z) + rnd.normal(0, 0.62); o.rotation_euler = (rnd.normal(0, 0.10), rnd.normal(0, 0.10), yaw - math.pi)
-            s_ += 0.088 * rnd.uniform(0.7, 1.3)
+                o = bpy.data.objects.new('fan', birds[rnd.choice(3, p=[b[1] for b in birds])][0]); s.collection.objects.link(o); k = 0.118 * rnd.uniform(0.70, 1.25); x, yy, z = place(s_, d + depth * 0.45 + rnd.normal(0, 0.030), y + abs(rnd.normal(0, 0.006))); o.location = V(x, yy, z); o.scale = (k, k, k)
+                yaw = math.atan2(0.0 - x, -1.5 - z) + rnd.choice((-1, 1)) * rnd.uniform(0.75, 1.75);      # each watches one of the corners, or a neighbour: heads and tails show o.rotation_euler = (rnd.normal(0, 0.16), rnd.normal(0, 0.16), yaw - math.pi)
+            s_ += 0.080 * rnd.uniform(0.55, 1.5)
         for g in gap: bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.0042, location=V(*place(g, d + 0.002, y - 0.02))); bpy.context.object.data.materials.append(aisle)
 stand(lambda a, d, y: (a, y, -2.12 - d), 1.2, 17, -0.20, 0.088, 0.16, (-0.80, 0.80))
 for q in (-1, 1): stand(lambda a, d, y: (q * (0.92 + d), y, -1.25 + a), 1.05, 13, -0.20, 0.088, 0.16, (0.1,))
@@ -145,8 +145,8 @@ box('ground', (12, 12, 0.02), V(0, -0.33, -2), dark); mesh('hall', [V(-9, -1, -5
 def soft(loc, tgt, w, h, e, col, spread=None): o = light('AREA', V(*loc), V(*tgt), e, col, size=w, size_y=h, spread=spread); o.visible_camera = o.visible_glossy = False; return o
 if LIGHT == 'house':
     world((0.10, 0.12, 0.50), 0.035); soft((0, 1.9, -1.55), (0, 0, -1.55), 0.5, 0.3, 2.8, (1.0, 0.88, 0.72), 75)                    # the lamps over the ring
-    soft((0, 2.6, -5.2), (0, 0.4, -3.0), 5.0, 0.3, 70, (0.30, 0.38, 1.0)); soft((-3.6, 2.2, -2.2), (-1.6, 0.4, -1.4), 3.4, 0.3, 30, (0.30, 0.38, 1.0)); soft((3.6, 2.2, -2.2), (1.6, 0.4, -1.4), 3.4, 0.3, 30, (0.30, 0.38, 1.0))      # behind the stands
-    soft((0, 1.0, -1.7), (0, 0.1, -3.0), 1.4, 0.2, 5.0, (1.0, 0.80, 0.55)); [soft((q * 0.45, 0.9, -1.3), (q * 1.8, 0.1, -1.4), 1.4, 0.2, 3.0, (1.0, 0.80, 0.55)) for q in (-1, 1)]                                                          # what the ring gives back to the front rows
+    soft((0, 1.9, -4.6), (0, -0.1, -2.6), 4.2, 0.3, 30, (0.30, 0.38, 1.0), 70); [soft((q * 3.0, 1.7, -2.0), (q * 1.2, -0.1, -1.4), 3.0, 0.3, 16, (0.30, 0.38, 1.0), 70) for q in (-1, 1)]      # behind the stands
+    soft((0, 1.0, -1.7), (0, 0.1, -3.0), 1.4, 0.2, 8.5, (1.0, 0.80, 0.55)); [soft((q * 0.45, 0.9, -1.3), (q * 1.8, 0.1, -1.4), 1.4, 0.2, 5.5, (1.0, 0.80, 0.55)) for q in (-1, 1)]                                                          # what the ring gives back to the front rows
 else:
     world((0, 0, 0), 0.0); sx = -1 if LIGHT == 'a' else 1
     light('SPOT', V(sx * 0.20, 1.80, -0.90), V(sx * 0.42, 0.14, -1.60), 150, (1.0, 0.85, 0.64), size=0.035, spot=27, blend=0.8)

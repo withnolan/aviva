@@ -518,13 +518,35 @@
   text-align: center;
 }
 .s10__res { min-height: 1.4em; }
-/* T16: on the arena the result stands between the lecterns, under the sheets, above the vote (no room below it) */
-.s10__vote:has(~ .lb.is-arena) .s10__res { position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%); width: min(270px, 19vw); }
 .s10__out { display: grid; gap: 4px; }
-/* T16: on the arena set the head moves to the top left (clear of the board and the spots), the labels stand over their
-   sheets (ui.js --lx/--ly), the vote waits under the lecterns, and the leaderboard fills the board's window (--bx/--by) */
-.s10__label.is-arena { left: var(--lx) !important; top: var(--ly); transform: translate(-50%, calc(-100% - 10px)); }
-.lb.is-arena { left: var(--bx); top: var(--by); right: auto; transform: translate(-50%, -50%); }
+/* with the ring on (ring.js), the words stand on what was photographed: ui.js hands over the scoreboard's and the card's windows and the tops of the sheets */
+.is-ring .s10__label--a { left: var(--a-x); top: var(--a-y); }
+.is-ring .s10__label--b { left: var(--b-x); top: var(--b-y); }
+.is-ring .s10__label { transform: translate(-50%, calc(-100% - 8px)); color: var(--color-on-ink); }
+.is-ring .s10__prompt, .is-ring .s10__out { --text: var(--color-graphite); --text-muted: #5d584d; color: var(--text); }
+.is-ring .s10__prompt { left: var(--card-x); top: var(--card-y); width: var(--card-w); height: var(--card-h); min-width: 0; padding: 0 calc(var(--card-w) * 0.05); align-content: center; }
+.is-ring .s10__prompt .lead { font-size: calc(var(--card-h) * 0.165); line-height: 1.2; text-wrap: balance; }
+.is-ring .s10__head .h2 { font-size: min(var(--fs-h2), calc(var(--vh100) * 0.066), 3.5vw); margin-bottom: 10px; }
+.is-ring .s10__head .body { white-space: nowrap; }
+.is-ring .s10__vote { top: 89.5%; }
+@media (max-height: 680px) { .is-ring .s10__head .eyebrow { display: none; } }
+.is-ring .s10__vote .seg { background: var(--color-ink-deep); box-shadow: 0 14px 34px -14px rgba(5, 4, 24, 0.7); }
+/* the result is the card's next page: it swings over the top edge and hangs still */
+.is-ring .s10__res { position: absolute; left: 50%; top: calc(var(--card-y) - var(--vote-y)); width: calc(var(--card-w) + 4px); height: calc(var(--card-h) + 4px); transform: translate(-50%, -50%); perspective: 900px; }
+.is-ring .s10__out:not([hidden]) {
+  position: absolute; inset: 0; padding: 0 5%; align-content: center; gap: calc(var(--card-h) * 0.03); transform-origin: 50% 0; animation: card-over 760ms both;
+  background: linear-gradient(178deg, #d9d2c3, #c6beac); border-radius: 1px; box-shadow: 0 10px 22px -10px rgba(4, 3, 20, 0.75);
+}
+.is-ring .s10__out .lead { font-size: calc(var(--card-h) * 0.155); line-height: 1.2; }
+.is-ring .s10__out .small { font-size: max(12px, calc(var(--card-h) * 0.108)); line-height: 1.25; }
+@keyframes card-over { 0% { transform: rotateX(96deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 55% { transform: rotateX(-13deg); } 78% { transform: rotateX(5deg); } 100% { transform: rotateX(0); } }
+.reduce-motion .is-ring .s10__out { animation: none; }
+.is-ring .lb.board { left: var(--board-x); top: var(--board-y); right: auto; width: var(--board-w); height: var(--board-h); transform: translate(-50%, -50%); }
+.is-ring .board__title { display: none; }
+.is-ring .board__housing { height: 100%; align-content: center; gap: calc(var(--board-h) * 0.055); padding: 0 calc(var(--board-h) * 0.13); background: none; box-shadow: none; }
+.is-ring .board__head { color: rgba(247, 245, 240, 0.72); padding: 0; }
+.is-ring .flap { font-size: calc(var(--board-h) * 0.215); }
+.is-ring .board__note { position: absolute; left: calc(100% + var(--board-w) * 0.30); top: 50%; width: max-content; max-width: 14vw; transform: translateY(-50%); color: var(--color-on-ink); }
 .lb {
   position: absolute;               /* a stage child: fixed inside a transformed block would land on the result text */
   top: 40%;
