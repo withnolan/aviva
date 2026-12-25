@@ -10,7 +10,7 @@
 // { value } objects from the system, so one change updates every sheet. Materials of the same variant share one
 // compiled program (customProgramCacheKey), each with its own uniforms.
 import * as THREE from 'three';
-import { DEFORM_PARS, DEFORM_VERTEX, VERTEX_VARYINGS, TEAR_PARS, PAPER_FRAG_PARS, INK_FRONT, MAX_FOLDS } from './glsl.js';
+import { DEFORM_PARS, DEFORM_VERTEX, VERTEX_VARYINGS, TEAR_PARS, PAPER_FRAG_PARS, MAX_FOLDS } from './glsl.js';
 
 const v4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w);   // NB: new Vector4() defaults to w = 1
 
@@ -64,7 +64,6 @@ export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
     uPaint: { value: shared.uBlank.value }, uPaintP: { value: v4(0, 1, 0.12, 0.92) },
     uOverlay: { value: shared.uBlank.value }, uOverlayP: { value: v4(0, 1, 0, 0) },
     uInkDot: { value: v4(0.072, -0.118, 0.0015, 0) },
-    uBleed: { value: v4(0, 0, 0, 8) }, uBleedP: { value: v4(0, 0, 0, 0) },
     uShow: { value: v4(0, 0, 0.006, 1.9) },
     uCrease: { value: arr4(MAX_CREASES) }, uCreaseN: { value: 0 },
     uTear0: { value: v4() }, uTear1: { value: v4() }, uTearFx0: { value: v4(1, 0, 0.0016, 55) }, uTearFx1: { value: v4(1, 0, 0.0016, 55) },
@@ -79,8 +78,6 @@ uniform float uFacet;                                     // crumple: 0 smooth .
 uniform sampler2D uOverlay; uniform vec4 uOverlayP;      // decal in sheet uv (graphite map lines etc.): x opacity, y face
 uniform vec4 uCrease[${MAX_CREASES}];                     // remembered creases: xy rest normal, z offset (m), w strength (+ groove, - ridge)
 uniform int uCreaseN;
-uniform vec4 uBleedP;                                     // x amount, y absorption grade, z -, w -
-${INK_FRONT}
 `;
 
 // runs right after clipping: face, metres-per-pixel, tear discard
@@ -145,16 +142,6 @@ if (uOverlayP.x > 0.0 && (uOverlayP.y == 0.0 || paperFace * uOverlayP.y > 0.5)) 
 // the 3 mm ink dot: soaked through (lighter on the verso)
 float paperRim; float paperDot = inkDotCover(vRest, paperRim) * (paperFace < 0.0 ? 0.72 : 1.0);
 alb = mix(alb, mix(uInkColor, uInkDeep, paperRim * 0.55), paperDot);
-// the ink front (The Bleed), at fibre scale, plus the cool absorption grade
-if (uBleedP.x > 0.0 || uBleedP.y > 0.0) {
-  alb = mix(alb, vec3(0.70, 0.72, 0.76) * (0.9 + 0.22 * paperMacroS.a + 0.1 * (paperMacroS.b - 0.5)), uBleedP.y);
-  if (uBleedP.x > 0.0) {
-    vec3 f = inkFront((vRest - uBleed.xy) * 1000.0, uBleed.z, uBleed.w);
-    alb = mix(alb, alb * vec3(0.80, 0.86, 1.0), f.y * 0.55 * uBleedP.x);
-    alb = mix(alb, mix(uInkColor * 1.08, uInkDeep * 0.85, f.z), f.x * uBleedP.x);
-    paperDot = max(paperDot, f.x * uBleedP.x);
-  }
-}
 // show-through: the floor print seen softly through the sheet when it rests on it (gap-driven, brief 5.2)
 if (uShow.x > 0.0) {
   float gap = vPaperWorld.y - uShow.y;

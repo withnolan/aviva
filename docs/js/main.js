@@ -196,8 +196,8 @@ async function boot() {
     }
     if (world) {
       const s07 = scroll.byKey('s07');
-      if (s07 && s07.w > 0.5 && s07.p > 4.15 && !s07seen) { s07seen = true; world.showDotLabel(2600); }
-      if (s07 && s07.p < 3.9) s07seen = false;
+      if (s07 && s07.w > 0.5 && s07.p > 4.95 && !s07seen) { s07seen = true; world.showDotLabel(2600); }
+      if (s07 && s07.p < 4.6) s07seen = false;
       world.frame(dt, scroll, g);
     }
     if (prof) {

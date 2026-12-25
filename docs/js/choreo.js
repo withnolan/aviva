@@ -10,6 +10,7 @@ import { dartTurn } from './paper/folds.js';
 import { PORTRAIT } from './portrait.js';
 import { SHOT } from './bench.js';
 import { EVENING } from './evening.js';
+import { inkShot } from './ink.js';
 import { FEATURES } from './config.js';
 
 const FLOOR_ANCHOR = new THREE.Vector3(0, 0, 0);
@@ -45,7 +46,7 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, arena = null, gallery = null, wood = null, hall = null, eve = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, arena = null, gallery = null, wood = null, hall = null, eve = null, ink = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
@@ -168,11 +169,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   ctx.port = { on: false, y: 107, sel: 0, rk: 0, t: 0, busy: false, px: 0, py: 0, dom: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], hint: { x: 0, y: 0 }, ream: { x: 0, y: 0 } };
   const _pp = new THREE.Vector3(), _pq = new THREE.Quaternion(), _pv = new THREE.Vector3(), _psc = {};
   const _pf = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  ctx.pip = { on: false, y: -32, form: 0, ink: 1 }; ctx.inkTime = 0; ctx.bleedFlat = false; ctx.bleedTone = 1; ctx.inkTok = null;
-  // s07 (T14): the ink front's centre (sheet rest m) drifting toward the pointer; t and Rmax after the compensation;
-  // what the DOM needs (ui: scale bar, timer, the text that inverts as the ink passes under it)
-  ctx.ink = { x: 0, y: 0, tx: 0, ty: 0, t: 0, rmax: 34.5, moving: false, px: 0, py: 0 };
-  ctx.inkDom = { on: false, pxPerMm: 1, sx: 0, sy: 0, sr: 0, cov: 0, cx: 0.5, cy: 0.5, seed: 3.1, scale: 1, aspect: 1.6 };
+  ctx.ink = { on: false, S: null, lx: 0, ly: 0 };                           // s07's drop of ink (ink.js): the shot this frame, and the cursor, a little behind (apply)
   const _bq = new THREE.Quaternion();
 
   /* ------------------------------------------------------------------ claims, one per section (brief 2B) */
@@ -343,42 +340,18 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     },
     s07(S, p) {
       const R = ctx.reduce;
-      const dolly = R ? (p > 0.6 ? 1 : 0) : seg(p, 0, 1.2, ease.inOut);
-      const back = R ? (p > 3.9 ? 1 : 0) : seg(p, 4.0, 4.5, ease.out);
-      const macroSize = 420;
-      ctx.s07 = p < 0.6 ? 0 : p < 2.4 ? 1 : p < 3.9 ? 2 : 3;      // the reduced-motion cross-dissolve steps
-      S.many('A.', { on: 1, op: 1,
-        x: 50 - (E.loupe.x - 0.5) * 8 * seg(p, 1.2, 1.4) * (1 - back), y: lerp(50, ctx.M ? 26 : 32, back),
-        size: back > 0 ? lerp(macroSize, ctx.M ? 22 : 30, back) : lerp(60, macroSize, dolly), rx: 0, ry: 0, rz: 0,
-        macro: seg(p, 0.6, 1.2) * (1 - seg(p, 4.0, 4.2)), dot: seg(p, 4.1, 4.3), trans: lerp(0.24, 0.36, back) });
-      S.set('cam.fov', R ? (p < 0.6 || p > 3.9 ? 30 : 22) : kf(p, [[0, 30], [1.2, 22], [2.8, 22], [3.4, 26], [4.0, 26], [4.5, 30]]));
-      const front = R ? (p > 2.4 ? 1 : 0) : seg(p, 2.4, 3.4, ease.linear);
-      // T14: a glass pipette comes down from the top (2.0-2.15 vh), a drop swells at its tip (2.15-2.2) and falls to the
-      // sheet (2.2-2.4), and the pipette lifts away (2.3-2.55); the ink column in it drops a little as the drop leaves
-      const P = ctx.pip;
-      P.on = !R && p > 1.98 && p < 2.56;
-      P.y = kf(p, [[2.0, -32], [2.15, 31, ease.out], [2.3, 31], [2.56, -48, ease.in]]);
-      P.form = seg(p, 2.15, 2.2); P.ink = 1 - 0.18 * seg(p, 2.17, 2.23);
-      S.set('ink.dropOn', p > 2.15 && p < 2.62 && !R ? 1 : 0);
-      S.set('ink.drop', seg(p, 2.2, 2.4, ease.in));
-      ctx.inkTime = p < 2.4 ? 0 : 12 * seg(p, 2.4, 3.4, ease.linear) + 8 * seg(p, 3.4, 3.95, ease.linear);   // the timer (s)
-      // on-demand rendering: keep drawing while the ink is still following a pointer that moved (inkFollow, apply)
-      const Ik = ctx.ink, Pq = E.pointer;
-      if (!R && front > 0 && p < 3.95 && (Ik.moving || Pq.x !== Ik.px || Pq.y !== Ik.py)) ctx.loop = true;
-      Ik.px = Pq.x; Ik.py = Pq.y;
-      // the sheet's own front ends under the full-screen ink (3.95): the sheet that surfaces at the pull-back is white
-      S.set('ink.front', R ? (p < 4.0 ? front : 1 - seg(p, 4.1, 4.4)) : p < 3.95 ? front : 0);
-      S.set('ink.grade', seg(p, 2.4, 2.55) * (1 - (R ? seg(p, 4.0, 4.1) : seg(p, 3.94, 3.95))));
-      // the screen-space front: 0.4 at the hand-over (3.4) to every pixel by 3.93; then, as the camera pulls back, the
-      // ink lifts off evenly (a flat fade over 4.1-4.32, once the shrinking sheet no longer fills the frame), so the white
-      // sheet surfaces in the ink world without a flash
-      ctx.bleedFlat = !R && p >= 3.94;
-      const bleed = R || p < 3.4 ? 0 : p < 3.94 ? 0.4 + 0.6 * seg(p, 3.4, 3.93, ease.linear) : 1 - seg(p, 4.1, 4.32, ease.inOut);
-      S.set('ink.bleed', bleed);
-      ctx.bleedTone = seg(p, 3.4, 3.7);                 // its colour: from the sheet's lit ink at the hand-over to the token
-      S.set('bg.ink', p >= 3.95 || (R && p >= 3.4) ? 1 : 0);
-      S.setEnum('ground', p >= 3.9 || (R && p >= 3.4) ? 'ink' : 'paper');
-      const toInk = seg(p, 3.9, 4.2);
+      const dolly = R ? (p > 0.6 ? 1 : 0) : seg(p, 0, 1.2, ease.inOut), back = R ? (p > 4.6 ? 1 : 0) : seg(p, 4.7, 5.15, ease.out);
+      // 2-4.8 vh: the drop has a camera of its own (ink.js), which leaves from the sheet's view and ends in plain ink; the calm
+      // version shows the soaked paper, still
+      const K = ctx.ink; K.S = R ? { ...inkShot(p < 3.3 ? 3.1 : 3.5), alpha: 1 } : inkShot(p);
+      K.on = !!ink && ink.ready && (R ? p > 2.4 && p < 4.6 : K.S.on);
+      if (K.on && !R && p > 2.06) ctx.loop = true;
+      ctx.s07 = p < 0.6 ? 0 : p < 2.4 ? 1 : p < 3.3 ? 2 : p < 4.6 ? 3 : 4;      // the reduced-motion cross-dissolve steps
+      if (p < 4.6) S.many('A.', { on: K.on && K.S.alpha > 0.999 ? 0 : 1, op: 1, x: 50 - (E.loupe.x - 0.5) * 8 * seg(p, 1.2, 1.4), y: 50, size: lerp(60, 420, dolly), rx: 0, ry: 0, rz: 0, macro: seg(p, 0.6, 1.2), dot: 0, trans: 0.24 });
+      else S.many('A.', { on: back > 0 ? 1 : 0, op: R ? 1 : seg(p, 4.7, 4.95), x: 50, y: lerp(44, ctx.M ? 26 : 32, back), size: ctx.M ? 22 : 30, rx: 0, ry: 0, rz: 0, macro: 0, dot: seg(p, 4.8, 5), trans: 0.36 });      // and out of the ink comes a white sheet
+      S.set('cam.fov', R ? (p < 0.6 || p > 4.6 ? 30 : 22) : kf(p, [[0, 30], [1.2, 22], [2.1, 22], [2.3, 30]]));
+      S.set('bg.ink', p >= 3.4 ? 1 : 0); S.setEnum('ground', p >= 3.4 ? 'ink' : 'paper');
+      const toInk = seg(p, 4.3, 4.7);
       S.light('s07', 1 - toInk); S.light('s08', toInk);
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
     },
@@ -594,7 +567,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   function claim(secs, frame) {
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.pip.on = false; ctx.gal.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
+    ctx.heroLetters = false; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.gal.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -778,31 +751,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const bg = new THREE.Color(), _sc = {};
   const MID_CREASE = [{ n: [0, 1], d: 0, strength: 1 }];
   const DOG_CREASE = { n: [0.7071, 0.7071], d: 0.7071 * (A4.w / 2 + A4.h / 2 - 0.03), strength: 0.8 };
-  /* s07 (T14): the ink follows the pointer (capillary pull, brief 11.1): the front's centre drifts toward the cursor, up
-     to 40 % of its radius, and the front grows by the same amount, so the side away from the cursor never recedes. The
-     radius at t = 1 matches the screen-space front's at the hand-over (bleed.js, uCov 0.4: 0.49 screen heights, which is
-     34.5 mm at the macro's 420 vh%), so the blot does not jump at 3.4 vh. */
-  const INK_R = 34.5, _iray = new THREE.Raycaster(), _indc = new THREE.Vector2(), _ipl = new THREE.Plane(), _ihit = new THREE.Vector3(), _inrm = new THREE.Vector3();
-  function inkFollow(dt, front) {
-    const I = ctx.ink;
-    if (front <= 0.0005) { I.x = I.y = I.tx = I.ty = 0; I.t = 0; I.rmax = INK_R; return; }
-    const R = INK_R * (0.04 + 0.96 * Math.sqrt(Math.min(1, front))) / 1000;          // m
-    const P = E.pointer, o = A.object;
-    if (P.on && !ctx.reduce) {                                                     // the cursor on the sheet (rest m)
-      _indc.set((P.x / size.w) * 2 - 1, -(P.y / size.h) * 2 + 1);
-      _iray.setFromCamera(_indc, camera);
-      _ipl.setFromNormalAndCoplanarPoint(_inrm.set(0, 0, 1).applyQuaternion(o.quaternion), o.position);
-      if (_iray.ray.intersectPlane(_ipl, _ihit)) { o.worldToLocal(_ihit); I.tx = _ihit.x; I.ty = _ihit.y; }
-    }
-    const m = 0.4 * R, lt = Math.hypot(I.tx, I.ty), kt = lt > m ? m / lt : 1;
-    const k = 1 - Math.exp(-2.2 * Math.min(dt, 0.1));                              // ~0.5 s to follow
-    const ex = I.tx * kt - I.x, ey = I.ty * kt - I.y;
-    I.moving = Math.abs(ex) + Math.abs(ey) > 0.00002;                               // still on its way (keeps frames coming)
-    I.x += ex * k; I.y += ey * k;
-    const l = Math.hypot(I.x, I.y); if (l > m) { I.x *= m / l; I.y *= m / l; }     // scrolling back shrinks the room
-    const Rw = (R + Math.min(l, m)) * 1000, st = (Rw / INK_R - 0.04) / 0.96;        // the grown radius (mm) -> t, then Rmax
-    if (st <= 1) { I.t = st * st; I.rmax = INK_R; } else { I.t = 1; I.rmax = Rw; }
-  }
   function apply(dt = 1 / 60) {
     const M = ctx.M;
     /* camera */
@@ -846,8 +794,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     A.object.visible = aOn;
     if (aOn) {
       placeHero();
-      const front = g('ink.front');
-      inkFollow(dt, front);
       const creases = [];
       if (g('A.creaseMid') > 0.5) creases.push(MID_CREASE[0]);
       if (g('A.creaseDog') > 0.5) creases.push(DOG_CREASE);
@@ -856,7 +802,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         plane: g('A.plane'), crumple: g('A.crumple'), showThrough: g('A.show'), translucency: g('A.trans'), watermark: g('A.wm'),
         map: g('A.map'), inkDot: g('A.dot'), macro: g('A.macro'), paint: g('A.paint') > 0.5, paintFace: state.enum('A.paintFace'),
         curl: g('A.curl') > 0.001 ? { corner: state.enum('A.curlCorner'), t: g('A.curl'), r: 0.015, deg: 25, size: 0.06 } : null,
-        bleed: front > 0.0005 ? { t: ctx.ink.t, at: [ctx.ink.x, ctx.ink.y], radiusMM: ctx.ink.rmax, amount: 1, grade: g('ink.grade') } : null,
         creases: creases.length ? creases : null, rest: g('A.rest'),
         cockle: 0.00045 * (0.3 + 0.7 * g('A.rest')),        // taped flat (s03): its waviness stays under the tape (0.18 mm)
       });
@@ -910,49 +855,15 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
 
-    /* the ink drop */
-    const drop = props.drop, pip = props.pipette, P = ctx.pip;
-    if (drop.visible || P.on || g('ink.dropOn') > 0.5) stage.toScreen(A.object.position, _sc);   // the sheet's centre (px)
-    const cxPct = (_sc.x / size.w) * 100, cyPct = (_sc.y / size.h) * 100, mmPct = g('A.size') / 297;   // % of the height per mm
-    drop.visible = g('ink.dropOn') > 0.5;
-    if (drop.visible) {
-      // T14: it swells at the pipette's tip, then falls to the sheet's centre (where the front starts); no splash
-      const k = g('ink.drop'), f = P.form, hang = P.y + (0.8 + 2.2 * f) * mmPct;
-      stage.screenPlace(cxPct, lerp(hang, cyPct, k), g('A.size'), A4.h, 0.002, _pos);
-      drop.position.copy(_pos);
-      const sw = 0.35 + 0.65 * f;
-      drop.scale.set(sw * (1 + 0.6 * smoothstep(0.9, 1, k)), k > 0.97 ? 0.35 : sw * 1.35, sw * (1 + 0.6 * smoothstep(0.9, 1, k)));
-      drop.quaternion.copy(camera.quaternion);
-    }
-    if (pip) {
-      pip.group.visible = P.on;
-      if (P.on) {
-        const kk = stage.screenPlace(cxPct, P.y, g('A.size'), A4.h, 0.004, _pos);
-        pip.group.position.copy(_pos); pip.group.quaternion.copy(camera.quaternion); pip.group.rotateZ(-0.04);
-        pip.group.scale.setScalar(kk); pip.setInk(P.ink);
+    /* s07: the drop of ink. The cursor leans the camera; it pulls the ink in the paper toward it and stirs the pool */
+    if (ink) {
+      const K = ctx.ink, P = E.pointer, live = P.on && !ctx.reduce, k = 1 - Math.exp(-3 * Math.min(dt, 0.1));
+      K.lx += ((live ? P.nx : 0) - K.lx) * k; K.ly += ((live ? P.ny : 0) - K.ly) * k;
+      if (ink.object.visible = K.on) {
+        ink.set(K.S, { aspect: size.aspect, time: ctx.reduce ? 0 : E.time, ground: bg, lean: [K.lx, K.ly], pan: (E.loupe.x - 0.5) * 0.08 * 70.7 * size.aspect, calm: ctx.reduce });
+        if (K.S.t > 0 && !ctx.reduce) ink.stir(dt, live ? ink.under(P.nx, P.ny) : null, clamp(K.S.pool / 10)); else ink.dry();
       }
     }
-
-    /* the Bleed (screen space) */
-    const bl = props.bleed.material.uniforms;
-    bl.uCov.value = g('ink.bleed'); bl.uAspect.value = size.aspect; bl.uFlat.value = ctx.reduce || ctx.bleedFlat ? 1 : 0;
-    if (bl.uColor && bl.uDeep) {                     // T14: the hand-over starts in the sheet's lit ink, then deepens to the token
-      const T = ctx.inkTok || (ctx.inkTok = { c: bl.uColor.value.clone(), d: bl.uDeep.value.clone() }), k = ctx.bleedTone;
-      bl.uColor.value.set(lerp(0.196, T.c.x, k), lerp(0.18, T.c.y, k), lerp(0.412, T.c.z, k));
-      bl.uDeep.value.set(lerp(0.18, T.d.x, k), lerp(0.18, T.d.y, k), lerp(0.322, T.d.z, k));
-    }
-    const I = ctx.ink, D = ctx.inkDom;
-    D.on = aOn && g('ink.front') > 0.0005;
-    if (D.on || (bl.uCenter && bl.uCov.value > 0.0005 && aOn)) {   // the front grows from where the drop landed, drifted toward the cursor
-      stage.toScreen(A.object.localToWorld(_v.set(I.x, I.y, 0)), _sc);
-      if (bl.uCenter) bl.uCenter.value.set(_sc.x / size.w, 1 - _sc.y / size.h);
-      D.pxPerMm = (g('A.size') / 100) * size.h / 297; D.sx = _sc.x; D.sy = _sc.y;
-      D.sr = I.rmax * (0.04 + 0.96 * Math.sqrt(I.t)) * D.pxPerMm;
-    }
-    D.cov = bl.uCov.value; D.aspect = size.aspect;
-    if (bl.uCenter) { D.cx = bl.uCenter.value.x; D.cy = bl.uCenter.value.y; }
-    if (bl.uSeed) D.seed = bl.uSeed.value;
-    if (bl.uScale) D.scale = bl.uScale.value;
 
     /* floor print and contact blob (the placeholder's; the module draws its own contact shadows) */
     const pr = g('world.print');
@@ -1221,7 +1132,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
     // a photograph or the wall fills the frame and has its own shadows: the studio's sweep and its contact shadows rest
-    const set = [gallery, bench, desk, props.wall, wood, hall, eve].some((o) => o && o.object.visible);
+    const set = [gallery, bench, desk, props.wall, wood, hall, eve, ink].some((o) => o && o.object.visible);
     if (paper.contact) paper.contact.enabled = !set;
     if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !(set || (reviews && reviews.object.visible) || (arena && arena.object.visible));
 

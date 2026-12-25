@@ -24,8 +24,6 @@ const CHANNELS = [
   ['hero.lx', 0, 4.5], ['hero.lon', 0, 3], ['hero.glint', 0, 7],
   // ground, studio
   ['bg.ink', 0, 0], ['world.print', 0, 6], ['world.shadow', 1, 6], ['bg.grad', 0, 4],
-  // ink: drop, absorption front, the screen-space bleed, grade
-  ['ink.dropOn', 0, 0], ['ink.drop', 0, 0], ['ink.front', 0, 0], ['ink.grade', 0, 8], ['ink.bleed', 0, 0],
   // the hero sheet A (screen-space pose: x/y in % of the viewport, size = long side of an A4 at that depth in % of
   // the viewport height, rotations in degrees per brief 2B; world pose for the floor beats; deformations)
   ['A.on', 1, 0], ['A.op', 1, 10], ['A.x', 50, 7], ['A.y', 52, 7], ['A.size', 46, 7],
@@ -64,7 +62,7 @@ const ENUMS = [
 
 // Presence channels: a section that does not claim one implicitly claims its default, so a sheet owned by one
 // section (the drying line, the twin, the tear pieces) hands over at the exact midpoint of the blend window.
-const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'W.on', 'ink.dropOn', 'shot.w', 'pr.w']);
+const PRESENCE = new Set(['A.on', 'B.on', 'T.on', 'O.on', 'F.on', 'W.on', 'shot.w', 'pr.w']);
 
 export class SceneState {
   constructor() {

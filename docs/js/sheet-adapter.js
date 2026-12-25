@@ -180,7 +180,7 @@ function wrapReal(sys, m, renderer) {
     contactBlob() {},
     pick,
     ensureMacro() {
-      try { sys.ensureMacro && sys.ensureMacro(); sys.ensureFibreGeo && sys.ensureFibreGeo(); } catch (e) { console.warn('[aviva] macro textures:', e && e.message); }
+      try { sys.ensureMacro && sys.ensureMacro(); } catch (e) { console.warn('[aviva] macro textures:', e && e.message); }
     },
     prepare: (r, obj, camera, scene) => prepare(r, obj, camera, scene, (on) => { for (const w of wrapped) w._setTransparent(on, true); }),
     /**

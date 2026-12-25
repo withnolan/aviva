@@ -87,8 +87,8 @@ export function createGrounds(scroll) {
   }
 
   /** the ground key a section shows at progress p (only s07 changes inside itself) */
-  const keyAt = (s, p) => (s.key === 's07' && p >= 3.95 ? 'ink' : s.ground0);
-  const rolesKeyAt = (s, p) => (s.key === 's07' && p >= 3.7 ? 'ink' : s.ground0);   // text inverts as the ink passes it
+  const keyAt = (s, p) => (s.key === 's07' && p >= 3.4 ? 'ink' : s.ground0);
+  const rolesKeyAt = (s, p) => (s.key === 's07' && p >= 3.3 ? 'ink' : s.ground0);   // text inverts as the ink passes it
 
   const out = { canvas: [1, 1, 1, 1], dark: false, ink: false, key: 'paper', a: 'paper', b: 'paper', t: 0 };
   let lastRoles = '', first = true;

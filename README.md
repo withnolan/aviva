@@ -26,7 +26,7 @@ One sheet of paper, rendered live in WebGL, scrolled through about 60 screens:
 - **Outputs:** 4.99 g painted on a sunny wall, then a washing line of finished outputs, from noon to dusk.
 - **Distillation:** folded in half on a blueprint, then torn into A5 and A6.
 - **Release notes:** printed on a dot-matrix printer in an office with the blinds down; your cursor becomes a lamp that reveals the watermark.
-- **The Bleed:** a drop of ink spreads through the fibres and follows your cursor.
+- **The Bleed:** a drop of ink falls, splashes and soaks away along the fibres, then becomes a pool your cursor can stir.
 - **Afterlife, reviews and the arena:** recycling generations, paper reviewers, and a vote in front of 300 origami cranes.
 - **Claims, lineup and paper:** nine staged photographs that develop as they arrive, the AVIVA / Notebook Pro / Ream Pro Max lineup, each on its own colour, with a PRINT button that prints the product (one blank page), and the research paper.
 - **Ending:** the paper bin in the last sunlight, in the room of the opening, then a birch wood at sunrise, where the sheet folds itself into a plane and leaves with a flock.
@@ -37,7 +37,7 @@ Mouse effects run through the whole page. There is a calmer version for `prefers
 
 - Static site, no build step. Everything the site needs is in [`docs/`](docs/), published by GitHub Pages.
 - [three.js](https://threejs.org) 0.186.1, [GSAP](https://gsap.com) 3.15.0 with ScrollTrigger, [Lenis](https://lenis.darkroom.engineering) 1.3.26, self-hosted in `docs/vendor/` (with their licence files) and loaded through an import map.
-- The paper is a custom shader material with GPU folds, bends, tears, a baked crumple, a pencil paint layer, an ink-bleed shader and back-light translucency (`docs/js/paper/`).
+- The paper is a custom shader material with GPU folds, bends, tears, a baked crumple, a pencil paint layer and back-light translucency (`docs/js/paper/`).
 - The rooms, the wall, the wood and the claim pictures are rendered with real light in [Blender](https://www.blender.org) Cycles by the scripts in `work/render/`, then projected back into the live scene, so the sheet can move, cast shadows and be drawn on inside a photograph (`docs/js/photo.js`).
 - Fonts: Hanken Grotesk, DM Mono and EMS Felix (the pencil's handwriting), self-hosted in `docs/assets/fonts/` (SIL Open Font License); STIX Two is used in the research paper PDF.
 

@@ -100,7 +100,7 @@ html.is-drawing .stage, html.is-drawing .gl { touch-action: none; }
 .no-webgl .fb-still { display: block; }
 /* gimmicks that need the sheet show their .fallback line instead */
 .no-webgl .s03__tools, .no-webgl .s03__under, .no-webgl .draw-hint, .no-webgl .tear, .no-webgl .s05__act,
-.no-webgl .loupe, .no-webgl .s07__drop, .no-webgl .s14__tools, .no-webgl .s14__status { display: none !important; }
+.no-webgl .loupe, .no-webgl .s07__drop, .no-webgl .s07__hint, .reduce-motion .s07__hint, .no-webgl .s14__tools, .no-webgl .s14__status { display: none !important; }
 .no-webgl .s14__credit { opacity: 1; visibility: visible; }
 .no-webgl .fb-still {
   position: absolute;

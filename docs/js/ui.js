@@ -7,7 +7,6 @@ import { CREDIT, NAV_GROUP, REAM_SIZE, FEATURES } from './config.js';
 import { copy } from './copy.js';
 import { E } from './events.js';
 import { clamp, seg, smoothstep, ease } from './util.js';
-import { createS07Ink } from './s07-ink.js';
 import { createClaims } from './claims.js';
 import { createDeckle } from './deckle.js';
 
@@ -308,14 +307,13 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     placeLab(labs.ratio, ratio && ratio.x, ratio && ratio.y, !!ratio);
     placeLab(labs.fold, fold && fold.x, fold && fold.y, !!fold, 90);
     placeLab(labs.foldlabel, foldLab && foldLab.x, foldLab && foldLab.y, !!foldLab);
-    placeLab(labs.dot, dot.x + 26, dot.y + 2, dot.on);
+    placeLab(labs.dot, dot.x - 34, dot.y + 1, dot.on);      // on the sheet, which is always white there
   }
 
   /* ---------------------------------------------------------------- per frame */
   const groundOut = { dark: false };
   let introDone = false;
   const s01 = S.byKey('s01'), heroFoot = $('.hero__foot'), heroL2 = $('.hero__l2'), heroSteps = {};
-  const s07ink = createS07Ink({ scroll: S, world, reduce: () => reduce });   // T14: scale bar, timer, text that inverts under the ink
   const folds = $$('#hero-folds .fold-l'), FEET = [{}, {}, {}, {}, {}];
   function frame() {
     const Y = S.Y, cur = S.current;
@@ -351,7 +349,6 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     sections();
     updateDims();
     benchOv();
-    s07ink.frame();
     return groundOut;
   }
 
