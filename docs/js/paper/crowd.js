@@ -1,23 +1,15 @@
-// crowd.js: the s10 audience (brief 11.1 row s10, T16): 300 white origami cranes on six stepped felt risers at the
-// stage edges. ONE InstancedMesh for the cranes, one mesh for the risers and one for their brass nosings. All motion
-// runs in the vertex shader: an idle breath, the wing-wave applause that ripples through the crowd from the stage
-// outward, and heads that turn toward the cursor with per-crane lag and amount. The crowd's own soft light (a warm wrap
-// fill from the stage and a grazing rim) is computed in its fragment shader, so it adds no lights to the scene.
+// crowd.js: the paper cranes perched on the ropes of s10's ring (docs/js/ring.js). One InstancedMesh; the breath, the applause and the
+// heads that turn toward the cursor run in the vertex shader, and whoever the cursor brushes hops up, flaps and lands again.
 //
-//   const crowd = system.createCraneCrowd(arena.crowd, { count: 300 });   // place in the arena's frame
-//   arena.object.add(crowd.object);
-//   crowd.applaud();            // a ripple of wing flaps (a vote just landed); call again any time
-//   crowd.lookAt(x, y, z);      // the point the heads turn toward (arena space; e.g. the cursor on the stage plane)
-//   crowd.update(dt);           // every frame: the clock and the eased look target
-//   crowd.uniforms.uFill / uRim // the crowd's own fill and rim (linear colours x intensity), uFillDir (world, toward the light)
+//   const crowd = system.createCraneCrowd([{ at: [x, y, z], yaw, size, tone }]);  scene.add(crowd.object);
+//   crowd.applaud();            // a ripple of wing flaps, from x = 0 outward, and most of them hop
+//   crowd.lookAt(x, y, z);      // the point the heads turn toward (the object's space)
+//   crowd.startle(i, v);        // crane i jumps at v m/s; those next to it follow, less
+//   crowd.land();               // they come down onto their ropes from above, one after another
+//   crowd.update(dt);           // every frame
 //
-// Options: count (300), size (0.105: the front tier's crane scale in m, about its wingspan; the back tier is x0.75), seed.
-// Legibility: the classic crane silhouette (a puffed diamond body, wings raised ~44 deg, a neck blade reaching out ~48 deg
-// with the head hooked down at its tip, a tail blade ~42 deg to a point), 2-4 tones per part, turned near profile to the
-// camera; the front tier sparse (about 8 a side, so single cranes read), the back tiers packed, smaller and dimmer (a crowd).
-// Cost: 24 triangles a crane (7.2 k for 300), 3 draw calls, no extra lights or programs.
+// 24 triangles a crane, 1 draw call, no lights of its own: a warm wrap fill and a grazing rim in its fragment shader.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // the folded crane, ~1.3 units long, facing +z, resting on its belly point at the origin.
 // aPart: 0 body, 1 left wing (+x), 2 right wing, 3 neck + head, 4 tail; a per-facet tone (vertex colour) so every fold reads
@@ -54,7 +46,7 @@ function craneGeometry() {
 }
 
 const VERT_PARS = /* glsl */`
-attribute float aPart; attribute vec4 aCrane;     // x: ripple delay (s), y: look amount, z: phase, w: lag 0..1
+attribute float aPart, aFlap; attribute vec4 aCrane;     // x: ripple delay (s), y: look amount, z: phase, w: lag 0..1
 uniform float uTime; uniform float uClap; uniform vec3 uLook; uniform vec3 uLookLag;
 mat3 rotY(float a){ float c = cos(a), s = sin(a); return mat3(c,0,-s, 0,1,0, s,0,c); }
 mat3 rotZ(float a){ float c = cos(a), s = sin(a); return mat3(c,s,0, -s,c,0, 0,0,1); }
@@ -64,6 +56,7 @@ const VERT_BODY = /* glsl */`
   float tc = uTime - uClap - aCrane.x;
   float clap = tc > 0.0 ? exp(-tc * 1.6) * (0.5 + 0.5 * sin(tc * 22.0 - 1.57)) : 0.0;
   float idle = 0.06 * sin(uTime * 1.3 + aCrane.z);
+  clap += aFlap * (0.35 + 0.65 * sin(uTime * 34.0 + aCrane.z));
   mat3 R = mat3(1.0);
   if (aPart > 0.5 && aPart < 1.5) R = rotZ(-(idle + 0.9 * clap));                       // left wing about the ridge
   else if (aPart > 1.5 && aPart < 2.5) R = rotZ(idle + 0.9 * clap);                     // right wing
@@ -86,18 +79,15 @@ const FRAG_LIGHT = /* glsl */`
     totalEmissiveRadiance += diffuseColor.rgb * (uFill * wrap + uRim * rim);
   }`;
 
-const TIERS = 6;
+const G = 3.4, SINK = 1.15;                               // m/s², m/s: paper comes down slower than a bird would
 
 export class CraneCrowd {
-  constructor(sys, crowd, { count = 300, size = 0.105, seed = 7 } = {}) {
-    this.sys = sys; this.count = count; this.object = new THREE.Group(); this.object.name = 'paper.crowd';
-    let a = seed; const rnd = () => { a = (a * 16807) % 2147483647; return (a - 1) / 2147483646; };
-    const C = crowd || { left: [-1.2, -0.62], right: [0.62, 1.2], tiers: [0.05, 0.16, 0.27, 0.38, 0.49], z: [-0.45, -0.05] };
-    const geo = craneGeometry();
-    const mat = new THREE.MeshPhysicalMaterial({ color: '#f8f7f3', vertexColors: true, roughness: 0.8, sheen: 0.5, sheenColor: new THREE.Color('#fff3e0'), side: THREE.DoubleSide, flatShading: true, envMapIntensity: 0.6 });
+  constructor(sys, perches, { seed = 7 } = {}) {
+    const n = this.count = perches.length; let a = seed; const rnd = this._rnd = () => { a = (a * 16807) % 2147483647; return (a - 1) / 2147483646; };
+    const geo = craneGeometry(), mat = new THREE.MeshPhysicalMaterial({ color: '#f8f7f3', vertexColors: true, roughness: 0.8, sheen: 0.5, sheenColor: new THREE.Color('#fff3e0'), side: THREE.DoubleSide, flatShading: true, envMapIntensity: 0.6 });
     const U = this.uniforms = {
-      uTime: { value: 0 }, uClap: { value: -100 }, uLook: { value: new THREE.Vector3(0, 0.3, 0.6) }, uLookLag: { value: new THREE.Vector3(0, 0.3, 0.6) },
-      uFillDir: { value: new THREE.Vector3(0, 0.55, 1).normalize() }, uFill: { value: new THREE.Color('#fff1de').multiplyScalar(0.4) }, uRim: { value: new THREE.Color('#ffd2a0').multiplyScalar(0.4) },
+      uTime: { value: 0 }, uClap: { value: -100 }, uLook: { value: new THREE.Vector3(0, 0.3, -1.2) }, uLookLag: { value: new THREE.Vector3(0, 0.3, -1.2) },
+      uFillDir: { value: new THREE.Vector3(0, 0.8, 0.6).normalize() }, uFill: { value: new THREE.Color('#fff1de').multiplyScalar(0.4) }, uRim: { value: new THREE.Color('#ffd2a0').multiplyScalar(0.4) },
     };
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U);
@@ -106,60 +96,43 @@ export class CraneCrowd {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_PARS)
         .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FRAG_LIGHT);
     };
-    mat.customProgramCacheKey = () => 'aviva-cranes-v2';
-    const mesh = new THREE.InstancedMesh(geo, mat, count); mesh.name = 'crowd.cranes'; mesh.castShadow = false; mesh.receiveShadow = true;
-    const ac = new Float32Array(count * 4), m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), e = new THREE.Euler(), tone = new THREE.Color();
-    // six tiers in a band deeper and higher than arena.crowd's five, rows widening toward the back (with the view)
-    const yA = C.tiers[0], yB = C.tiers[C.tiers.length - 1] + 0.14, zA = C.z[1], zB = C.z[0] - 0.4, dz = (zA - zB) / (TIERS - 1), widen = 0.06;
-    const zBack = zB - dz / 2 - 0.02, felt = [], brass = [];
-    let n = 0;
-    for (const side of ['left', 'right']) {
-      const sgn = side === 'left' ? -1 : 1, xi = side === 'left' ? C.left[1] : C.right[0], xo = side === 'left' ? C.left[0] : C.right[1];
-      // the front tier sparse (single cranes read), the back ones packed: rows weighted by width and depth
-      const perSide = side === 'left' ? Math.floor(count / 2) : count - Math.floor(count / 2);
-      const wts = [...Array(TIERS)].map((_, t) => (Math.abs(xo - xi) + widen * t) * (1 + 0.6 * t)), wsum = wts.reduce((u, v) => u + v, 0);
-      const rows = wts.map((v) => Math.round(perSide * v / wsum)); rows[TIERS - 1] += perSide - rows.reduce((u, v) => u + v, 0);
-      for (let t = 0; t < TIERS; t++) {
-        const u = t / (TIERS - 1), y = yA + (yB - yA) * u, z = zA - dz * t, xe = xo + sgn * widen * t, cx = (xi + xe) / 2, w = Math.abs(xe - xi) + 0.08;
-        // the riser: solid felt from the pit to this step, back to the band's back wall; a brass nosing on its front edge
-        felt.push(new THREE.BoxGeometry(w, y + 0.045, z + dz / 2 - zBack).translate(cx, (y - 0.045) / 2, (z + dz / 2 + zBack) / 2));
-        brass.push(new THREE.BoxGeometry(w, 0.004, 0.005).translate(cx, y - 0.002, z + dz / 2 + 0.0015));
-        const nr = Math.max(0, rows[t]);
-        for (let k = 0; k < nr && n < count; k++, n++) {
-          const x = xi + (xe - xi) * ((k + 0.5 + (rnd() - 0.5) * 0.6) / nr);
-          p.set(x, y + 0.0005, z + (rnd() - 0.5) * 0.05);
-          const toStage = Math.atan2(-p.x, -p.z);                            // watch the lecterns: near profile to the camera
-          e.set((rnd() - 0.5) * 0.12, toStage + (rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.1); q.setFromEuler(e);
-          const k2 = size * (1 - 0.25 * u) * (0.9 + rnd() * 0.2); s.set(k2, k2, k2);
-          mesh.setMatrixAt(n, m.compose(p, q, s));
-          mesh.setColorAt(n, tone.setScalar((1 - 0.42 * u) * (0.92 + 0.08 * rnd())));   // the back rows sit further from the light
-          // the ripple starts at the stage edge and travels outward along the tiers
-          ac[n * 4] = Math.abs(x - xi) * 0.9 + t * 0.06 + rnd() * 0.05; ac[n * 4 + 1] = 0.55 + rnd() * 0.45; ac[n * 4 + 2] = rnd() * 6.28; ac[n * 4 + 3] = rnd();
-        }
-      }
-    }
+    mat.customProgramCacheKey = () => 'aviva-cranes-v3';
+    const mesh = this.object = new THREE.InstancedMesh(geo, mat, n); mesh.name = 'crowd.cranes'; mesh.frustumCulled = false;
+    const ac = new Float32Array(n * 4), tone = new THREE.Color();
+    this.birds = perches.map((p, i) => {
+      ac.set([Math.abs(p.at[0]) * 0.9 + rnd() * 0.12, 0.6 + rnd() * 0.4, rnd() * 6.28, rnd()], i * 4); mesh.setColorAt(i, tone.setScalar(p.tone ?? 1));
+      return { at: new THREE.Vector3(...p.at), yaw: p.yaw, turn: 0, roll: (rnd() - 0.5) * 0.12, size: p.size, h: 0, v: 0, wait: -1, next: 0 };
+    });
     geo.setAttribute('aCrane', new THREE.InstancedBufferAttribute(ac, 4));
-    mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.computeBoundingSphere();
-    this.mesh = mesh;
-    // the risers: ink felt (a soft sheen at grazing angles) with a brass nosing on each step, as the stage
-    this.risers = new THREE.Mesh(mergeGeometries(felt), new THREE.MeshPhysicalMaterial({ color: '#07061a', roughness: 1, sheen: 0.35, sheenColor: new THREE.Color('#2a2566'), sheenRoughness: 0.6, envMapIntensity: 0.05 }));
-    this.nosing = new THREE.Mesh(mergeGeometries(brass), new THREE.MeshPhysicalMaterial({ color: '#d4b06a', metalness: 1, roughness: 0.25 }));
-    this.risers.receiveShadow = true; this.risers.name = 'crowd.risers'; this.nosing.name = 'crowd.nosing';
-    this.object.add(this.risers, this.nosing, mesh);
-    this._look = new THREE.Vector3().copy(U.uLook.value);
+    this.flap = new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aFlap', this.flap);
+    this.birds.forEach((b, i) => this._place(b, i));
+    this._look = new THREE.Vector3().copy(U.uLook.value); this._shuffle = 2;
   }
-  /** a ripple of wing flaps through the crowd, from the stage outward (~1.3 s) */
-  applaud() { this.uniforms.uClap.value = this.uniforms.uTime.value; return this; }
-  /** where the heads turn (arena space) */
-  lookAt(x, y, z = 0.4) { this._look.set(x, y, z); return this; }
+  _place(b, i) {
+    const M = CraneCrowd.M ||= { m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), p: new THREE.Vector3(), s: new THREE.Vector3() };
+    M.q.setFromEuler(M.e.set(-0.35 * Math.min(1, b.h / 0.1), b.yaw + b.turn, b.roll)); this.object.setMatrixAt(i, M.m.compose(M.p.copy(b.at).setY(b.at.y + b.h), M.q, M.s.setScalar(b.size))); this.object.instanceMatrix.needsUpdate = true;
+  }
+  /** a ripple of wing flaps from the middle outward (~1.3 s), and most of them hop */
+  applaud() { this.uniforms.uClap.value = this.uniforms.uTime.value; for (const b of this.birds) if (this._rnd() < 0.7 && !b.h) { b.wait = Math.abs(b.at.x) * 0.9 + this._rnd() * 0.5; b.next = 0.35 + this._rnd() * 0.45; } return this; }
+  /** where the heads turn (the object's space) */
+  lookAt(x, y, z) { this._look.set(x, y, z); return this; }
+  land() { this.birds.forEach((b) => { b.h = 0.75 + this._rnd() * 0.75; b.v = -this._rnd() * 0.4; b.wait = -1; }); this.flap.array.fill(1); }
+  startle(i, v = 0.8) {
+    const b = this.birds[i]; if (b.h > 0 || b.v) return;
+    b.v = v; b.wait = -1; b.turn += (this._rnd() - 0.5) * 0.9 - b.turn * 0.6;
+    if (v > 0.5) for (const o of this.birds) if (o !== b && !o.h && o.wait < 0 && o.at.distanceTo(b.at) < 0.19) { o.wait = 0.05 + this._rnd() * 0.12; o.next = v * 0.5; }
+  }
   update(dt = 1 / 60) {
     const U = this.uniforms; U.uTime.value += dt;
     U.uLook.value.lerp(this._look, 1 - Math.exp(-dt * 6));           // eased
     U.uLookLag.value.lerp(U.uLook.value, 1 - Math.exp(-dt * 2));     // the slow ones
+    if ((this._shuffle -= dt) < 0) { this._shuffle = 1.2 + this._rnd() * 2.6; this.startle(Math.floor(this._rnd() * this.count), 0.28); }      // now and then one shifts its feet
+    this.birds.forEach((b, i) => {
+      if (b.wait >= 0 && (b.wait -= dt) < 0) this.startle(i, b.next);
+      if (b.v || b.h > 0) { b.v = Math.max(-SINK, b.v - G * dt); b.h += b.v * dt; if (b.h <= 0) { b.h = 0; b.v = 0; } this._place(b, i); }
+      const f = this.flap.array, to = b.h > 0.004 ? 1 : 0; if (Math.abs(f[i] - to) > 0.002) { f[i] += (to - f[i]) * (1 - Math.exp(-dt * (to ? 26 : 7))); this.flap.needsUpdate = true; }
+    });
     return this;
   }
-  dispose() {
-    for (const o of [this.mesh, this.risers, this.nosing]) { o.geometry.dispose(); o.material.dispose(); }
-    this.object.removeFromParent();
-  }
+  dispose() { this.object.geometry.dispose(); this.object.material.dispose(); this.object.removeFromParent(); }
 }

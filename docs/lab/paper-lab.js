@@ -74,8 +74,6 @@ const STATES = {
   herorestturn: 'hero=1&hyaw=16&light=letters',
   // the H2 fold-in on the intro clock (ic = E.intro.clock, s; H2 runs 0.4 -> 2.0; brief 3.5 s = ic 1.3)
   heroin: 'hero=1&ic=1.3&light=letters',
-  // s10 arena (T15): ink ground, the two lecterns in their spots, the board housing
-  arena: 'arena=1&cam=0,7,3.1&target=0,0.6,0&pos=0,0.5,-3&light=s10&ground=ink&floor=none',
   // s09 office after hours (T19): rfocus = the spotlit standee (-1 all), rlook = the point the standees turn to
   reviews: 'reviews=1&rfocus=3&rlook=0.45,0.3,1.1&cam=0,6,1.9&target=0,0.28,-0.15&pos=0,0.36,0.08&rot=0,-14,0&light=s09&key=0.55&env=0.22&bg=#120F45&contact=0',
   // s06 machine room (T27): the dot-matrix printer; pfeed = feed 0..1 (demo lines: the brief's entry titles, two stand-in doodles)
@@ -147,7 +145,7 @@ await paper.loadFloorPrint('../assets/logo/wordmark-floor.png').then((ok) => ok 
 const genMs = performance.now() - t0;
 
 let reviewsObj = null, printerObj = null, flockObj = null, gensObj = null, cleanupObj = null, printObj = null, objObj = null;
-let paint = null, pencilProp = null, stackObj = null, heroObj = null, heroStage = null, arenaObj = null, crowdObj = null; const letterSheets = [];
+let paint = null, pencilProp = null, stackObj = null, heroObj = null, heroStage = null; const letterSheets = [];
 async function ensurePaint() { if (!paint) { paint = await paper.createPaint(); sheet.attachPaint(paint); } return paint; }
 
 /* ------------------------------------------------------------------ apply */
@@ -302,15 +300,6 @@ async function apply(search) {
     if (P.has('rlook')) reviewsObj.lookAt(...vec('rlook')); else reviewsObj.lookAt(null);
     for (let i = 0; i < 120; i++) reviewsObj.update(1 / 60);   // settle the springs and the lights for a still
   } else if (reviewsObj) reviewsObj.object.visible = false;
-  if (num('arena', 0) > 0) {
-    if (!arenaObj) { arenaObj = paper.createArena({ demoSheets: true }); scene.add(arenaObj.object); }
-    if (num('crowd', 1) > 0 && !crowdObj) { crowdObj = paper.createCraneCrowd(arenaObj.crowd); arenaObj.object.add(crowdObj.object); }
-    if (crowdObj) {   // clap = seconds since applaud(); look = x,y of the heads' target
-      crowdObj.uniforms.uTime.value = 10; crowdObj.uniforms.uClap.value = P.has('clap') ? 10 - num('clap', 0) : -100;
-      const lk = vec('look', [0, 0.3, 0.6]); crowdObj.uniforms.uLook.value.set(...lk); crowdObj.uniforms.uLookLag.value.set(...lk);
-    }
-    arenaObj.object.visible = true; arenaObj.setSpot('A', num('spotA', 1)); arenaObj.setSpot('B', num('spotB', 1)); sheet.set({ visible: false });
-  } else if (arenaObj) arenaObj.object.visible = false;
   // the HB pencil prop: pencil=x,y,z,rx,ry,rz (the graphite point, world metres; degrees)
   const pz = str('pencil', '');
   if (pz) {

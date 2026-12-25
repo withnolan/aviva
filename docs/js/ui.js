@@ -338,7 +338,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       const k = grounds.keyUnder(Y, (pr * rulerH + ruler.offsetTop) / S.vh);
       if (k !== marker.__g) { marker.__g = k; if (k) marker.setAttribute('data-ground', k); else marker.removeAttribute('data-ground'); }
     }
-    ruler && ruler.classList.toggle('is-quiet', cur.key === 's11');      // the cards pass under it
+    ruler && ruler.classList.toggle('is-quiet', cur.key === 's10' || cur.key === 's11');      // the cranes and the cards pass under it
     // hint: hidden in s13–s15, dimmed while moving fast or during a hand-over
     const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || cur.key === 's10' || (cur.key === 's11' && cur.raw < 0) || (cur.key === 's12' && cur.p > 2.2) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
@@ -392,7 +392,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   const revItems = [...document.querySelectorAll('.reviews .review')];   // T19
   let revShown = -2;
   const hint09 = $('#s09-hint');
-  const s10 = S.byKey('s10'), lb10 = $('#s10-lb'), labs10 = [$('.s10__label--a'), $('.s10__label--b')].filter(Boolean);   // T16
+  const s10 = S.byKey('s10'), stage10 = $('#s10-stage'), vote10 = $('.s10__vote');
   // T37: s13b, the session count. The h3 ticks as the debris lands (choreo's ctx.clean.n; the final value at once on
   // the static page and in reduced motion); the body line follows the final count; the total is announced once
   const s13b = S.byKey('s13b'), count13b = $('#s13b-h3'), sr13b = $('#s13b-sr');
@@ -480,14 +480,12 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
         if (v > 0.9) E.cues.dogEarSeen = true;
       }
     }
-    // T16: the arena's leaderboard fills the board's window; the response labels stand over their sheets
-    if (near(s10) && lb10) {
-      const Ar = world && world.ctx && world.ctx.arena, on = !!(Ar && Ar.on);
-      if (on !== lb10.__arena) { lb10.__arena = on; lb10.classList.toggle('is-arena', on); for (const l of labs10) l.classList.toggle('is-arena', on); }
-      if (on) {
-        setVar(lb10, '--bx', Ar.win.x.toFixed(1) + 'px'); setVar(lb10, '--by', Ar.win.y.toFixed(1) + 'px');
-        labs10.forEach((l, i) => { const P = Ar.lab[i ? 'B' : 'A']; setVar(l, '--lx', P.x.toFixed(1) + 'px'); setVar(l, '--ly', P.y.toFixed(1) + 'px'); });
-      }
+    // s10: the words stand on the ring's things: the scoreboard's window, the hanging card, the pads over the sheets (px)
+    if (near(s10) && stage10) {
+      const Ar = world && world.ctx && world.ctx.arena, on = !!(Ar && Ar.on && Ar.card.w);
+      if (on !== stage10.__ring) { stage10.__ring = on; stage10.classList.toggle('is-ring', on); }
+      if (on) for (const [k, v] of [['board-x', Ar.win.x], ['board-y', Ar.win.y], ['board-w', Ar.win.w], ['board-h', Ar.win.h], ['card-x', Ar.card.x], ['card-y', Ar.card.y], ['card-w', Ar.card.w], ['card-h', Ar.card.h],
+        ['a-x', Ar.lab.A.x], ['a-y', Ar.lab.A.y], ['b-x', Ar.lab.B.x], ['b-y', Ar.lab.B.y], ['vote-y', vote10 ? vote10.offsetTop : 0]]) setVar(stage10, '--' + k, v.toFixed(1) + 'px');
     }
     if (near(s08) && genLabels.length && world && world.ctx && world.ctx.gens) {
       const G = world.ctx.gens, gone = Math.max(0, s08.raw - (s08.len - 1)) * vh;   // the stage's own way up (the points are on screen)

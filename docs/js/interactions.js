@@ -353,6 +353,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   const showRes = (k) => { for (const n in res) if (res[n]) res[n].hidden = n !== k; };
   const board = lb ? createSplitFlap(lb, { reduce: () => reduce }) : null;
   const showBoard = () => { if (!lb) return; const first = lb.hidden; lb.hidden = false; board && (first ? setTimeout(() => board.show(), 120) : board.show()); };
+  for (const b of votes) for (const [ev, on] of [['pointerenter', 1], ['focus', 1], ['pointerleave', 0], ['blur', 0]]) b.addEventListener(ev, () => { E.arena.hot = on ? b.dataset.vote.toUpperCase() : null; world && world.markDirty(); });      // that corner's lamp comes up
   for (const b of votes) b.addEventListener('click', () => {
     const V = E.arena;
     if (V.busy) return;

@@ -19,6 +19,7 @@ import { createEvening } from './evening.js';
 import { createTheatre } from './theatre.js';
 import { createInkBackdrop } from './props.js';
 import { createInk } from './ink.js';
+import { createRing } from './ring.js';
 import { createPortrait, createLineup } from './portrait.js';
 import { E, isAnimating } from './events.js';
 import { FEATURES, FLAGS } from './config.js';
@@ -82,16 +83,10 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     let flock = null;
     try { flock = paper.raw && paper.raw.createFlock ? paper.raw.createFlock({ count: 24, size: 1.2, speed: 2.3, pitch: 0.55 }) : null; } catch (e) { console.warn('[aviva] flock:', e && e.message); }
     if (flock) { flock.object.visible = false; stage.scene.add(flock.object); }
-    // s10 (T15/T16): the arena and its audience of cranes (no downloads: built here, compiled behind the loader)
+    // s10: the ring, and the cranes on its ropes
     await breathe();
-    let arena = null;
-    try {
-      if (paper.raw && paper.raw.createArena) {
-        arena = paper.raw.createArena({ demoSheets: false });
-        if (paper.raw.createCraneCrowd) { arena.crowdSet = paper.raw.createCraneCrowd(arena.crowd, { count: 300 }); arena.object.add(arena.crowdSet.object); }
-        arena.object.visible = false; stage.scene.add(arena.object);
-      }
-    } catch (e) { console.warn('[aviva] arena:', e && e.message); arena = null; }
+    const ring = paper.raw ? createRing(paper.raw) : null;
+    if (ring) stage.scene.add(ring.object);
     const inkBack = createInkBackdrop();                    // s09 (T19): the ink room's gradient
     stage.scene.add(inkBack);
     // s02: the point light the cursor slides along the 0.1 mm edge (always in the scene at intensity 0 elsewhere: the light
@@ -112,9 +107,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const springs = new Springs(state);
     springs.direct = reduced;
     const props = { wall, line: wall.line, inkBack };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, arena, gallery, wood, hall, eve, ink } });
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, ring, gallery, wood, hall, eve, ink } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
-    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, eve, ink, props, paint, state, springs, choreo };
+    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, eve, ink, ring, props, paint, state, springs, choreo };
   }
 
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
@@ -300,7 +295,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     await each(w.bench.object); await each(w.desk.object);
     await landed();
     // the photographed sets, in scroll order; without its pictures a section plays on the plain dark ground
-    for (const set of [w.bench, w.desk, p.wall, w.ink, w.hall, w.eve, w.wood]) try { await set.load(r); dirty = Math.max(dirty, 1); } catch (e) { console.warn('[aviva] set:', e && e.message); }
+    for (const set of [w.bench, w.desk, p.wall, w.ink, w.hall, w.ring, w.eve, w.wood].filter(Boolean)) try { await set.load(r); dirty = Math.max(dirty, 1); } catch (e) { console.warn('[aviva] set:', e && e.message); }
     try { w.paper.ensureMacro(); } catch { /* optional: s07's fibres */ }
     await each(p.wall.object); await each(p.line.group);
     try { await r.compileAsync(lensScene, stage.camera); } catch { /* built on first use */ }

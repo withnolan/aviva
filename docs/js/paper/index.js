@@ -19,7 +19,6 @@ import { ContactShadows } from './contact.js';
 import { Sheet } from './sheet.js';
 import { Stack } from './stack.js';
 import { Letters, LETTER_LAYOUT } from './letters.js';
-import { Arena } from './arena.js';
 import { CraneCrowd } from './crowd.js';
 import { ReviewSet } from './reviews.js';
 import { Printer } from './printer.js';
@@ -34,7 +33,6 @@ import * as folds from './folds.js';
 export { LIGHT_PRESETS, blendPresets, folds, Sheet, Stack };
 export { createPencil } from './pencil.js';
 export { Letters, LETTER_LAYOUT } from './letters.js';
-export { Arena, ARENA } from './arena.js';
 export { CraneCrowd } from './crowd.js';
 export { ReviewSet, REVIEWERS } from './reviews.js';
 export { Printer } from './printer.js';
@@ -161,9 +159,8 @@ export async function createPaperSystem(renderer, opts = {}) {
     createStack(o = {}) { return new Stack(sys, o); },
     /** the hero: AVIVA in five folded sheets + the graphite "4" (letters.js; brief 10.3) */
     createLetters(o = {}) { return new Letters(sys, o); },
-    /** the s10 arena (arena.js; T15): stage, lecterns A / B with easels, spotlight cones, the board housing */
-    /** the s10 audience (crowd.js; T16): 300 instanced cranes, applaud(), lookAt(), update(dt) */
-    createCraneCrowd(crowd, o = {}) { return new CraneCrowd(sys, crowd, o); },
+    /** the cranes on s10's ropes (crowd.js): applaud(), lookAt(), startle(i), land(), update(dt) */
+    createCraneCrowd(perches, o = {}) { return new CraneCrowd(sys, perches, o); },
     /** the s09 office after hours (reviews.js; T19): six card standees with feet, downlights, tent cards; lookAt(), focus(i), hit() */
     createReviewSet(o = {}) { return new ReviewSet(sys, o); },
     /** the s06 dot-matrix printer (printer.js; T27): fanfold strip, zig-zag pile; feed(p), setContent({ entries, spacing }) */
@@ -180,7 +177,6 @@ export async function createPaperSystem(renderer, opts = {}) {
     createObjViewer(o = {}) { return new ObjViewer(sys, o); },
     /** the s06b crease relief (relief.js; T30): the dart's 7 creases as relief on a sheet; set({ draw, k }), preview(n, t), pick(ray), update(dt) */
     createCreaseRelief(sheet, o = {}) { return new CreaseRelief(sheet, o); },
-    createArena(o = {}) { return new Arena(sys, o); },
     stacks: new Set(),
     _forget(s) { sheets.delete(s); },
 

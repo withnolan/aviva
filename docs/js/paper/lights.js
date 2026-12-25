@@ -67,8 +67,8 @@ export const LIGHT_PRESETS = {
   s08: P({ key: { intensity: 0.31, color: '#f2f4ff' }, back: { dir: D(0.05, 0.3, -1), intensity: 1.88, color: '#e9efff' }, fill: { intensity: 0.12 }, env: 0.29, contact: { contact: 0, mid: 0, soft: 0 } }),
   // s09 evening on ink: soft overhead key + low back-light
   s09: P({ key: { dir: D(-0.15, 0.95, 0.25), dist: 1.6, intensity: 1.12, color: '#fff4e6', softness: 9 }, back: { dir: D(0, -0.15, -1), intensity: 0.62 }, fill: { intensity: 0.1 }, env: 0.35 }),
-  // s10 a fair fight: two identical soft spots (the developer duplicates the key per sheet if needed)
-  s10: P({ key: { dir: D(0, 0.88, 0.47), dist: 1.1, intensity: 1.15, angle: 0.95, softness: 8 }, fill: { intensity: 0.1 }, env: 0.32 }),
+  // s10 the ring's lamps: warm, from over the visitor's head
+  s10: P({ key: { dir: D(0, 0.80, 0.60), dist: 1.6, intensity: 1.42, angle: 0.95, softness: 8, color: '#ffe6c4' }, fill: { intensity: 0.16 }, env: 0.30 }),
   // s11 catalogue / s12 the print room: neutral, crisp
   s11: P({ exposure: 0.86 }),
   s12: P({ key: { dir: D(-0.52, 0.62, 0.60), dist: 3, angle: 0.5, color: '#fffdf8', intensity: 1.55, softness: 3 }, fill: { intensity: 0.14 }, env: 0.36, exposure: 0.88 }),
