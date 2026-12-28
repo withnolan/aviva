@@ -20,6 +20,7 @@ export const SECTIONS = [
   { id: 's06-release-notes', key: 's06', len: 4, pin: false },
   { id: 's06b-roadmap', key: 's06b', len: 1.5, pin: true },   // T30: the crease pattern (sec--hold: pinned all 1.5 vh)
   { id: 's07-surface', key: 's07', len: 5.2, pin: true },
+  { id: 's07b-unlearning', key: 's07b', len: 2.6, pin: true, ink: true },   // the shredder (shred.js)
   { id: 's08-afterlife', key: 's08', len: 3, pin: true, ink: true },        // T34: the generations stage (pinned)
   { id: 's09-reviews', key: 's09', len: 4, pin: false, ink: true },
   { id: 's10-arena', key: 's10', len: 3, pin: true, ink: true },
@@ -32,7 +33,7 @@ export const SECTIONS = [
 ];
 
 // Nav groups (brief 3.0): SHEET covers s01–s04, SPECS s05–s11, SIZES s12, PAPER s13–s15.
-export const NAV_GROUP = { s01: 0, s02: 0, s03: 0, s04: 0, s05: 1, s06: 1, s06b: 1, s07: 1, s08: 1, s09: 1, s10: 1, s11: 1, s12: 2, s13: 3, s13b: 3, s14: 3, s15: 3 };
+export const NAV_GROUP = { s01: 0, s02: 0, s03: 0, s04: 0, s05: 1, s06: 1, s06b: 1, s07: 1, s07b: 1, s08: 1, s09: 1, s10: 1, s11: 1, s12: 2, s13: 3, s13b: 3, s14: 3, s15: 3 };
 
 // Query flags (for testing): ?nogl forces the static page, ?paper=placeholder uses the stand-in sheet instead of the
 // visual-designer's module, ?debug exposes window.__aviva and logs timings, ?nointro shortens the loader.

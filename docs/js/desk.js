@@ -33,7 +33,7 @@ export function createDesk() {
     object, ready: false,
     async load(renderer) {
       const T = await Promise.all(['desk-lamp', 'desk-shade', 'desk-uv'].map(picture));
-      for (const t of T) { renderer.initTexture(t); await new Promise((res) => requestAnimationFrame(res)); }
+      for (const t of T) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; renderer.initTexture(t); await new Promise((res) => requestAnimationFrame(res)); }      // always seen at about their own size: smaller copies would only soften them
       [U.tLamp.value, U.tShade.value, U.tUV.value] = T; api.ready = true;
     },
     set({ lamp, uv, fade, sheet, ground }) { U.uLit.value.set(lamp, uv, fade, sheet * (1 - uv)); U.uGroundS.value.copy(ground).convertLinearToSRGB(); },
