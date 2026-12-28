@@ -496,7 +496,9 @@
 /* ======================= s07b · machine unlearning (shred.js) ======================= */
 .s07b__copy { top: 50%; left: var(--gutter); width: min(380px, 27vw); transform: translateY(-50%); }
 .s07b__copy .h2 { margin-bottom: var(--space-4); }
-.s07b__copy .body, .s07b__spec { color: var(--text-muted); }
+/* in 3D the headline is printed on the page that is about to be shredded */
+@media (min-width: 601px) and (min-aspect-ratio: 4/5) { html.js:not(.no-webgl):not(.reduce-motion) .s07b__copy .h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; } }
+.s07b__spec { color: var(--text-muted); }
 .s07b__spec { margin-top: var(--space-4); padding-top: var(--space-3); border-top: var(--line-strong); }
 .s07b__hint { top: 66%; left: calc(50% + var(--vh100) * 0.46); color: var(--text); }
 .s07b__hint::before { content: ""; display: inline-block; width: 34px; height: 1px; margin-right: 12px; vertical-align: middle; background: currentColor; opacity: 0.6; }

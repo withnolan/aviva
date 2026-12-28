@@ -152,7 +152,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   ctx.port = { on: false, y: 107, sel: 0, rk: 0, t: 0, busy: false, px: 0, py: 0, dom: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], hint: { x: 0, y: 0 }, ream: { x: 0, y: 0 } };
   const _pp = new THREE.Vector3(), _pq = new THREE.Quaternion(), _pv = new THREE.Vector3(), _psc = {};
   const _pf = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  ctx.shred = { on: false, drop: 0, flow: false, words: 0, busy: false };      // s07b's shredder: down from above, feeding, the words behind the strips
+  ctx.shred = { on: false, drop: 0, pan: 0, hold: false, flow: false, words: 0, busy: false };      // s07b's shredder: down from above, how low it hangs, a page waiting, feeding, the words behind the strips
   ctx.ink = { on: false, S: null, lx: 0, ly: 0 };                           // s07's drop of ink (ink.js): the shot this frame, and the cursor, a little behind (apply)
   const _bq = new THREE.Quaternion();
 
@@ -319,7 +319,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     },
     s07(S, p) {
       const R = ctx.reduce;
-      const dolly = R ? (p > 0.6 ? 1 : 0) : seg(p, 0, 1.2, ease.inOut), back = R ? (p > 4.6 ? 1 : 0) : seg(p, 4.7, 5.15, ease.out);
+      const dolly = R ? (p > 0.6 ? 1 : 0) : seg(p, 0, 1.2, ease.inOut), back = R ? (p > 4.6 ? 1 : 0) : seg(p, 4.62, 5.15, ease.out), far = ctx.M || !shred;
       // 2-4.8 vh: the drop has a camera of its own (ink.js), which leaves from the sheet's view and ends inside the drop; the calm
       // version shows two stills, the splash in the air and the soaked paper
       const K = ctx.ink; K.S = R ? { ...inkShot(p < 3.3 ? 2.84 : 4.1), alpha: 1 } : inkShot(p);
@@ -327,21 +327,24 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (K.on && !R && p > 2.06) ctx.loop = true;
       ctx.s07 = p < 0.6 ? 0 : p < 2.4 ? 1 : p < 3.3 ? 2 : p < 4.6 ? 3 : 4;      // the reduced-motion cross-dissolve steps
       if (p < 4.6) S.many('A.', { on: K.on && K.S.alpha > 0.999 ? 0 : 1, op: 1, x: 50 - (E.loupe.x - 0.5) * 8 * seg(p, 1.2, 1.4), y: 50, size: lerp(60, 420, dolly), rx: 0, ry: 0, rz: 0, macro: seg(p, 0.6, 1.2), dot: 0, trans: 0.24 });
-      else S.many('A.', { on: back > 0 ? 1 : 0, op: R ? 1 : seg(p, 4.7, 4.95), x: 50, y: lerp(44, ctx.M ? 26 : 32, back), size: ctx.M ? 22 : 30, rx: 0, ry: 0, rz: 0, macro: 0, dot: seg(p, 4.8, 5), trans: 0.36 });      // and out of the ink comes a white sheet
+      else S.many('A.', { on: back > 0 ? 1 : 0, op: 1, x: 50, y: lerp(128, ctx.M ? 26 : far ? 32 : 50, back), size: ctx.M ? 22 : far ? 30 : 62, rx: lerp(40, 5, back), ry: far ? 0 : lerp(-44, 1, back), rz: lerp(-14, 1.5, back), macro: 0, dot: 1, bend: 4, trans: 0.3 });      // and out of the ink rises a white sheet, in a light low on the left
       S.set('cam.fov', R ? (p < 0.6 || p > 4.6 ? 30 : 22) : kf(p, [[0, 30], [1.2, 22], [2.1, 22], [2.3, 30]]));
-      S.set('bg.ink', p >= 4.4 ? 1 : 0); S.setEnum('ground', p >= 4.4 ? 'ink' : 'paper');
+      S.set('bg.ink', p >= 4.4 ? 1 : 0); S.set('bg.grad', seg(p, 4.6, 5)); S.setEnum('ground', p >= 4.4 ? 'ink' : 'paper');
       const toInk = seg(p, 4.3, 4.7);
-      S.light('s07', 1 - toInk); S.light('s08', toInk);
+      S.light('s07', 1 - toInk); S.light('s06b', 0.62 * toInk); S.light('s08', 0.38 * toInk);
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
     },
     s07b(S, p) {
-      // the sheet goes up past the machine and comes back down into it with all the others; at the end the last strips fall and the words stand free
-      const live = !!shred && !ctx.M, up = seg(p, 0, 0.42), Sh = ctx.shred;
-      S.many('A.', { on: live && up > 0.99 ? 0 : 1, op: 1, x: 50, y: live ? lerp(32, -38, ease.in(up)) : 32, size: live ? lerp(30, 61, up) : 30, rx: 0, ry: 0, rz: 0, macro: 0, dot: 1, trans: 0.36 });
-      Sh.on = live && p > 0.04 && p < 2.6; Sh.drop = seg(p, 0.08, 0.5, ease.out) * (1 - seg(p, 2.25, 2.58, ease.in)); Sh.words = p > 0.5 ? 1 - seg(p, 2.25, 2.5) : 0; Sh.free = ctx.reduce || p > 2.02; Sh.flow = Sh.on && !ctx.reduce && p > 0.5 && p < 2.02;
+      // the sheet goes up and comes back down with the headline on it, to wait at the shredder's slot (hold); then it goes in, all the others after it,
+      // and the view sinks with them (pan) to where the strips fall; at the end the last ones are gone and the words stand free
+      const live = !!shred && !ctx.M, up = seg(p, 0.26, 0.62, ease.linear), Sh = ctx.shred;
+      S.many('A.', { on: live && up > 0.99 ? 0 : 1, op: 1, x: 50, y: live ? lerp(50, -48, ease.in(up)) : 32, size: live ? 62 : 30, rx: 5, ry: live ? lerp(1, 13, seg(p, 0, 0.62)) : 0, rz: 1.5, macro: 0, dot: 1, bend: 4, trans: 0.3 });
+      p -= 0.3;                                                          // the shredder's own time
+      Sh.on = live && p > 0.04 && p < 3.0; Sh.drop = seg(p, 0.12, 0.45, ease.out) * (1 - seg(p, 2.65, 2.98, ease.in)); Sh.words = p > 0.9 ? 1 - seg(p, 2.65, 2.9) : 0; Sh.free = ctx.reduce || p > 2.42;
+      Sh.hold = p > 0.3 && p < 2.42 && !ctx.reduce; Sh.flow = Sh.on && !ctx.reduce && p > 0.92 && p < 2.42; Sh.pan = ctx.reduce ? 0 : -0.205 * (1 - seg(p, 0.86, 1.4, ease.inOut));
       if (Sh.on && !ctx.reduce && (Sh.flow || Sh.busy)) ctx.loop = true;
-      S.set('cam.fov', 30); S.set('bg.ink', 1); S.set('bg.grad', seg(p, 0, 0.4) * (1 - seg(p, 2.2, 2.6))); S.setEnum('ground', 'ink');
-      S.light('s08', 1); S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
+      S.set('cam.fov', 30); S.set('bg.ink', 1); S.set('bg.grad', 1 - seg(p, 2.6, 3.0)); S.setEnum('ground', 'ink');
+      S.light('s06b', 0.62); S.light('s08', 0.38); S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
     },
     s08(S, p) {
       const M = ctx.M;
@@ -865,8 +868,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     if (shred) {
       const Sh = ctx.shred, P = E.pointer;
       if (shred.object.visible = Sh.on && shred.ready) {
-        shred.step(dt, { flow: Sh.flow, at: P.on && !ctx.reduce ? [P.nx, -P.ny] : null }); Sh.busy = shred.busy;
-        shred.set({ camera, aspect: size.aspect, drop: Sh.drop, fade: Sh.words, free: Sh.free });
+        shred.step(dt, { hold: Sh.hold, flow: Sh.flow, at: P.on && !ctx.reduce ? [P.nx, -P.ny] : null }); Sh.busy = shred.busy;
+        shred.set({ camera, aspect: size.aspect, drop: Sh.drop, pan: Sh.pan, fade: Sh.words, free: Sh.free });
       }
     }
 
