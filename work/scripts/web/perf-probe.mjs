@@ -12,6 +12,6 @@ await page.addInitScript(() => {
 });
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForTimeout(20000);
-const st = await page.evaluate(() => ({ ready: window.__aviva.ready, mm: document.getElementById('loader-mm')?.textContent, cls: document.getElementById('s00-loader')?.className }));
+const st = await page.evaluate(() => ({ ready: window.__aviva.ready, mm: document.getElementById('loader-g')?.textContent, cls: document.getElementById('s00-loader')?.className }));
 console.log(JSON.stringify(st));
 await browser.close();

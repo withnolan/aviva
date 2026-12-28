@@ -48,6 +48,7 @@
   </script>
 
   <!-- the opening's rendered room (js/gallery.js): fetched early, before the scripts ask for it -->
+  <link rel="preload" as="image" href="assets/sets/hero-dusk.webp" fetchpriority="high">
   <link rel="preload" as="image" href="assets/sets/hero-full.webp" crossorigin="anonymous">
   <link rel="preload" as="image" href="assets/sets/hero-empty.webp" crossorigin="anonymous">
   <link rel="preload" as="image" href="assets/sets/hero-letters.webp" crossorigin="anonymous">
@@ -131,10 +132,17 @@
     </div>
   </div>
 
-  <!-- s00: the loader. A construction drawing of the five letters (loader-drawing.js), registered to where they land. -->
+  <!-- s00: the loader. The opening's room before sunrise; the sun comes in from the left as the page loads (main.js createLoader), and
+       at the end it is the very picture the 3D scene opens with (gallery.js). -->
   <div class="loader" id="s00-loader" aria-hidden="true">
-    <span class="loader__counter" id="loader-counter" data-copy="s00.counter"><span id="loader-mm">000</span> mm</span>
-    <p class="loader__label" id="loader-label" data-copy="s00.label">LOADING WEIGHTS</p>
+    <div class="loader__room">
+      <div class="loader__pic"><img src="assets/sets/hero-dusk.webp" alt="" fetchpriority="high" decoding="async"></div>
+      <div class="loader__sun"><div class="loader__pic">
+        <img src="assets/sets/hero-full.webp" alt="" crossorigin="anonymous" decoding="async">
+        <img class="loader__letters" src="assets/sets/hero-letters.webp" alt="" crossorigin="anonymous" decoding="async">
+      </div></div>
+    </div>
+    <p class="loader__label" id="loader-label"><span data-copy="s00.label">LOADING WEIGHTS</span> <span id="loader-g">0.00</span> g</p>
   </div>
   <p class="sr-only" id="loader-sr" aria-live="polite"></p>
 
@@ -173,7 +181,7 @@
     <span id="top" class="anchor-top"></span>
 
     <!-- s01 · Every great product… -->
-    <section class="sec sec--pin sec--hold" id="s01-hero" data-sec="s01" data-ground="dusk" style="--len:2" aria-labelledby="s01-h1">
+    <section class="sec sec--pin sec--hold" id="s01-hero" data-sec="s01" data-ground="dusk" data-pace="0:0 0.6:0.75 1.1:1 2:1.9" style="--len:1.9" aria-labelledby="s01-h1">
       <div class="stage hero">
         <p class="eyebrow hero__eyebrow" data-copy="s01.eyebrow" data-intro="l1">INTRODUCING AVIVA A4 · NOW WITH AI</p>
         <h1 class="hero__h1" id="s01-h1" data-copy-m="s01.h1.m" data-at="-1" data-until="2.01">
@@ -182,13 +190,6 @@
         </h1>
         <p class="sr-only" data-copy="s01.letters.sr">Five folded sheets of paper stand in a row and spell AVIVA: tents for the A’s, valley folds for the V’s and one sheet seen edge-on for the I. A 4 stands beside the last A.</p>
         <p class="hero__merge micro" data-copy="s01.merge" data-at="0.6" data-until="1.3">MIXTURE OF SHEETS: 1 OF 5 ACTIVE</p>
-        <div class="hero__folds" id="hero-folds" aria-hidden="true">
-          <p class="fold-l micro"><svg class="fold-l__ln fold-l__ln--m" viewBox="0 0 28 2"><line x1="0" y1="1" x2="28" y2="1"/></svg><span data-copy="s00.fold.a">MOUNTAIN</span></p>
-          <p class="fold-l micro"><svg class="fold-l__ln fold-l__ln--v" viewBox="0 0 28 2"><line x1="0" y1="1" x2="28" y2="1"/></svg><span data-copy="s00.fold.v">VALLEY</span></p>
-          <p class="fold-l micro"><svg class="fold-l__ln" viewBox="0 0 28 2"><line x1="0" y1="1" x2="28" y2="1"/></svg><span data-copy="s00.fold.i">EDGE-ON</span></p>
-          <p class="fold-l micro"><svg class="fold-l__ln fold-l__ln--v" viewBox="0 0 28 2"><line x1="0" y1="1" x2="28" y2="1"/></svg><span>VALLEY</span></p>
-          <p class="fold-l micro"><svg class="fold-l__ln fold-l__ln--m" viewBox="0 0 28 2"><line x1="0" y1="1" x2="28" y2="1"/></svg><span>MOUNTAIN</span></p>
-        </div>
         <div class="hero__foot" data-intro="foot">
           <p class="hero__side" data-copy="s01.side">AVIVA A4. Pre-trained on trees.</p>
           <p class="hero__spec label" data-copy="s01.spec">210 × 297 mm · 80 g/m² · 0.1 mm</p>
@@ -200,7 +201,7 @@
     </section>
 
     <!-- s02 · 0.1 mm. -->
-    <section class="sec sec--pin sec--hold" id="s02-thin" data-sec="s02" data-ground="night" style="--len:3.4" aria-labelledby="s02-h2">
+    <section class="sec sec--pin sec--hold" id="s02-thin" data-sec="s02" data-ground="night" data-pace="0:0 0.2:0.2 0.7:1 1.7:2 2.6:2.55 3.4:3.35" style="--len:3.35" aria-labelledby="s02-h2">
       <div class="stage">
         <h2 class="s02__h2 display-s" id="s02-h2" data-copy="s02.h2" data-at="0.35" data-until="0.85" data-split>0.1&nbsp;mm.</h2>
         <p class="sr-only" data-copy="s02.mic.sr">A micrometer closes on the edge of the sheet and reads 0.10 millimetres.</p>
@@ -211,7 +212,7 @@
     </section>
 
     <!-- s03 · Intelligence not included. -->
-    <section class="sec sec--pin sec--hold" id="s03-intelligence" data-sec="s03" data-ground="night" data-pace="0:0 1:1 5:2.6 7:4.6" style="--len:4.6" aria-labelledby="s03-h2">
+    <section class="sec sec--pin sec--hold" id="s03-intelligence" data-sec="s03" data-ground="night" data-pace="0:0 0.85:0.85 5:1.7 5.6:2.55 6.5:2.95 7:3.55" style="--len:3.55" aria-labelledby="s03-h2">
       <div class="stage s03" id="s03-stage">
         <div class="s03__head" data-at="0.15" data-until="5.25">
           <p class="eyebrow" data-copy="s03.eyebrow">AVIVA INTELLIGENCE</p>
@@ -275,7 +276,7 @@
     </section>
 
     <!-- s04 · 4.99 g / Selected outputs -->
-    <section class="sec sec--pin sec--hold" id="s04-outputs" data-sec="s04" data-ground="clay" data-pace="0:0 0.9:0.9 2.3:1.6 8:7.3" style="--len:7.3" aria-labelledby="s04-h2">
+    <section class="sec sec--pin sec--hold" id="s04-outputs" data-sec="s04" data-ground="clay" data-pace="0:0 0.9:0.9 2.3:1.6 3.2:2.6 7.3:6.5 8:7.5" style="--len:7.5" aria-labelledby="s04-h2">
       <div class="stage s04">
         <h2 class="sr-only" data-copy="s04.giant" data-gl-text="4.99 g">4.99 grams</h2>
         <div class="s04__intro" data-at="0.25" data-until="2.42">
@@ -359,7 +360,7 @@
     </section>
 
     <!-- s05 · Halve it. / Distil it. -->
-    <section class="sec sec--pin sec--hold" id="s05-architecture" data-sec="s05" data-ground="blueprint" style="--len:5" aria-labelledby="s05-h2">
+    <section class="sec sec--pin sec--hold" id="s05-architecture" data-sec="s05" data-ground="blueprint" data-pace="0:0 0.4:0.4 1.3:1.1 1.9:1.65 2.5:2.15 2.8:2.4 3.4:2.9 3.75:3.25 4.05:3.4 4.75:4.5 5:4.75" style="--len:4.75" aria-labelledby="s05-h2">
       <div class="stage s05" id="s05-stage">
         <div class="s05__claim" data-at="0.1" data-until="1.6">
           <p class="eyebrow" data-copy="s05.eyebrow">ARCHITECTURE</p>
@@ -520,7 +521,7 @@
 
     <!-- s06b · Roadmap. (T30: the crease pattern. The relief is 3D (paper/relief.js); the notation is T29's SVG, registered
          over the sheet by interactions.js; the fold numbers are buttons) -->
-    <section class="sec sec--pin sec--hold" id="s06b-roadmap" data-sec="s06b" data-ground="cream" style="--len:1.5" aria-labelledby="s06b-h3">
+    <section class="sec sec--pin sec--hold" id="s06b-roadmap" data-sec="s06b" data-ground="cream" data-pace="0:0 0.2:0.2 1.1:0.75 1.5:1.15" style="--len:1.15" aria-labelledby="s06b-h3">
       <div class="stage s06b" id="s06b-stage">
         <div class="s06b__copy" data-at="0.05" data-until="1.42">
           <p class="eyebrow" data-copy="s06b.eyebrow">ROADMAP</p>
@@ -549,7 +550,7 @@
       </div>
     </section>
     <!-- s07 · Macro → absorption → The Bleed -->
-    <section class="sec sec--pin" id="s07-surface" data-sec="s07" style="--len:5.2" aria-labelledby="s07-h2">
+    <section class="sec sec--pin" id="s07-surface" data-sec="s07" data-pace="0:0 0.4:0.4 1.2:0.95 2:1.5 2.56:2.2 3.3:3.9 3.85:4.5 4.2:4.9 4.64:5.5 5.2:6.1" style="--len:6.1" aria-labelledby="s07-h2">
       <div class="stage s07" id="s07-stage">
         <div class="s07__head" data-at="0.35" data-until="2.0">
           <p class="eyebrow" data-copy="s07.eyebrow">MATERIALS</p>
@@ -568,11 +569,12 @@
 
         <p class="s07__drop micro" data-copy="s07.drop" data-at="2.3" data-until="2.56">ONE DROP OF INK</p>
         <p class="sr-only" data-copy="s07.pipette.sr">One drop of ink falls, splashes and soaks away along the fibres, until everything is ink.</p>
-        <p class="s07__hint micro" data-at="3.5" data-until="4.15" aria-hidden="true" data-copy="s07.ink.hint">MOVE THE CURSOR. THE INK WILL FOLLOW.</p>
-        <div class="s07__abs" data-at="3.45" data-until="4.25">
+        <p class="s07__hint micro" data-at="2.7" data-until="3.25" aria-hidden="true" data-copy="s07.splash.hint">STOP SCROLLING AND IT WAITS. <br>MOVE THE CURSOR TO WALK ROUND IT.</p>
+        <div class="s07__abs" data-at="3.5" data-until="4.25">
           <p class="eyebrow" data-copy="s07.abs.eyebrow">ABSORPTION VIEW</p>
           <h3 class="h3" data-copy="s07.abs.h3" data-split>Absorption: total.</h3>
           <p class="body" data-copy="s07.abs.body">Ink soaks into the fibres and stays there. It takes everything you give it, and keeps it.</p>
+          <p class="s07__follow micro" aria-hidden="true" data-copy="s07.ink.hint">MOVE THE CURSOR. THE INK WILL FOLLOW.</p>
         </div>
         <p class="sr-only" id="s07-sr" aria-live="polite"></p>
         <figure class="fb-still" data-still="f3">
@@ -598,15 +600,15 @@
     </section>
 
     <!-- s08 · It comes back. (ink-blue) · T34: the generations stage (paper/generations.js), pinned -->
-    <section class="sec sec--pin" id="s08-afterlife" data-sec="s08" data-ground="ink" style="--len:3" aria-labelledby="s08-h2">
+    <section class="sec sec--pin" id="s08-afterlife" data-sec="s08" data-ground="ink" data-pace="0:0 0.6:1.1 1.6:2 2:2.3 3:3.3" style="--len:3.3" aria-labelledby="s08-h2">
       <div class="stage s08" id="s08-stage">
-        <header class="s08__head" data-at="0.45" data-until="2.9">
+        <header class="s08__head" data-at="0.5" data-until="2.9">
           <p class="eyebrow" data-copy="s08.eyebrow">AFTERLIFE</p>
           <h2 class="h2" id="s08-h2" data-copy="s08.h2" data-split>It comes back.</h2>
           <p class="sr-only" data-copy="s08.body">Its fibres can be made into paper again, and again. Then they retire.</p>
         </header>
         <!-- the seven generations' labels, at their sheets (3D); hover or focus one to light it -->
-        <ol class="s08__gens" id="s08-gens" data-at="0.45" data-until="2.9">
+        <ol class="s08__gens" id="s08-gens" data-at="0.78" data-until="2.9">
           <li><button class="gen-l micro" type="button" data-gen="0">GEN 1</button></li>
           <li><button class="gen-l micro" type="button" data-gen="1">GEN 2</button></li>
           <li><button class="gen-l micro" type="button" data-gen="2">GEN 3</button></li>
@@ -698,7 +700,7 @@
     </section>
 
     <!-- s10 · The Arena. (ink-blue → white) -->
-    <section class="sec sec--pin sec--hold" id="s10-arena" data-sec="s10" data-ground="ink" style="--len:3" aria-labelledby="s10-h2">
+    <section class="sec sec--pin sec--hold" id="s10-arena" data-sec="s10" data-ground="ink" data-pace="0:0 0.5:0.75 0.7:0.95 1.4:1.4 1.9:1.75 3:2.85" style="--len:2.85" aria-labelledby="s10-h2">
       <div class="stage s10" id="s10-stage">
         <div class="s10__head" data-at="0.1" data-until="1.85">
           <p class="eyebrow" data-copy="s10.eyebrow">THE ARENA</p>
@@ -750,7 +752,7 @@
     </section>
 
     <!-- s11 · Claims (white ground rises over the ink; horizontal pin) -->
-    <section class="sec sec--pin" id="s11-claims" data-sec="s11" style="--len:7" aria-labelledby="s11-h">
+    <section class="sec sec--pin" id="s11-claims" data-sec="s11" data-pace="0:0 0.1:0.1 0.8:0.5 7:6.7" style="--len:6.7" aria-labelledby="s11-h">
       <div class="s11__plate" aria-hidden="true"></div>
       <div class="stage s11" id="s11-stage">
         <div class="s11__head" data-at="0.1" data-until="6.02">
@@ -1100,9 +1102,6 @@
   <!-- Copy bank: every runtime string lives here so the copy stays in one file (read by js/copy.js). -->
   <template id="copy-bank">
     <span data-copy="s00.done">24.95 g LOADED</span>
-    <span data-copy="s00.dim.h">141 mm</span>
-    <span data-copy="s00.dim.angle">36°</span>
-    <span data-copy="s00.four">ISO 216</span>
     <span data-copy="s00.sr.loading">Loading.</span>
     <span data-copy="s00.sr.loaded">Loaded.</span>
     <span data-copy="ruler.readout">{n} mm</span>

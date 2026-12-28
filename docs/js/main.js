@@ -5,19 +5,17 @@
 // whatever happens, and any failure of the 3D layer falls back to the static page (brief 3.20).
 import { loadCopy, copy } from './copy.js';
 import { FLAGS, loadFailed } from './config.js';
-import { E, INTRO, tween, timeline } from './events.js';
+import { E, timeline } from './events.js';
 import { createScroll, gsap, ScrollTrigger } from './scroll.js';
 import { createGrounds } from './grounds.js';
 import { createUI, applyCredit } from './ui.js';
 import { createInteractions } from './interactions.js';
 import { setupImages, enterFallback, contextLine } from './fallback.js';
-import { createLoaderDrawing, useLetterLayout, DRAWN } from './loader-drawing.js';
 
 const root = document.documentElement;
 const $ = (s) => document.querySelector(s);
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = reduceMQ.matches || FLAGS.reduce;
-const loaderStep = { retract: false, gone: false };   // T5: hand-off steps already run from the clock
 if (reduce) root.classList.add('reduce-motion');
 const aviva = (window.__aviva = { ready: false, E });
 const t0 = performance.now();
@@ -49,69 +47,45 @@ function deviceTier(gl) {
 }
 
 /* ------------------------------------------------------------------ the loader (s00) */
-// The browser wipes the drawing in by itself (loader-drawing.js); the heavy work waits until it stands (drawn), so nothing on
-// screen moves while the machine is busy. The counter follows the real steps.
+// The opening's room before sunrise; the real steps of the load bring the sun in over it (ui.css .loader, --sun). The browser
+// moves the light on its own (transforms), so it glides however busy the page is, and at the end the picture on screen is the
+// one the scene opens with: the hand-over is a dissolve between two equal pictures.
 function createLoader() {
-  const el = $('#s00-loader'), mm = $('#loader-mm'), label = $('#loader-label'), sr = $('#loader-sr');
-  const drawing = el ? createLoaderDrawing(el, { copy: (id, f) => copy(id) || f, reduce }) : null;
-  let shown = 0;
+  const el = $('#s00-loader'), label = $('#loader-label'), g = $('#loader-g'), sr = $('#loader-sr');
+  let shown = 0, lit = false;
+  const light = () => { if (lit) el.style.setProperty('--sun', shown.toFixed(3)); };
   if (sr) sr.textContent = copy('s00.sr.loading');
+  // not before the sunlit picture is there: it would pop up in the light that has already come in
+  if (el) Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))).then(() => { lit = true; light(); });
+  if (el) { void el.offsetWidth; el.classList.add('is-moving'); }
   return {
-    drawing,
-    drawn: new Promise((r) => setTimeout(r, FLAGS.nointro || reduce ? 100 : DRAWN)),
-    progress(f) { shown = Math.max(shown, Math.min(1, f)); if (mm) mm.textContent = String(Math.round(shown * 297)).padStart(3, '0'); },
-    /** the hand-off to the intro (brief 10.1 #74): 'loaded' (H1: the done label; the studio fades up under the
-     *  drawing), 'retract' (after the "4": crop marks and dimensions leave), 'gone' */
-    handOff(step) {
-      if (!el) return;
-      if (step === 'loaded') {
-        if (label) label.textContent = copy('s00.done');
-        if (sr) sr.textContent = copy('s00.sr.loaded');
-        el.classList.add('is-clear');
-      } else if (step === 'retract') el.classList.add('is-done');
-      else if (step === 'gone') { el.classList.add('is-gone'); if (drawing) drawing.destroy(); }
+    progress(f) { shown = Math.max(shown, Math.min(1, f)); if (g) g.textContent = (shown * 24.95).toFixed(2); light(); },
+    /** all of it is here: the last of the light */
+    done() {
+      this.progress(1); if (el) el.classList.add('is-in'); if (sr) sr.textContent = copy('s00.sr.loaded');
+      if (label) label.textContent = copy('s00.done');
     },
+    leave() { if (el) { el.classList.add('is-done'); setTimeout(() => el.classList.add('is-gone'), reduce ? 0 : 520); } },
   };
 }
 
-/* ------------------------------------------------------------------ the hero intro (brief 10.3 H1–H4) */
-// One timeline on E.intro.clock (events.js INTRO); choreo.js s01 poses the letters and the camera from it, and runs
-// H5–H9 on scroll. Any wheel, key or touch input (or a scroll by other means) fast-forwards what is left to the rest
-// frame in 0.4 s; scroll is never locked, and the intro never replays.
+/* ------------------------------------------------------------------ the opening's texts */
+// The sun arrives, the scene takes over, the headline is printed. Any wheel, key or touch (or a scroll by other means) hurries
+// what is left; scrolling is never locked, and none of it plays twice.
 function playIntro(ui, loader) {
   const I = E.intro, l1 = $('.hero__l1');
   if (I.started) return { ff() {} };
   I.started = true;
-  const beats = {
-    l1() {
-      if (l1 && !l1.classList.contains('is-in')) { l1.classList.add('is-in'); l1.classList.remove('is-pressed'); void l1.offsetWidth; l1.classList.add('is-pressed'); }
-      ui.intro('l1');
-    },
-    foot() { ui.intro('foot'); },
-    hint() { I.hint = true; },
-  };
-  if (reduce) {             // no fold-in, no push-in: the letters fade in standing (400 ms), the drawing fades (300 ms)
-    loader.handOff('loaded'); I.clock = INTRO.end;
-    tween(I, { fade: 1, duration: 0.4, ease: 'power1.out', onComplete() { loader.handOff('retract'); setTimeout(() => loader.handOff('gone'), 300); } });
-    beats.l1(); beats.foot(); beats.hint(); I.done = true;
-    return { ff() {} };
-  }
-  I.fade = 1;
   const evs = ['wheel', 'keydown', 'touchstart'], opt = { passive: true };
   const detach = () => { for (const e of evs) removeEventListener(e, ff, opt); };
   const tl = timeline({ onComplete() { I.done = true; detach(); log('intro done'); } });
-  tl.to(I, { clock: INTRO.end, duration: INTRO.end, ease: 'none' }, 0)
-    .call(() => loader.handOff('loaded'), null, 0)
-    .call(() => loader.handOff('retract'), null, INTRO.retract)
-    .call(() => loader.handOff('gone'), null, INTRO.gone)
-    .call(beats.l1, null, INTRO.l1)
-    .call(beats.foot, null, INTRO.foot)
-    .call(beats.hint, null, INTRO.hint);
-  function ff() {
-    if (I.done || I.ff) return;
-    I.ff = true; detach(); log('intro fast-forward at', I.clock.toFixed(2));
-    tl.tweenTo(tl.duration(), { duration: INTRO.ff, ease: 'power1.inOut' });
-  }
+  tl.call(() => loader.done(), null, 0)
+    .call(() => loader.leave(), null, 1.1)
+    .call(() => { if (l1) l1.classList.add('is-in', 'is-pressed'); ui.intro('l1'); }, null, 1.25)
+    .call(() => ui.intro('foot'), null, 1.8)
+    .call(() => { I.hint = true; }, null, 2.3);
+  function ff() { if (!I.done) { detach(); tl.timeScale(9); } }
+  if (reduce) { tl.progress(1); return { ff() {} }; }
   for (const e of evs) addEventListener(e, ff, opt);
   return { ff };
 }
@@ -133,7 +107,7 @@ async function boot() {
   grounds.measure();
   scroll.onRefresh.push(() => grounds.measure());
   loader.progress(0.2);
-  const glInfo = FLAGS.nogl ? null : webgl2(), worldJs = glInfo && import('./world.js').catch(loadFailed);      // downloads while the drawing appears
+  const glInfo = FLAGS.nogl ? null : webgl2(), worldJs = glInfo && import('./world.js').catch(loadFailed);
   log('scroll ready');
 
   // the 3D world, or the static page
@@ -146,7 +120,6 @@ async function boot() {
     try {
       const { createWorld } = await timeout(worldJs, 15000, 'loading three.js');
       loader.progress(0.35);
-      await loader.drawn;
       world = await timeout(createWorld({
         canvas: $('#gl-canvas'), tier: aviva.gl.tier, reduce,
         onProgress: (f) => loader.progress(f),
@@ -155,8 +128,6 @@ async function boot() {
       }), 25000, 'building the 3D scene');
       log('world ready:', world.kind);
       try { delete sessionStorage.avivaReload; } catch { /* no storage */ }
-      // T5: the drawing takes the letters' own layout numbers (letters.js), now that the module has loaded
-      import('./paper/letters.js').then((m) => { if (m.LETTER_LAYOUT && m.letterRestLayout && loader.drawing) { useLetterLayout(m.LETTER_LAYOUT, () => m.letterRestLayout()); loader.drawing.rebuild(); } }).catch(() => {});
     } catch (e) {
       console.warn('[aviva] 3D unavailable, showing the static page:', e && e.message);
       world = null;
@@ -187,13 +158,6 @@ async function boot() {
     ui.frame();
     const t3 = prof ? performance.now() : 0;
     if (intro && scroll.Y > 0.005) { intro.ff(); intro = null; }      // a scroll without wheel/key/touch (scrollbar)
-    if (loader.drawing && !E.intro.done) {        // T5: the outlines fade as their sheets land; the "4" draws on
-      const h = world && world.debug && world.debug().hero;
-      loader.drawing.clock(E.intro.started ? E.intro.clock : 0, h ? (i) => h.landsAt(i) : null);
-      // the hand-off steps also follow the clock itself, so a sought or frozen clock leaves the same frame as a played one
-      if (E.intro.started && E.intro.clock >= INTRO.retract && !loaderStep.retract) { loaderStep.retract = true; loader.handOff('retract'); }
-      if (E.intro.started && E.intro.clock >= INTRO.gone && !loaderStep.gone) { loaderStep.gone = true; loader.handOff('gone'); }
-    }
     if (world) {
       const s07 = scroll.byKey('s07');
       if (s07 && s07.w > 0.5 && s07.p > 4.95 && !s07seen) { s07seen = true; world.showDotLabel(2600); }
@@ -251,19 +215,12 @@ async function boot() {
   }
   aviva.reveal = reveal;
 
-  // draw the intro's key moments behind the loader (falling, the "4" fading in, landed), so their shadows, textures and
-  // materials are ready: the intro then draws nothing for the first time. A pause between frames keeps the drawing moving
-  // (on a very slow machine the watchdog may already have started the intro: from then on the clock is the intro's)
-  if (world) {
-    scroll.update(); const g = grounds.frame(0), I = E.intro;
-    for (const c of reduce ? [0, 0] : [1, 2.3, INTRO.end - 0.1, 0, 0]) { if (I.started) break; I.clock = c; world.markDirty(); world.frame(1 / 60, scroll, g); await new Promise((res) => setTimeout(res, 30)); }
-  }
+  // draw the opening twice behind the loader, so its shadows, textures and materials are ready when the scene takes over
+  if (world) { scroll.update(); const g = grounds.frame(0); for (let i = 0; i < 2; i++) { world.markDirty(); world.frame(1 / 60, scroll, g); await new Promise((res) => setTimeout(res, 30)); } }
   log('warm-up frames done');
   if (world && FLAGS.perf) import('./perf.js').then((m) => m.runPerf(aviva)).catch((e) => console.warn('[aviva] perf:', e && e.message));
   ScrollTrigger.refresh();                  // here, not in reveal(): the opening's first frame stays light
-  loader.progress(1);
-  await loader.drawn;
-  reveal();                                 // H1: the intro takes over the loader (playIntro → loader.handOff)
+  reveal();                                 // the sun has crossed the room: the scene takes over from its picture (playIntro)
   if (world && world.warm) world.warm().then((ok) => log('site warmed, crumple', !!ok)).finally(() => world.governOn());   // the rest of the site, once the intro is over
 }
 

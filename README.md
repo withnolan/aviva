@@ -20,15 +20,15 @@ Finished, and made for a desktop browser. How it was made, step by step, is in [
 
 One sheet of paper, rendered live in WebGL, scrolled through about 60 screens:
 
-- **Opening:** a blueprint construction drawing; five sheets fall and fold themselves into the letters AVIVA in mid-air, then unfold and merge into one A4 sheet.
+- **Opening:** five folded sheets spell AVIVA in a dark room; the sun comes in over them as the page loads. Then the I rises out of the word and opens: it was the product all along.
 - **Thickness:** a micrometer on black granite closes on the 0.1 mm edge; your cursor is a lamp over it.
 - **Intelligence:** draw on the sheet with a pencil, on a desk at night; "Dark mode" switches to a blacklight, and there is writing on the desk.
-- **Outputs:** 4.99 g painted on a sunny wall, then a washing line of finished outputs, from noon to dusk.
-- **Distillation:** folded in half on a blueprint, then torn into A5 and A6.
+- **Outputs:** 4.99 g painted on a sunny wall, then a washing line of finished outputs, from noon to dusk: a plane, a boat, a fan, five paper people and a museum frame.
+- **Distillation:** folded in half on a blueprint, then torn into A5 and A6. Below A6, it is confetti.
 - **Release notes:** printed on a dot-matrix printer in an office with the blinds down; your cursor becomes a lamp that reveals the watermark.
-- **The Bleed:** a drop of ink falls, splashes and soaks away along the fibres, then becomes a pool your cursor can stir.
+- **The Bleed:** one drop of ink falls and throws up a crown that stands still in the air when you stop scrolling, so your cursor can walk round it. It soaks away along the fibres, and then the camera dives into the drop.
 - **Machine unlearning:** blank sheets go into a shredder and come out as an endless fall of paper strips that your cursor parts.
-- **Afterlife, reviews and the arena:** recycling generations, paper reviewers, and a boxing ring where AVIVA meets AVIVA in front of a hall full of origami cranes.
+- **Afterlife, reviews and the arena:** a velvet curtain opens on the recycling generations, then paper reviewers, and a boxing ring where AVIVA meets AVIVA in front of a hall full of origami cranes.
 - **Claims, lineup and paper:** nine staged photographs that develop as they arrive, the AVIVA / Notebook Pro / Ream Pro Max lineup, each on its own colour, with a PRINT button that prints the product (one blank page), and the research paper.
 - **Ending:** the paper bin in the last sunlight, in the room of the opening, then a birch wood at sunrise, where the sheet folds itself into a plane and leaves with a flock.
 
