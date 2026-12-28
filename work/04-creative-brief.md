@@ -215,14 +215,7 @@ How to read this part:
 
 | id | Copy | Notes |
 |---|---|---|
-| `s00.label` | LOADING WEIGHTS | small uppercase, under the drawing |
-| `s00.counter` | 000 mm → 297 mm | three digits, tabular. It climbs a chain dimension that follows the first A's outline, from its left foot over the apex to its right foot: 2 × 148.5 mm, the sheet's unfolded length (R§1.1 high, derived) |
-| `s00.dim.h` | 141 mm | the cap-height dimension on the first A (derived: a 148.5 mm leg at 18° from vertical) |
-| `s00.dim.angle` | 36° | the first A's apex angle (new id) |
-| `s00.fold.a` | MOUNTAIN | under each A, with the mountain-fold line drawn dash-dot-dot (a dash, then two dots; never a plain dotted line, which means a hidden edge) (Yoshizawa–Randlett notation, R§14.5 high) (new id) |
-| `s00.fold.v` | VALLEY | under each V, with the valley-fold line drawn in plain dashes (R§14.5 high) (new id) |
-| `s00.fold.i` | EDGE-ON | under the I (new id) |
-| `s00.four` | ISO 216 | small, under the "4" (R§1.1 high) (new id) |
+| `s00.label` | LOADING WEIGHTS 0.00 g | **decision #80:** small uppercase, at the foot of the picture; the grams climb to 24.95 with the light. The construction drawing and its labels (`s00.counter`, `.dim.*`, `.fold.*`, `.four`, `.cursor`) are gone |
 | `s00.done` | 24.95 g LOADED | replaces `s00.label` for 400 ms at 297 mm: five sheets × 4.99 g (R§13.1 derived) |
 | `s00.sr` | Loading. / Loaded. | visually hidden, `aria-live="polite"` |
 | `s00.cursor` | X 000.0 · Y 000.0 mm | **Part 11:** the ⊕ registration cursor's live readout: the pointer's position on the drawing, in mm from the first A's left foot. `aria-hidden` |
@@ -467,6 +460,7 @@ Reduced motion: the lines appear in one step, and a preview highlights its line 
 | `s07.pipette.sr` | A glass pipette releases one drop of ink. | **Part 11:** visually hidden |
 | `s07.scale` | 1 mm | the scale bar in the absorption view |
 | `s07.timer` | t = {s} s | time since the drop, live, one decimal |
+| `s07.splash.hint` | STOP SCROLLING AND IT WAITS. MOVE THE CURSOR TO WALK ROUND IT. | **decision #81:** small, bottom left, while the splash stands in the air |
 | `s07.ink.hint` | MOVE THE CURSOR. THE INK WILL FOLLOW. | small, in the absorption view: the ink-follows-pointer effect (11.1) |
 | `s07.abs.eyebrow` | ABSORPTION VIEW | appears when the view switches |
 | `s07.abs.h3` | Absorption: total. | |
