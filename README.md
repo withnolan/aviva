@@ -20,7 +20,8 @@ Finished, and made for a desktop browser. How it was made, step by step, is in [
 
 One sheet of paper, rendered live in WebGL, scrolled through about 60 screens:
 
-- **Opening:** five folded sheets spell AVIVA in a dark room; the sun comes in over them as the page loads. Then the I rises out of the word and opens: it was the product all along.
+- **Loading:** a ream of paper in window light; the progress is printed on it, and it is turned over sheet by sheet until the last one uncovers the site.
+- **Opening:** five folded sheets spell AVIVA in a dark room, and the sun comes in over them. Then the I rises out of the word and opens: it was the product all along.
 - **Thickness:** a micrometer on black granite closes on the 0.1 mm edge; your cursor is a lamp over it.
 - **Intelligence:** draw on the sheet with a pencil, on a desk at night; "Dark mode" switches to a blacklight, and there is writing on the desk.
 - **Outputs:** 4.99 g painted on a sunny wall, then a washing line of finished outputs, from noon to dusk: a plane, a boat, a fan, five paper people and a museum frame.
@@ -30,7 +31,7 @@ One sheet of paper, rendered live in WebGL, scrolled through about 60 screens:
 - **Machine unlearning:** blank sheets go into a shredder and come out as an endless fall of paper strips that your cursor parts.
 - **Afterlife, reviews and the arena:** a velvet curtain opens on the recycling generations, then paper reviewers, and a boxing ring where AVIVA meets AVIVA in front of a hall full of origami cranes.
 - **Claims, lineup and paper:** nine staged photographs that develop as they arrive, the AVIVA / Notebook Pro / Ream Pro Max lineup, each on its own colour, with a PRINT button that prints the product (one blank page), and the research paper.
-- **Ending:** the paper bin in the last sunlight, in the room of the opening, then a birch wood at sunrise, where the sheet folds itself into a plane and leaves with a flock.
+- **Ending:** a wire bin in the last sunlight, in the room of the opening, where the sheet you tore comes down as confetti; then a birch wood at sunrise, where the sheet folds itself into a plane, circles past you and leaves with a flock.
 
 Mouse effects run through the whole page. There is a calmer version for `prefers-reduced-motion` and a static fallback when WebGL is unavailable.
 
