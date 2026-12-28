@@ -566,7 +566,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     }
     timeline({ onComplete: released })
       .to(R, { plane: 7, duration: 2.2, ease: 'power1.inOut' })
-      .to(R, { fly: 1, duration: 2.6, ease: 'power1.in' });
+      .to(R, { fly: 1, duration: 6, ease: (x) => x ** 1.25 });
   });
 
   /* ================================================================== per frame */
@@ -633,12 +633,12 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     // s14: the release (button or scroll), the variants
     if (s14 && s14.w > 0) {
       const r = world.ctx.rel;
+      if (head14 && !reduce) head14.classList.toggle('is-gone', r.fly > 0.02);                 // the sky is the plane's
       if (!E.release.done && ((reduce && r.fade < 0.05) || (!reduce && r.fly > 0.95))) { E.release.started = true; released(); }
       // T38: "Now generally available." under the status as the flock crosses (reduced motion: no flock, the line alone)
       const Fk = world.ctx.flock;
       if (E.release.done && ga14 && ga14.hidden && (reduce || (Fk && Fk.launched))) {
         setHidden(ga14, false);
-        if (!reduce && head14) head14.classList.add('is-gone');
         if (!reduce && sr14) setTimeout(() => { sr14.textContent = copy('s14.flock.sr'); }, 1600);
       }
       const drawn = !!(paint() && paint().hasInk);

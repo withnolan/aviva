@@ -4,11 +4,10 @@ import assert from 'node:assert';
 globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) };      // the bin's two canvas textures
 const THREE = await import('three');
 const { Cleanup } = await import('../../../docs/js/paper/cleanup.js');
-const { makeSheetUniforms } = await import('../../../docs/js/paper/material.js');
-const sheet = () => { const pieces = [0, 1, 2, 3].map(() => ({ object: new THREE.Group() })); return { object: new THREE.Group(), uniforms: makeSheetUniforms({ uBlank: {} }), pieces, set() {}, update() {}, dispose() {} }; };
+const sheet = () => { const pieces = [0, 1, 2, 3].map(() => ({ object: new THREE.Group() })); return { object: new THREE.Group(), pieces, set() {}, update() {}, dispose() {} }; };
 let worst = { wall: 0, rim: 0, floor: 0, pair: 0, scrap: 0 };
 for (let seed = 1; seed <= 25; seed++) {
-  const c = new Cleanup({ createSheet: sheet }, { seed: seed * 977 }), B = c.bin, h = c.drop('scraps'), P = h.object.geometry.attributes.position;
+  const c = new Cleanup({ createSheet: sheet, shared: { uBlank: {} } }, { seed: seed * 977 }), B = c.bin, h = c.drop('scraps'), P = h.object.geometry.attributes.position;
   const scraps = () => h.S.forEach((s, i) => { for (let v = i * 6; v < i * 6 + 6; v++) { const d = Math.hypot(P.getX(v), P.getZ(v)), y = P.getY(v); worst.scrap = Math.max(worst.scrap, -y); if (y < B.H - 0.02 && y > 0.03) worst.scrap = Math.max(worst.scrap, s.into ? d - c._R(y) : c._R(y) - d); } });
   const bad = (when) => {
     for (const b of c.bodies) {

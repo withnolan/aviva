@@ -15,9 +15,9 @@
 // Cost: one paper sheet per item (a torn sheet serves four quarters; light meshes), the bin 3 draws; the solver is
 // O(n^2) over a few dozen bodies with sleeping, well under 0.1 ms.
 import * as THREE from 'three';
-import { buildDart } from './flock.js';
+import { flightGeometry } from './plane.js';
 import { buildEnvironment, makeEveningEnvironment } from './studio.js';
-import { createPaperMaterial, createPaperDepthMaterial } from './material.js';
+import { createPaperMaterial, createPaperDepthMaterial, makeSheetUniforms } from './material.js';
 
 const KINDS = {
   crumple: { r: 0.0415, wall: 0.0415, rest: 0.040, roll: true },  // the ball's outer radius (the bake: 0.0419); wall: the item's reach for the bin's wall
@@ -26,7 +26,6 @@ const KINDS = {
   plane: { r: 0.07, wall: 0.155, rest: 0.03, outside: true },   // 306 mm: longer than the bin is wide, so it lands beside it
 };
 const BOAT_C = new THREE.Vector3(0, 0.111, 0);   // the boat's body centre in its sheet's frame
-let _dart = null, _dartMat = null;                // the plane: the flock's crisp 16-triangle dart (shared)
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 /** the basket's weave: two families of helices, one lying on the other, as real wires (a drawn mesh breaks up into dots at this size) */
@@ -120,8 +119,7 @@ export class Cleanup {
   /** add one item, dropped from above into (or beside) the bin */
   drop(kind = 'crumple', { into } = {}) {
     if (kind === 'scraps') {
-      const s = this._scrapSheet || (this._scrapSheet = this.sys.createSheet({ name: 'scraps', segments: [2, 2], contact: false })); s.object.visible = false;
-      const h = new Scraps(s.uniforms, this.bin, this._rnd); this.heaps.push(h); this.object.add(h.object); return h;
+      const h = new Scraps(makeSheetUniforms(this.sys.shared), this.bin, this._rnd); this.heaps.push(h); this.object.add(h.object); return h;
     }
     const K = KINDS[kind]; if (!K) return null;
     const R = this._rnd, B = this.bin; if (into === undefined) into = R() < 0.6; if (K.outside) into = false;
@@ -133,8 +131,7 @@ export class Cleanup {
       }
       const piece = this._spare.pop(); piece.object.visible = true; vis = { piece };
     } else if (kind === 'plane') {
-      _dart = _dart || buildDart(); _dartMat = _dartMat || new THREE.MeshStandardMaterial({ color: '#f4f2ed', vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, flatShading: true });
-      const m = new THREE.Mesh(_dart, _dartMat); m.castShadow = m.receiveShadow = true; m.name = 'debris.plane'; this.object.add(m); vis = { mesh: m };
+      const U = makeSheetUniforms(this.sys.shared), m = new THREE.Mesh(flightGeometry(), createPaperMaterial(U, { variant: 'static' })); U.uPlies.value.set(1, 1); m.customDepthMaterial = createPaperDepthMaterial(U, 'static'); m.castShadow = m.receiveShadow = true; m.name = 'debris.plane'; this.object.add(m); vis = { mesh: m };
     } else {
       const s = this.sys.createSheet({ name: 'debris' + kind, segments: [64, 91] });
       s.set(kind === 'crumple' ? { crumple: 1 } : { boat: 1 }); this.object.add(s.object); vis = { sheet: s };
@@ -229,8 +226,7 @@ export class Cleanup {
   }
   dispose() {
     for (const b of this.bodies) if (b.vis.sheet) b.vis.sheet.dispose();
-    if (this._scrapSheet) this._scrapSheet.dispose();
-    this.object.traverse((o) => { if (o.isMesh && o.parent === this.object && !o.name.startsWith('paper.') && o.name !== 'debris.plane') { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); if (o.material.alphaMap) o.material.alphaMap.dispose(); o.material.dispose(); } });
+    this.object.traverse((o) => { if (o.isMesh && o.parent === this.object && !o.name.startsWith('paper.')) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); if (o.material.alphaMap) o.material.alphaMap.dispose(); o.material.dispose(); } });
     this.object.removeFromParent();
   }
 }
