@@ -71,7 +71,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     torch: { want: false, k: 0, at: [0, 0], used: false },
     clean: { on: false, live: false, drip: false, n: 1, i: 0, t: 0, busy: 0, plane: false, moved: false, qx: -1, qy: -1, hit: null },
     // s05 (T32): the wall (want/k: shown, eased) and the refusal's confetti (on: s05 or s06 on screen)
-    wall: { want: 0, k: 0, busy: false }, conf: { on: false, fired: false, busy: false },
+    wall: { want: 0, k: 0, busy: false }, conf: { on: false, held: false, busy: false },
     // s06b (T30): the relief (on: claimed; live: set on the sheet; cur: the fold pointed at; fold: the one lifted; btn: a number's preview)
     relief: { on: false, live: false, p: 0, cur: 0, fold: 0, btn: 0, busy: false, key: '', qx: -1, qy: -1 },
     // s13 (T36): the printout; w = its shot's weight (sprung), sy = the band's centre on screen (%), busy = a corner or
@@ -664,7 +664,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         PC.p.copy(PB.p).add(_v); PC.q.copy(PB.q);
         const [gx, gy] = grid[key];
         piecePose(gx, gy + fallY, qSize, H / 2, (key.endsWith('L') ? 1 : -1) * fallR * 0.25, PA);
-        PC.p.lerp(PA.p, smooth(s2)); PC.q.slerp(PA.q, smooth(s2));
+        PC.p.lerp(PA.p, smooth(s2)); PC.q.slerp(PA.q, smooth(s2)); pc.object.visible = !(confetti && confetti.t > 0);
         setPieceWorld(pc, PC.p, PC.q);
       }
     }
@@ -1193,7 +1193,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       Rf.busy = Rf.live && relief.moving;
     }
 
-    /* s05 (T32): the ISO 216 wall, camera-relative at T31's place in the frame, behind the torn pieces; and the refusal's confetti, puffed out of the third line (between the quarters) */
+    /* s05 (T32): the ISO 216 wall, camera-relative at T31's place in the frame, behind the torn pieces; and the confetti the quarters come apart into */
     if (wallMesh) {
       const Wl = ctx.wall, want = Wl.want ? 1 : 0;
       Wl.k = ctx.reduce ? want : Wl.k + (want - Wl.k) * (1 - Math.exp(-Math.min(dt, 0.1) * 5));
@@ -1210,23 +1210,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
     if (confetti) {
-      const Cf = ctx.conf;
-      if (!Cf.fired && E.tear.refuse && !ctx.reduce && A.object.visible) {
-        const ks = ['TL', 'TR', 'BL', 'BR'].map((k) => A.piece(k)).filter(Boolean);
-        if (ks.length === 4) {
-          Cf.fired = true;
-          camera.updateMatrixWorld();
-          const right = _fa.setFromMatrixColumn(camera.matrixWorld, 0).normalize(), up = _fb.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
-          _fc.set(0, 0, 0);
-          for (const pc of ks) { pc.object.updateMatrixWorld(true); _fc.add(pc.object.localToWorld(_fp.set(0, 0, 0))); }
-          _fc.multiplyScalar(0.25);
-          let half = 0.12;
-          for (const pc of ks) half = Math.max(half, Math.abs(pc.object.localToWorld(_fp.set(0, 0, 0)).sub(_fc).dot(right)) + 0.06);
-          confetti.burst(_fc, right, up, _v.setFromMatrixColumn(camera.matrixWorld, 2).normalize(), half);
-        }
-      }
-      if (confetti.busy && !Cf.on) { confetti.busy = false; confetti.object.visible = false; }   // left mid-puff (a jump from the menu)
-      if (confetti.busy) confetti.update(Math.min(dt, 1 / 20));
+      const Cf = ctx.conf, qs = E.tear.refuse && confetti.t === 0 || !E.tear.refuse ? ['TL', 'TR', 'BL', 'BR'].map((k) => A.piece(k)).filter(Boolean) : [];
+      if (qs.length === 4) { confetti.hold(qs.map((q) => q.object)); Cf.held = true; }
+      if (Cf.held) confetti.update(Cf.on ? Math.min(dt, 1 / 20) : 9, E.tear.refuse > 0 && !ctx.reduce);      // off the page (a jump from the menu): at once
       Cf.busy = confetti.busy;
     }
 

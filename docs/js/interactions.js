@@ -616,6 +616,9 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       // T32: a passive visitor sees the third line refuse too (and the confetti); the wall's active size follows the sheet:
       // A4, A5 while folded and after the first tear, A6 after the second, A4 again when the fresh sheet arrives
       if (FEATURES.confetti && stage === 3 && !T.refused && s05.w > 0.5 && s05.p >= 4.05 && s05.p < 4.4) advance(3, 0);
+      // scrolled back: the confetti returns to its quarters, and further up the sheet is whole and can be torn again
+      if (s05.w > 0.5 && T.refused && stage !== 3 && s05.p < 4.4) { T.refused = false; E.tear.refuse = 0; if (tear) tear.classList.remove('is-refusing', 'is-grey'); }
+      if (s05.w > 0.5 && s05.p < 1.5 && E.tear.p1) Object.assign(E.tear, { p1: 0, p2: 0, split1: 0, split2: 0 });
       setWallSize(!(s05.w > 0.5) ? '' : s05.p >= 4.75 ? 'a4' : t.s2 > 0.9 ? 'a6' : (t.s1 > 0.9 || (s05.p > 0.85 && s05.p < 1.4)) ? 'a5' : 'a4');
       setHidden(r2, !(inBeat && t.s2 > 0.9 && !T.refused));
       setHidden(refuse, !(inBeat && T.refused));

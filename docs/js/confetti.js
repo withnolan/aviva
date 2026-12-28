@@ -1,72 +1,63 @@
-// confetti.js (T32): the s05 refusal's puff. "Below A6, it's confetti." Paper scraps, every one still a 1 : sqrt 2
-// rectangle (A9, A10 and one size smaller), puffed out of the refused third tear line and fluttering down. One
-// InstancedMesh (one draw call), lit by the scene's own constant light set (decision #49: no light here, nothing
-// switched on or off; world.js compiles it at build), simulated on the CPU and hidden once the last scrap has fallen
-// out of the frame.
+// confetti.js: s05's last refusal, "Below A6, it's confetti." The four quarters come apart where they are: each is thirty-two A11
+// pieces, 1 : sqrt 2 like everything else on this page, and they let go of one another from the middle outward, lift a little and
+// flutter down. Every scrap's path is a closed form of time, so scrolling back puts the quarters together again.
 //
-//   const c = new Confetti({ count });           // c.object: add it to the scene (hidden until a burst), precompile it
-//   c.burst(centre, right, up, toward, half);     // world: the line's centre, the camera's axes; half: the line's half-length (m)
-//   c.update(dt);                                 // every frame while c.busy
+//   const c = new Confetti(sheet);          // the hero (paper/sheet.js): its material's uniforms, its size. scene.add(c.object)
+//   c.hold(quarters);                       // TL, TR, BL, BR (the pieces' objects), while they are whole: where every scrap starts
+//   c.update(dt, on);                       // on: they fall; off: back together, three times as fast. c.t > 0: the quarters are scraps
 import * as THREE from 'three';
+import { createPaperMaterial, createPaperDepthMaterial } from './paper/material.js';
 
-// short side (m) and share: "A11", A10, A9 (the long side is the short one x sqrt 2)
-const SIZES = [[0.018, 0.6], [0.026, 0.32], [0.037, 0.08]];
-// effective gravity and drag (a scrap's terminal speed G / K ~ 0.34 m/s: paper, not grit), the swing, the longest life
-const G = 1.1, K = 3.2, SWING = 1.0, LIFE = 4.5, DROP = 0.6;
+const COLS = 4, ROWS = 8, N = 4 * COLS * ROWS;
+const DRAG = 3, FALL = 0.36, LIFE = 4.6;                       // 1/s; a scrap's terminal speed, m/s; when the last one has left the frame, s
+const U = [-0.5, 0, 0.5, -0.5, 0, 0.5], V = [0.5, 0.5, 0.5, -0.5, -0.5, -0.5];      // a scrap: two quads, so it can bow
 
 export class Confetti {
-  constructor({ count = 120, seed = 11 } = {}) {
-    let a = seed; this.rand = () => { a = (a * 16807) % 2147483647; return (a - 1) / 2147483646; };
-    const R = this.rand;
-    const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#808080', side: THREE.DoubleSide }), count);
-    m.name = 'confetti'; m.visible = false; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false;
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    const c = new THREE.Color();                                   // paper white, a little uneven (before the precompile)
-    for (let i = 0; i < count; i++) { const g = 0.93 + 0.07 * R(); m.setColorAt(i, c.setRGB(g, g, g * 0.995)); }
-    this.object = m; this.n = count; this.busy = false; this.t = 0; this.bottom = -9;
-    this.p = new Float32Array(count * 3); this.v = new Float32Array(count * 3); this.sz = new Float32Array(count * 2);
-    this.sp = new Float32Array(count); this.ph = new Float32Array(count);
-    this.q = Array.from({ length: count }, () => new THREE.Quaternion());
-    this.ax = Array.from({ length: count }, () => new THREE.Vector3());
-    this.right = new THREE.Vector3(1, 0, 0);
-    this._m = new THREE.Matrix4(); this._s = new THREE.Vector3(); this._v = new THREE.Vector3(); this._dq = new THREE.Quaternion(); this._e = new THREE.Euler();
-  }
-  /** puff every scrap out of the line through `centre` along `right` (+-half), up and a little toward the camera */
-  burst(centre, right, up, toward, half = 0.18) {
-    const R = this.rand, p = this.p, v = this.v;
-    this.right.copy(right); this.t = 0; this.busy = true; this.object.visible = true; this.bottom = centre.y - DROP;
-    for (let i = 0; i < this.n; i++) {
-      const j = i * 3, s = (R() * 2 - 1) * half * 0.85;
-      const P = this._v.copy(centre).addScaledVector(right, s).addScaledVector(up, (R() - 0.5) * 0.03).addScaledVector(toward, 0.015 + R() * 0.04);
-      p[j] = P.x; p[j + 1] = P.y; p[j + 2] = P.z;
-      // mostly up, spreading away from the line's centre, a little toward the camera
-      const V = this._v.copy(up).multiplyScalar(0.25 + R() * 0.65).addScaledVector(right, (s / half) * (0.06 + R() * 0.16) + (R() - 0.5) * 0.12).addScaledVector(toward, R() * 0.12);
-      v[j] = V.x; v[j + 1] = V.y; v[j + 2] = V.z;
-      let r = R(), k = 0; while (k < SIZES.length - 1 && r > SIZES[k][1]) { r -= SIZES[k][1]; k++; }
-      const w = SIZES[k][0] * (0.85 + 0.3 * R()); this.sz[i * 2] = w; this.sz[i * 2 + 1] = w * Math.SQRT2;
-      this.q[i].setFromEuler(this._e.set(R() * 6.283, R() * 6.283, R() * 6.283));
-      this.ax[i].set(R() - 0.5, R() - 0.5, R() - 0.5).normalize(); this.sp[i] = 2.5 + R() * 6; this.ph[i] = R() * 6.283;
+  constructor(sheet) {
+    const { w, h } = sheet.size, rest = [], index = [], S = [];
+    let a = 11; const R = () => { a = (a * 16807) % 2147483647; return (a - 1) / 2147483646; };
+    this.w = w / 2 / COLS; this.h = h / 2 / ROWS;
+    for (let i = 0; i < N; i++) {
+      const q = i >> 5, x = ((i % COLS) + 0.5) * this.w - w / 4, y = h / 4 - (((i & 31) >> 2) + 0.5) * this.h, n = i * 6;
+      for (let k = 0; k < 6; k++) rest.push((q & 1 ? w : -w) / 4 + x + U[k] * this.w, (q & 2 ? -h : h) / 4 + y + V[k] * this.h);
+      index.push(n, n + 3, n + 1, n + 1, n + 3, n + 4, n + 1, n + 4, n + 2, n + 2, n + 4, n + 5);
+      S.push({ q, x, y, out: 0.05 + 0.3 * R(), up: 0.1 + 0.55 * R(), near: 0.1 + 0.5 * R(), late: 0.16 * R(), rock: 0.012 + 0.03 * R(), beat: 3 + 3 * R(), ph: 6.283 * R(),
+        spin: (R() < 0.5 ? -1 : 1) * (2 + 5 * R()), ax: new THREE.Vector3(R() - 0.5, R() - 0.5, 0.4 * (R() - 0.5)).normalize(), bow: (R() - 0.5) * 0.5 });
     }
-    return this.update(0);
+    const g = new THREE.BufferGeometry(); this.scraps = S; this.t = 0; this.busy = false;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 18), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 18), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aRest', new THREE.Float32BufferAttribute(rest, 2)); g.setIndex(index);
+    const m = this.object = new THREE.Mesh(g, createPaperMaterial(sheet.uniforms, { variant: 'static' }));
+    m.customDepthMaterial = createPaperDepthMaterial(sheet.uniforms, 'static');
+    m.name = 'confetti'; m.visible = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = true;
+    this.from = [0, 1, 2, 3].map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(1, 1, 1) })); this.mid = new THREE.Vector3();
   }
-  update(dt) {
-    if (!this.busy) return this;
-    this.t += dt;
-    const m = this.object, p = this.p, v = this.v, e = Math.exp(-K * dt), rt = this.right;
-    let alive = 0;
-    for (let i = 0; i < this.n; i++) {
-      const j = i * 3;
-      if (p[j + 1] < this.bottom) { m.setMatrixAt(i, this._m.makeScale(0, 0, 0)); continue; }
-      alive++;
-      // gravity and air drag, and a side swing as the scrap rocks (its own rhythm)
-      const sw = Math.sin(this.t * (3 + this.sp[i] * 0.35) + this.ph[i]) * SWING * dt;
-      v[j] = (v[j] + rt.x * sw) * e; v[j + 1] = (v[j + 1] - G * dt + rt.y * sw) * e; v[j + 2] = (v[j + 2] + rt.z * sw) * e;
-      p[j] += v[j] * dt; p[j + 1] += v[j + 1] * dt; p[j + 2] += v[j + 2] * dt;
-      this.q[i].multiply(this._dq.setFromAxisAngle(this.ax[i], this.sp[i] * dt));
-      m.setMatrixAt(i, this._m.compose(this._v.set(p[j], p[j + 1], p[j + 2]), this.q[i], this._s.set(this.sz[i * 2], this.sz[i * 2 + 1], 1)));
-    }
-    m.instanceMatrix.needsUpdate = true;
-    if (!alive || this.t > LIFE) { this.busy = false; m.visible = false; }
-    return this;
+  hold(quarters) {
+    this.mid.set(0, 0, 0);
+    quarters.forEach((o, i) => { const f = this.from[i]; o.updateWorldMatrix(true, false); o.matrixWorld.decompose(f.p, f.q, f.s); this.mid.addScaledVector(f.p, 0.25); });
+  }
+  update(dt, on) {
+    const was = this.t, t = this.t = on ? Math.min(LIFE, was + dt) : Math.max(0, was - 3 * dt);
+    this.busy = this.object.visible = on ? t < LIFE : was > 0;                             // the frame they are home: still the scraps, then the quarters
+    if (!this.busy) return;
+    const P = this.object.geometry.attributes.position, Q = this.object.geometry.attributes.normal;
+    this.scraps.forEach((s, i) => {
+      const f = this.from[s.q], k = f.s.x;
+      _r.set(1, 0, 0).applyQuaternion(f.q); _u.set(0, 1, 0).applyQuaternion(f.q); _n.set(0, 0, 1).applyQuaternion(f.q);
+      _p.copy(f.p).addScaledVector(_r, s.x * k).addScaledVector(_u, s.y * k);
+      const dx = _p.dot(_r) - this.mid.dot(_r), dy = _p.dot(_u) - this.mid.dot(_u), d = Math.hypot(dx, dy) || 1;
+      const T = Math.max(0, t - 2.2 * d - s.late), e = (1 - Math.exp(-DRAG * T)) / DRAG, set = 1 - Math.exp(-3 * T);
+      _p.addScaledVector(_r, s.out * e * dx / d + s.rock * set * (Math.sin(s.beat * T + s.ph) - Math.sin(s.ph)));
+      _p.addScaledVector(_u, s.up * e + s.out * e * dy / d - FALL * (T - e)).addScaledVector(_n, s.near * e);
+      _q.setFromAxisAngle(s.ax, s.spin * (T - set / 3)).premultiply(f.q);
+      for (let v = 0; v < 6; v++) {
+        const b = s.bow * set, j = i * 6 + v;
+        _v.set(U[v] * this.w, V[v] * this.h, b * U[v] * U[v] * this.w * 2).multiplyScalar(k).applyQuaternion(_q).add(_p); P.setXYZ(j, _v.x, _v.y, _v.z);
+        _v.set(-4 * b * U[v], 0, 1).normalize().applyQuaternion(_q); Q.setXYZ(j, _v.x, _v.y, _v.z);
+      }
+    });
+    P.needsUpdate = Q.needsUpdate = true;
   }
 }
+const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _n = new THREE.Vector3(), _p = new THREE.Vector3(), _v = new THREE.Vector3(), _q = new THREE.Quaternion();
