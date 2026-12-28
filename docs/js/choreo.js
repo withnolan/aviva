@@ -318,16 +318,16 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     s07(S, p) {
       const R = ctx.reduce;
       const dolly = R ? (p > 0.6 ? 1 : 0) : seg(p, 0, 1.2, ease.inOut), back = R ? (p > 4.6 ? 1 : 0) : seg(p, 4.7, 5.15, ease.out);
-      // 2-4.8 vh: the drop has a camera of its own (ink.js), which leaves from the sheet's view and ends in plain ink; the calm
-      // version shows the soaked paper, still
-      const K = ctx.ink; K.S = R ? { ...inkShot(p < 3.3 ? 3.1 : 3.5), alpha: 1 } : inkShot(p);
+      // 2-4.8 vh: the drop has a camera of its own (ink.js), which leaves from the sheet's view and ends inside the drop; the calm
+      // version shows two stills, the splash in the air and the soaked paper
+      const K = ctx.ink; K.S = R ? { ...inkShot(p < 3.3 ? 2.84 : 4.1), alpha: 1 } : inkShot(p);
       K.on = !!ink && ink.ready && (R ? p > 2.4 && p < 4.6 : K.S.on);
       if (K.on && !R && p > 2.06) ctx.loop = true;
       ctx.s07 = p < 0.6 ? 0 : p < 2.4 ? 1 : p < 3.3 ? 2 : p < 4.6 ? 3 : 4;      // the reduced-motion cross-dissolve steps
       if (p < 4.6) S.many('A.', { on: K.on && K.S.alpha > 0.999 ? 0 : 1, op: 1, x: 50 - (E.loupe.x - 0.5) * 8 * seg(p, 1.2, 1.4), y: 50, size: lerp(60, 420, dolly), rx: 0, ry: 0, rz: 0, macro: seg(p, 0.6, 1.2), dot: 0, trans: 0.24 });
       else S.many('A.', { on: back > 0 ? 1 : 0, op: R ? 1 : seg(p, 4.7, 4.95), x: 50, y: lerp(44, ctx.M ? 26 : 32, back), size: ctx.M ? 22 : 30, rx: 0, ry: 0, rz: 0, macro: 0, dot: seg(p, 4.8, 5), trans: 0.36 });      // and out of the ink comes a white sheet
       S.set('cam.fov', R ? (p < 0.6 || p > 4.6 ? 30 : 22) : kf(p, [[0, 30], [1.2, 22], [2.1, 22], [2.3, 30]]));
-      S.set('bg.ink', p >= 3.4 ? 1 : 0); S.setEnum('ground', p >= 3.4 ? 'ink' : 'paper');
+      S.set('bg.ink', p >= 4.4 ? 1 : 0); S.setEnum('ground', p >= 4.4 ? 'ink' : 'paper');
       const toInk = seg(p, 4.3, 4.7);
       S.light('s07', 1 - toInk); S.light('s08', toInk);
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
@@ -833,13 +833,13 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
 
-    /* s07: the drop of ink. The cursor leans the camera; it pulls the ink in the paper toward it and stirs the pool */
+    /* s07: the drop of ink. The cursor walks round the splash; then it pulls the ink in the paper toward it and stirs the drop */
     if (ink) {
       const K = ctx.ink, P = E.pointer, live = P.on && !ctx.reduce, k = 1 - Math.exp(-3 * Math.min(dt, 0.1));
       K.lx += ((live ? P.nx : 0) - K.lx) * k; K.ly += ((live ? P.ny : 0) - K.ly) * k;
       if (ink.object.visible = K.on) {
         ink.set(K.S, { aspect: size.aspect, time: ctx.reduce ? 0 : E.time, ground: bg, lean: [K.lx, K.ly], pan: (E.loupe.x - 0.5) * 0.08 * 70.7 * size.aspect, calm: ctx.reduce });
-        if (K.S.t > 0 && !ctx.reduce) ink.stir(dt, live ? ink.under(P.nx, -P.ny) : null, clamp(K.S.pool / 10)); else ink.dry();
+        if (K.S.t > 0.6 && !ctx.reduce) ink.stir(dt, live ? ink.under(P.nx, -P.ny) : null); else ink.dry();
       }
     }
 
