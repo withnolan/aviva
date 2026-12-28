@@ -320,3 +320,11 @@ export function makeLogomarkTexture({ size = 512, weight = 0.035, markLen = 0.22
   }, { name: 'paper.logomark' });
   return tex;
 }
+
+/** a picture file as a texture (or into t), decoded off the main thread: an <img> is decoded while it is being uploaded, which holds the page
+ *  up for 40-90 ms. Straight alpha, no colour conversion; an <img> after all where createImageBitmap's options are missing */
+export async function fileTexture(url, t = new THREE.Texture()) {
+  try { t.image = await createImageBitmap(await (await fetch(url)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); t.flipY = false; }
+  catch { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = url; await im.decode(); t.image = im; }
+  t.needsUpdate = true; return t;
+}

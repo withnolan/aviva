@@ -166,7 +166,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       await precompile(pr.object);                      // the curled variant (page 1) and the flat one (pages 2-8)
       try { p0.sheet.set({ curl: null }); } catch { /* */ }
       if (okV) await precompile(ov.object);
-      const r = stage.renderer, tick = () => new Promise((res) => requestAnimationFrame(() => res()));
+      const r = stage.renderer;
       for (const p of pr.pages) if (p.texture) { try { r.initTexture(p.texture); } catch { /* uploads on first use */ } await tick(); }
       if (W === w) { w.choreo.setPrintout(pr, okV ? ov : null); printoutRef = { pr, ov: okV ? ov : null }; dirty = Math.max(dirty, 1); }
       return pr;
@@ -240,6 +240,22 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     })().catch((e) => { console.warn('[aviva] s05:', e && e.message); return null; });
     return s05P;
   }
+  /** the photographed sets and where they are first seen. warm() brings them in scroll order; one that is wanted sooner (a jump from the menu)
+   *  comes at once */
+  const SETS = { bench: 's02', desk: 's03', wall: 's04', ink: 's07', shred: 's07b', hall: 's08', ring: 's10', eve: 's13b', wood: 's14' }, setOf = (n) => (n === 'wall' ? W.props.wall : W[n]);
+  function load(n) {
+    const s = W && !lost && setOf(n); if (!s) return null;
+    return s.loading || (s.loading = s.load(stage.renderer).then(() => { dirty = Math.max(dirty, 1); }, (e) => console.warn('[aviva] set:', n, e && e.message)));
+  }
+  const tick = () => new Promise((res) => requestAnimationFrame(() => res()));
+  let scrolledAt = 0;
+  /** the next pause in the scrolling (at the latest after 4 s) */
+  async function calm() { const t = performance.now(); while (performance.now() - scrolledAt < 200 && performance.now() - t < 4000) await new Promise((res) => setTimeout(res, 40)); }
+  /** an object's pictures go to the graphics card one a frame, before they are first seen */
+  async function upload(obj) {
+    const T = new Set(); obj.traverse((o) => { for (const k of ['map', 'alphaMap']) if (o.material && o.material[k] && o.material[k].image) T.add(o.material[k]); });
+    for (const t of T) { try { stage.renderer.initTexture(t); } catch { /* uploads on first use */ } await tick(); }
+  }
   /** compile an object's materials before its first frame (in parallel where the browser can; else three warns) */
   async function precompile(obj) {
     try {
@@ -256,7 +272,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     reviewsP = (async () => {
       const r = w.paper.raw.createReviewSet();
       r.object.visible = false; stage.scene.add(r.object);
-      await r.ready; await precompile(r.object);
+      await r.ready; await precompile(r.object); await upload(r.object);
       if (W === w) { w.choreo.setReviews(r); dirty = Math.max(dirty, 1); }
       return r;
     })().catch((e) => { console.warn('[aviva] reviews:', e && e.message); return null; });
@@ -270,12 +286,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       c.object.visible = false;
       stage.scene.add(c.object);
       await c.ready;
-      try {                                            // compileAsync only where it can run in parallel (else three warns)
-        const r = stage.renderer;
-        lightsOn();
-        if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) { const p = r.compileAsync(c.object, stage.camera, stage.scene); lightsRestore(); await p; }
-        else { r.compile(c.object, stage.camera, stage.scene); lightsRestore(); }
-      } catch { /* compiles on first use */ }
+      await precompile(c.object); await upload(c.object);
       if (W === w) { w.choreo.setCleanup(c); dirty = Math.max(dirty, 1); }
       return c;
     })().catch((e) => { console.warn('[aviva] cleanup:', e && e.message); return null; });
@@ -297,10 +308,15 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     };
     await each(w.bench.object); await each(w.desk.object);
     await landed();
-    // the photographed sets, in scroll order; without its pictures a section plays on the plain dark ground
-    for (const set of [w.bench, w.desk, p.wall, w.ink, w.shred, w.hall, w.ring, w.eve, w.wood].filter(Boolean)) try { await set.load(r); dirty = Math.max(dirty, 1); } catch (e) { console.warn('[aviva] set:', e && e.message); }
-    try { w.paper.ensureMacro(); } catch { /* optional: s07's fibres */ }
+    // the photographed sets, in scroll order (without its pictures a section plays on the plain dark ground), and with them what used to be
+    // built as the visitor came near it. That holds the page up for a moment, so it waits for a pause in the scrolling
+    const built = async (f) => { await calm(); if (!gone()) await f(); };
+    for (const n of ['bench', 'desk', 'wall']) await load(n);
     await each(p.wall.object); await each(p.line.group);
+    await built(ensureS05); await built(ensurePrinter);
+    try { await calm(); w.paper.ensureMacro(); } catch { /* optional: s07's fibres */ }
+    for (const n of ['ink', 'shred', 'hall']) await load(n);
+    await built(ensureReviews); await load('ring'); await built(ensurePrintout); await load('eve'); await built(ensureCleanup); await load('wood');
     try { await r.compileAsync(lensScene, stage.camera); } catch { /* built on first use */ }
     await each(stage.scene);
     if (gone()) return false;
@@ -405,6 +421,8 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (!reliefP && scroll.byKey) { const s6b = scroll.byKey('s06b'); if (s6b && s6b.raw > -2.5) { ensureRelief(); W.paper.ensureMacro(); } }   // the fibres too: s07 is next, and a menu jump can beat warm()
     if (!s05P && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -2.5) ensureS05(); }
     if (!printoutP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -2.5) ensurePrintout(); }
+    if (scroll.changed) scrolledAt = performance.now();
+    if (warmed && scroll.byKey) for (const n in SETS) if (setOf(n) && !setOf(n).loading) { const s = scroll.byKey(SETS[n]); if (s && s.raw > -1.5 && s.raw < s.len + 1) load(n); }
     choreo.claim(scroll.secs, { reduce: reduced });
     const moving = springs.step(dt);
     if (reduced && choreo.ctx.s07 !== lastS07) { if (lastS07 >= 0) veil(); lastS07 = choreo.ctx.s07; }

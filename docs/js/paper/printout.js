@@ -23,24 +23,14 @@
 // Cost: 8 light sheets (64 x 91 segments; ~190 k triangles with their shadows), 8 page textures at 620 x 877 (~17 MB of
 // GPU memory with mipmaps); the viewer 2 draws.
 import * as THREE from 'three';
+import { fileTexture } from './textures.js';
 
 const W = 0.21, H = 0.297, CURL = { r: 0.012, angle: THREE.MathUtils.degToRad(72), size: 0.09 };
 const TRANS = 0.1;                        // less light through the pages, so a lifted flap's underside reads as shade
 const REACH = 0.16;                       // the cursor's distance (m) from a corner at which that corner starts to rise past its rest lift
 
-async function loadInk(url) {
-  // a baked ink page (alpha = the render's darkness, colour kept): decoded off the main thread as an ImageBitmap,
-  // straight alpha, pre-flipped; an <img> where createImageBitmap's options are missing. null if it does not load
-  let t = null;
-  try {
-    const blob = await (await fetch(url)).blob();
-    const bmp = await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-    t = new THREE.Texture(bmp); t.flipY = false;
-  } catch {
-    try { const im = new Image(); im.src = url; await im.decode(); t = new THREE.Texture(im); } catch { return null; }
-  }
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t;
-}
+/** a baked ink page (alpha = the render's darkness, colour kept); null if it does not load */
+const loadInk = (url) => fileTexture(url).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }, () => null);
 
 export class Printout {
   constructor(sys, { base = new URL('../../assets/paper/pages/', import.meta.url).href, gap = 0.02, seed = 21 } = {}) {

@@ -17,6 +17,7 @@
 // Options: { spread: 0.75 (m, the outer standees' x), depth: -0.5 (z of the inner ones), curve: 0.15, scale: 1, base }
 // Cost: 30 draw calls (per standee: print, white card + foot, cone, pool, tent card), no scene lights, 6 textures (~0.7 MB).
 import * as THREE from 'three';
+import { fileTexture } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const REVIEWERS = [
@@ -58,13 +59,13 @@ export class ReviewSet {
   constructor(sys, { spread = 0.75, depth = -0.5, curve = 0.15, scale = 1, base = new URL('../../assets/illustrations/standees/', import.meta.url).href } = {}) {
     this.sys = sys; this.object = new THREE.Group(); this.object.name = 'paper.reviews';
     this.standees = []; this._look = null; this._focus = -1;
-    const loader = new THREE.TextureLoader(), loads = [];
+    const loads = [];
     const xs = [-spread, -spread * 0.66, -spread * 0.33, spread * 0.33, spread * 0.66, spread];
     const pool = radial([[0, 'rgba(255,236,205,0.85)'], [0.35, 'rgba(255,226,190,0.42)'], [0.75, 'rgba(255,215,175,0.08)'], [1, 'rgba(255,210,170,0)']]);
     REVIEWERS.forEach((R, i) => {
       const x = xs[i], z = depth + curve * (x / spread) ** 2, h = R.h * scale;
-      const tex = loader.load(base + R.key + '.webp'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-      loads.push(new Promise((res) => { const t0 = tex; const chk = () => (t0.image && t0.image.width ? res() : setTimeout(chk, 50)); chk(); }));
+      const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      loads.push(fileTexture(base + R.key + '.webp', tex).catch(() => {}));
       const g = new THREE.Group(); g.position.set(x, 0, z);
       const yaw0 = Math.atan2(-x, 1.6 - z);                    // face the room's front, a little inward
       g.rotation.y = yaw0;
