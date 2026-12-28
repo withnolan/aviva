@@ -33,6 +33,7 @@ export function poolUniforms(P = ROOM) {
 const PARS = /* glsl */`
 uniform sampler2D tEmpty, tShade, tFull;
 uniform vec4 uRoom;       // sun 0..1, full 0..1, wipe (m, along the row), fade to the ground 0..1
+uniform vec4 uGone;       // the letter that has left: its foot x, z, half its length along the row, how far gone 0..1
 uniform vec3 uGroundS;    // the ground colour (display values)
 `;
 const BODY = /* glsl */`
@@ -43,7 +44,10 @@ const BODY = /* glsl */`
   vec2 inb = smoothstep(vec2(0.0), vec2(0.05, 0.03), uv) * smoothstep(vec2(0.0), vec2(0.05, 0.03), 1.0 - uv);   // past the picture's edge: shade
   vec3 c = sqrt(mix(A * A, L * L, k * inb.x * inb.y * getShadowMask()));
   // the letters' own shadows and reflections, wiped in along the row as they land
-  c = mix(c, F, uRoom.y * smoothstep(-0.12, 0.0, uRoom.z - (vW.x - 0.7 * max(vW.z - 0.08, 0.0))));
+  // (the one that has left takes its shadow and its reflection along: the strips of floor they lay on)
+  vec2 g = vW.xz - uGone.xy; float sh = g.x - g.y * ${(ROOM.sun.x / ROOM.sun.z).toFixed(3)};
+  float gone = vW.y > 0.001 ? 0.0 : uGone.w * max(smoothstep(0.045, 0.012, abs(sh)) * smoothstep(0.55, 0.25, g.y) * step(-0.12, g.y), smoothstep(0.030, 0.010, abs(g.x)) * smoothstep(-0.12, -0.08, g.y));
+  c = mix(c, F, uRoom.y * smoothstep(-0.12, 0.0, uRoom.z - (vW.x - 0.7 * max(vW.z - 0.08, 0.0))) * (1.0 - gone) * inb.x * inb.y);
   c = mix(c, uGroundS, uRoom.w);`;
 
 export async function createGallery({ paper, hero, lone = [] }) {
@@ -52,7 +56,7 @@ export async function createGallery({ paper, hero, lone = [] }) {
 
   const U = {
     tEmpty: { value: empty }, tShade: { value: shade }, tFull: { value: full }, uPV: { value: PV },
-    uRoom: { value: new THREE.Vector4(1, 1, 9, 0) }, uGroundS: { value: new THREE.Color(0, 0, 0) },
+    uRoom: { value: new THREE.Vector4(1, 1, 9, 0) }, uGone: { value: new THREE.Vector4() }, uGroundS: { value: new THREE.Color(0, 0, 0) },
   };
   const mat = shadowedMaterial('room', U, PARS, BODY, true);
 
@@ -73,7 +77,7 @@ export async function createGallery({ paper, hero, lone = [] }) {
     vertexShader: 'uniform mat4 uPV; varying vec4 vPl; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vPl = uPV * w; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: 'uniform sampler2D t; uniform vec4 uCrop; uniform float uK; varying vec4 vPl; void main() { vec2 uv = (vPl.xy / vPl.w * 0.5 + 0.5 - uCrop.xy) / uCrop.zw; vec4 c = texture2D(t, uv); gl_FragColor = vec4(c.rgb, c.a * uK); }',
   }));
-  if (hero) { const R = hero.restLayout(); four.position.set(R.four.x + 0.012, 0.0775, R.four.z); }
+  if (hero) { const R = hero.restLayout(); four.position.set(R.four.x + 0.012, 0.0775, R.four.z); U.uGone.value.set(R.xs[2], R.zs[2], 0, 0); }
   four.renderOrder = 2; object.add(four);
 
   // each letter remembers where it stood when its picture was taken: the picture then sticks to the paper as it leans
@@ -96,8 +100,8 @@ export async function createGallery({ paper, hero, lone = [] }) {
     object, four, textures: [empty, shade, full, letters],
     /** sun 0..1 up; full, wipe: the letters' baked shadows; plate[i]: letter i wears its picture; four 0..1; fade 0..1 to `ground`;
      *  window: { k 0..1 the pool falls on the live sheets, dx, dz (m): on the `lone` ones, moved from where it falls on the floor } */
-    set({ sun = 1, full: f = 0, wipe = 9, plate = [], four: k4 = 0, fade = 0, ground = null, window: w = null }) {
-      U.uRoom.value.set(sun, f, wipe, fade);
+    set({ sun = 1, full: f = 0, gone = 0, wipe = 9, plate = [], four: k4 = 0, fade = 0, ground = null, window: w = null }) {
+      U.uRoom.value.set(sun, f, wipe, fade); U.uGone.value.w = gone;
       if (ground) U.uGroundS.value.copy(ground).convertLinearToSRGB();
       four.material.uniforms.uK.value = k4 * (1 - fade); four.visible = k4 > 0.003;
       sheets.forEach((s, i) => { s.uniforms.uPlateK.value = plate[i] || 0; });

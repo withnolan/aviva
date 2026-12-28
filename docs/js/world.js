@@ -194,7 +194,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     return printerP;
   }
   /** s05 (T32): the ISO 216 wall (T31's drawing, rasterised once into a texture on a plane behind the torn pieces; the
-   *  DOM keeps a copy of the SVG that draws only the active size over it) and the refusal's confetti (none in reduced
+   *  DOM keeps a copy of the SVG that draws only the active size over it) and the confetti the quarters come apart into (none in reduced
    *  motion). Built from late s04; both compiled for the constant light set before their first frame (decision #49) */
   /** s06b (T30): the crease relief on the hero sheet (paper/relief.js). It is a variant of the hero's own material, not a
    *  new object, so it is compiled from warm() (idle after the reveal, while the hero hides behind the s01 letters) with
@@ -215,9 +215,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const w = W;
     s05P = (async () => {
       const r = stage.renderer, out = { confetti: null, wall: null };
-      if (!reduced) {
+      if (!reduced && w.A.raw) {
         const { Confetti } = await import('./confetti.js');
-        out.confetti = new Confetti({ count: 90 }); stage.scene.add(out.confetti.object);
+        out.confetti = new Confetti(w.A.raw); stage.scene.add(out.confetti.object);
         await precompile(out.confetti.object);
       }
       try {

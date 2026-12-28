@@ -1,6 +1,7 @@
-"""s04, the line in the sun: what the wall is made of. wall.py <out.png> --what=tile|leaves|sprig|peg [--w= --spp=]
+"""s04, the line in the sun: what the wall is made of. wall.py <out.png> --what=tile|leaves|sprig|peg|frame [--w= --spp=]
 tile: one square metre of limewashed plaster in raking sun, repeating in both directions | leaves: the shadow a sprig of olive throws
-on a wall (white = sun) | sprig: one stem of it, white on black, to cast live shadows | peg: a wooden clothes peg from the front, on alpha. docs/js/line.js puts them together."""
+on a wall (white = sun) | sprig: one stem of it, white on black, to cast live shadows | peg: a wooden clothes peg from the front, on alpha |
+frame: a gilded museum frame for one A4 sheet, from the front in the evening sun, on alpha. docs/js/wall.js puts them together."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 import numpy as np
@@ -52,6 +53,45 @@ elif WHAT in ('leaves', 'sprig'):
     for o in s.objects:
         if o.name != 'wall' and o.type in ('MESH', 'CURVE'): o.visible_camera = o.visible_diffuse = False
     ortho(1.2, 1.2); light('SUN', d_ * 4, V(0, 0, 0), math.pi / d_.dot(V(0, 0, 1)), (1, 1, 1), angle=1.1); render(out, W, W, SPP, view='Standard', look='None', bounces=0)
+elif WHAT == 'frame':
+    ow, oh = 0.1000, 0.1435; K = arg('k', 1.0)                                                      # half the opening: the sheet's edge sits under the lip
+    # the moulding's section, mm outward from the opening and up from the wall: a lip, a cove rising to the rope, a fall to the outer bead
+    P = np.array([(0, -1), (0, 3.2), (0.6, 4.1), (1.6, 4.4), (2.8, 4.0), (3.4, 2.6), (6.2, 2.4), (8.6, 3.2), (11, 5.0), (13.2, 7.8), (15, 10.6), (15.8, 11.8), (16.4, 11.2), (21.6, 11.2), (22.2, 12.0), (23.4, 11.2), (24.4, 8.8), (25.6, 7.4), (28.4, 7.0), (30.2, 7.6), (31.2, 6.6), (32, 4.0), (32.2, -1)]) * 0.001
+    dst = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; pu = lambda v: (np.interp(v * dst[-1], dst, P[:, 0]), np.interp(v * dst[-1], dst, P[:, 1]))
+    m = Mat('gold'); co = m.n('ShaderNodeTexCoord'); ob = (co, 'Object'); N = lambda sc, det=5.0, r=0.6: (m.n('ShaderNodeTexNoise', Vector=ob, Scale=sc, Detail=det, Roughness=r), 0)
+    ao = (m.n('ShaderNodeAmbientOcclusion', {'samples': 8}, Distance=0.006), 1); worn = m.n('ShaderNodeMath', {'operation': 'ADD'}, _0=ao, _1=(m.n('ShaderNodeMath', {'operation': 'MULTIPLY'}, _0=N(240), _1=0.34), 0))
+    leaf = (m.ramp((worn, 0), [(0.62, srgb('#2c1409')), (0.80, srgb('#96642a')), (1.02, srgb('#ecc676'))]), 0)
+    gold = m.surface(m.n('ShaderNodeBsdfPrincipled', Base__Color=leaf, Metallic=(m.ramp((worn, 0), [(0.60, (0.35,) * 3), (0.82, (1.0,) * 3)]), 0), Roughness=(m.ramp(N(130), [(0.3, (0.20,) * 3), (0.72, (0.46,) * 3)]), 0),
+        Normal=(m.n('ShaderNodeBump', Strength=0.4, Distance=0.0006, Height=N(420, 6, 0.7)), 0)))
+    for i in range(4):                                                                               # four rails, mitred
+        a, L, off = i * math.pi / 2, (ow, oh)[i % 2], (oh, ow)[i % 2]
+        def rail(u, v, a=a, L=L, off=off):
+            o_, z = pu(v); x, y = (2 * u - 1) * (L + o_), off + o_; return V(x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a), z)
+        grid(rail, 60, 150, 'rail%d' % i, gold)
+    import bmesh
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=1.0); me = bpy.data.meshes.new('ball'); bm.to_mesh(me); me.materials.append(gold); [setattr(f, 'use_smooth', True) for f in me.polygons]
+    from mathutils import Matrix
+    def ball(x, y, z, sx, sy, sz, rot=0.0):
+        o = bpy.data.objects.new('ball', me); s.collection.objects.link(o); R = Matrix.Rotation(rot, 4, 'Z')
+        o.matrix_world = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))) @ Matrix.Translation((x, y, z)) @ R @ Matrix.Diagonal((sx, sy, sz, 1))
+    for i in range(4):
+        a, L, off = i * math.pi / 2, (ow, oh)[i % 2], (oh, ow)[i % 2]; c_, s_ = math.cos(a), math.sin(a); put = lambda x, y, *r: ball(x * c_ - y * s_, x * s_ + y * c_, *r)
+        n = round(2 * (L + 0.0048) / 0.0046)
+        for k in range(n + 1): put(-(L + 0.0048) + 2 * (L + 0.0048) * k / n, off + 0.0048, 0.0030, 0.0020, 0.0020, 0.0022)           # the pearls along the opening
+        n = round(2 * (L + 0.019) / 0.0062)
+        for k in range(n):                                                                                                 # the rope: slanted strands, turning at the middle of the rail
+            x = -(L + 0.019) + 2 * (L + 0.019) * (k + 0.5) / n; put(x, off + 0.0190, 0.0112, 0.0044, 0.0019, 0.0030, a + (0.75 if x > 0 else -0.75))
+        for sg in (-1, 1):                                                                                                 # leaves running in from the corners over the cove
+            for k in range(6): put(sg * (L - 0.006 - 0.011 * k), off + 0.0115 - 0.0004 * k, 0.0062, 0.0074 - 0.0007 * k, 0.0026 - 0.0002 * k, 0.0032 - 0.0003 * k, a + sg * (0.42 if k % 2 else -0.42))
+    for sx in (-1, 1):
+        for sy in (-1, 1):                                                                                                 # a shell on every corner
+            cx, cy, a0 = sx * (ow + 0.0265), sy * (oh + 0.0265), math.atan2(-sy, -sx)
+            for k in range(9):
+                t = (k - 4) / 4; a = a0 + 1.05 * t; r = 0.0140 - 0.0022 * abs(t); ball(cx + r * math.cos(a), cy + r * math.sin(a), 0.0135 - 0.003 * abs(t), 0.0135 - 0.0026 * abs(t), 0.0025, 0.0036, a)
+            ball(cx, cy, 0.0130, 0.0058, 0.0058, 0.0052); ball(cx, cy, 0.0178, 0.0026, 0.0026, 0.0022)
+    ortho(0.268, 0.356); d_ = V(0.84, 0.42, 0.62).normalized(); light('SUN', d_ * 4, V(0, 0, 0), 4.6, (1.0, 0.94, 0.86), angle=1.0); world((0.50, 0.46, 0.50), 0.34)
+    light('AREA', V(0.5, 0.75, 0.55), V(0, 0, 0), 9, (1.0, 0.90, 0.76), 0.55); light('AREA', V(-0.6, -0.1, 0.45), V(0, 0, 0), 2.6, (0.72, 0.80, 1.0), 0.5); s.render.film_transparent = True
+    render(out, int(W * 0.268 / 0.356), W, SPP, view='Standard', look='None', exposure=arg('ev', 0.0), alpha=True)
 else:
     # the peg: two beech legs, the front one seen flat, the spring's wire across its waist
     m = Mat('beech'); co = m.n('ShaderNodeTexCoord'); g = m.n('ShaderNodeTexNoise', Vector=(m.n('ShaderNodeMapping', Vector=(co, 'Object'), Scale=(900, 900, 34)), 0), Scale=1.0, Detail=6.0, Roughness=0.7)
