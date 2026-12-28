@@ -1218,7 +1218,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       o.visible = C.on && sw > 0.04;
       if (o.visible) {
         if (C.drip) {
-          const drop = (it) => { cleanup.drop(it.kind); C.n = Math.max(C.n, it.sheet + 1); C.busy = 3.5; };
+          const drop = (it) => { cleanup.drop(it.kind); C.n = Math.max(C.n, it.sheet + 1); C.busy = 4.5; };
           if (ctx.reduce) {
             let any = false;
             while (C.i < D.length) { drop(D[C.i++]); any = true; }

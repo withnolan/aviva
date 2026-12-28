@@ -624,7 +624,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       setHidden(refuse, !(inBeat && T.refused));
       if (s05.p >= 4.75 && s05.w > 0.5 && t.p1 > 0 && !E.tear.counted) {
         E.tear.counted = true;
-        ui.consume(world.heroAnchor(), t.s2 > 0.9 ? ['quarter', 'quarter', 'quarter', 'quarter'] : ['quarter', 'quarter']);   // T37: its pieces
+        ui.consume(world.heroAnchor(), T.refused && FEATURES.confetti && !reduce ? ['scraps'] : t.s2 > 0.9 ? ['quarter', 'quarter', 'quarter', 'quarter'] : ['quarter', 'quarter']);   // T37: its pieces
       }
     }
     frameLoupe(dt);
