@@ -486,14 +486,6 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     for (let i = 0; i < 4; i++) { const p = proj(local(A.object, pts[i][0], pts[i][1])); P[i].x = p.x; P[i].y = p.y; if (p.z >= 1) return false; }
     return true;
   }
-  /** the five letters' feet on screen (their front outlines at the floor): the fold labels hang under them (T6) */
-  function heroFeet(out) {
-    const h = W && W.hero;
-    if (!h || !W.choreo.ctx.heroLetters) return false;
-    const R = h.__rest || (h.__rest = h.restLayout());
-    for (let i = 0; i < 5; i++) { const p = proj(_v.set(R.front[i], 0, R.frontZ)); out[i].x = p.x; out[i].y = p.y; }
-    return true;
-  }
   /** s02: the screen point of the ten sheets, while their label shows */
   function benchOverlay(out) {
     if (!W || !W.bench.object.visible || !W.choreo.ctx.bench.stackOn) return false;
@@ -516,7 +508,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     get paper() { return W.paper; },
     get kind() { return W.paper.kind; },
     heroOn: () => !!(W && W.choreo.ctx.heroOn),
-    pickHero, tearLine, heroCorners, heroFeet, benchOverlay,
+    pickHero, tearLine, heroCorners, benchOverlay,
     heroAnchor: (at) => anchorOf(W.A, at),
     sheetAnchor: (k, at) => anchorOf(k === 'B' ? W.B : W.A, at),
     dimsMode: () => (W.choreo.ctx.heroOn ? W.state.enum('D.mode') : 'none'),

@@ -89,14 +89,14 @@ if BIN:                       # the foot of the wall: a skirting board and a soc
         bpy.ops.mesh.primitive_cylinder_add(radius=0.019, depth=0.0006, location=V(cx, 0.31, ZW + 0.0094), rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(white); bpy.context.object.visible_shadow = False
         for dx in (-0.0095, 0.0095): bpy.ops.mesh.primitive_cylinder_add(radius=0.0026, depth=0.0008, location=V(cx + dx, 0.31, ZW + 0.0098), rotation=(math.pi / 2, 0, 0)); bpy.context.object.data.materials.append(dark); bpy.context.object.visible_shadow = False
 # what this pass shows: beauty (everything), full (the room, the letters unseen but still casting and reflecting),
-# empty (the room in the sun), shade (the room without the sun), letters (the sheets and the 4 alone, on alpha)
+# empty (the room in the sun), shade (the room without the sun), letters (the sheets and the 4 alone, on alpha), dusk (everything without the sun: the loader)
 PASS = arg('pass', 'beauty'); room = [o for o in s.objects if o.name in ('floor', 'wall')]
 L_ = [o for o in s.objects if o.name[:1] in 'AVI' and o.type == 'MESH'] + [fo]
 if PASS in ('empty', 'shade'):
     for o in L_: o.hide_render = True
 if PASS == 'full':
     for o in L_: o.visible_camera = False
-if PASS == 'shade': sun.hide_render = True
+if PASS in ('shade', 'dusk'): sun.hide_render = True
 if PASS == 'letters':
     for o in room: o.visible_camera = False
     s.render.film_transparent = True

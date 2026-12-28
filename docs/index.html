@@ -48,6 +48,7 @@
   </script>
 
   <!-- the opening's rendered room (js/gallery.js): fetched early, before the scripts ask for it -->
+  <link rel="preload" as="image" href="assets/sets/hero-dusk.webp" fetchpriority="high">
   <link rel="preload" as="image" href="assets/sets/hero-full.webp" crossorigin="anonymous">
   <link rel="preload" as="image" href="assets/sets/hero-empty.webp" crossorigin="anonymous">
   <link rel="preload" as="image" href="assets/sets/hero-letters.webp" crossorigin="anonymous">
@@ -131,10 +132,17 @@
     </div>
   </div>
 
-  <!-- s00: the loader. A construction drawing of the five letters (loader-drawing.js), registered to where they land. -->
+  <!-- s00: the loader. The opening's room before sunrise; the sun comes in from the left as the page loads (main.js createLoader), and
+       at the end it is the very picture the 3D scene opens with (gallery.js). -->
   <div class="loader" id="s00-loader" aria-hidden="true">
-    <span class="loader__counter" id="loader-counter" data-copy="s00.counter"><span id="loader-mm">000</span> mm</span>
-    <p class="loader__label" id="loader-label" data-copy="s00.label">LOADING WEIGHTS</p>
+    <div class="loader__room">
+      <div class="loader__pic"><img src="assets/sets/hero-dusk.webp" alt="" fetchpriority="high" decoding="async"></div>
+      <div class="loader__sun"><div class="loader__pic">
+        <img src="assets/sets/hero-full.webp" alt="" crossorigin="anonymous" decoding="async">
+        <img class="loader__letters" src="assets/sets/hero-letters.webp" alt="" crossorigin="anonymous" decoding="async">
+      </div></div>
+    </div>
+    <p class="loader__label" id="loader-label"><span data-copy="s00.label">LOADING WEIGHTS</span> <span id="loader-g">0.00</span> g</p>
   </div>
   <p class="sr-only" id="loader-sr" aria-live="polite"></p>
 
@@ -182,13 +190,6 @@
         </h1>
         <p class="sr-only" data-copy="s01.letters.sr">Five folded sheets of paper stand in a row and spell AVIVA: tents for the A’s, valley folds for the V’s and one sheet seen edge-on for the I. A 4 stands beside the last A.</p>
         <p class="hero__merge micro" data-copy="s01.merge" data-at="0.6" data-until="1.3">MIXTURE OF SHEETS: 1 OF 5 ACTIVE</p>
-        <div class="hero__folds" id="hero-folds" aria-hidden="true">
-          <p class="fold-l micro"><svg class="fold-l__ln fold-l__ln--m" viewBox="0 0 28 2"><line x1="0" y1="1" x2="28" y2="1"/></svg><span data-copy="s00.fold.a">MOUNTAIN</span></p>
-          <p class="fold-l micro"><svg class="fold-l__ln fold-l__ln--v" viewBox="0 0 28 2"><line x1="0" y1="1" x2="28" y2="1"/></svg><span data-copy="s00.fold.v">VALLEY</span></p>
-          <p class="fold-l micro"><svg class="fold-l__ln" viewBox="0 0 28 2"><line x1="0" y1="1" x2="28" y2="1"/></svg><span data-copy="s00.fold.i">EDGE-ON</span></p>
-          <p class="fold-l micro"><svg class="fold-l__ln fold-l__ln--v" viewBox="0 0 28 2"><line x1="0" y1="1" x2="28" y2="1"/></svg><span>VALLEY</span></p>
-          <p class="fold-l micro"><svg class="fold-l__ln fold-l__ln--m" viewBox="0 0 28 2"><line x1="0" y1="1" x2="28" y2="1"/></svg><span>MOUNTAIN</span></p>
-        </div>
         <div class="hero__foot" data-intro="foot">
           <p class="hero__side" data-copy="s01.side">AVIVA A4. Pre-trained on trees.</p>
           <p class="hero__spec label" data-copy="s01.spec">210 × 297 mm · 80 g/m² · 0.1 mm</p>
@@ -1100,9 +1101,6 @@
   <!-- Copy bank: every runtime string lives here so the copy stays in one file (read by js/copy.js). -->
   <template id="copy-bank">
     <span data-copy="s00.done">24.95 g LOADED</span>
-    <span data-copy="s00.dim.h">141 mm</span>
-    <span data-copy="s00.dim.angle">36°</span>
-    <span data-copy="s00.four">ISO 216</span>
     <span data-copy="s00.sr.loading">Loading.</span>
     <span data-copy="s00.sr.loaded">Loaded.</span>
     <span data-copy="ruler.readout">{n} mm</span>

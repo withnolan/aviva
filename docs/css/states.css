@@ -111,7 +111,9 @@ html.is-drawing .stage, html.is-drawing .gl { touch-action: none; }
   margin: 0;
   pointer-events: none;
 }
-.no-webgl .hero { background: url(../assets/sets/hero-still.webp) 50% 60% / cover no-repeat; }      /* the opening as a photograph */
+/* the opening as a photograph: the same two pictures in the same place as the loader's (ui.css .loader__pic) */
+.no-webgl .hero { --u: min(var(--vh100, 100vh), 100vw / 1.56); background: url(../assets/sets/hero-letters.webp) 50% calc(66% - 0.35481 * var(--u) + 0.66 * 0.39634 * var(--u)) / calc(1.82273 * var(--u)) calc(0.39634 * var(--u)) no-repeat,
+  #1C2634 url(../assets/sets/hero-full.webp) 50% calc(66% - 1.27961 * var(--u) + 0.66 * 1.65143 * var(--u)) / calc(2.76171 * var(--u)) calc(1.65143 * var(--u)) no-repeat; }
 .no-webgl .hero .fb-still, .no-webgl .s14 .fb-still { display: none; }
 /* the other sets are pictures too: they stand behind their sections without the live sheet */
 .no-webgl .s03 { background: url(../assets/sets/desk-lamp.webp) 50% 50% / cover no-repeat; }

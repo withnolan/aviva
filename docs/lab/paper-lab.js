@@ -70,10 +70,7 @@ const STATES = {
   sixfold: 'cam=30,35,0.25&target=-0.09,0.43,0&pos=0,0.5,0&rot=-90,0,0&sixfold=6&thick=0.1&light=studio',
   // the hero rest frame (brief 10.3) through system.createLetters()
   herorest: 'hero=1&light=letters',
-  herorestpre: 'hero=1&hpre=1&light=letters',
   herorestturn: 'hero=1&hyaw=16&light=letters',
-  // the H2 fold-in on the intro clock (ic = E.intro.clock, s; H2 runs 0.4 -> 2.0; brief 3.5 s = ic 1.3)
-  heroin: 'hero=1&ic=1.3&light=letters',
   // s09 office after hours (T19): rfocus = the spotlit standee (-1 all), rlook = the point the standees turn to
   reviews: 'reviews=1&rfocus=3&rlook=0.45,0.3,1.1&cam=0,6,1.9&target=0,0.28,-0.15&pos=0,0.36,0.08&rot=0,-14,0&light=s09&key=0.55&env=0.22&bg=#120F45&contact=0',
   // s06 machine room (T27): the dot-matrix printer; pfeed = feed 0..1 (demo lines: the brief's entry titles, two stand-in doodles)
@@ -234,16 +231,12 @@ async function apply(search) {
     if (!heroObj) { heroObj = paper.createLetters(); scene.add(heroObj.object); }
     // haim=deg overrides LETTER_LAYOUT.aimDeg (the rest turn toward the key); hyaw=deg adds a mirrored turn (experiments)
     heroObj.object.visible = true;
-    const ic = P.has('ic') ? num('ic', 0) : null;               // ic = the intro clock (s): hero.intro(ic)
-    if (ic !== null) heroObj.intro(ic);
-    else {
-      heroObj.rest({ aimDeg: P.has('haim') ? num('haim', 12) : undefined });
-      const hy = rad(num('hyaw', 0));
-      heroObj.items.forEach((it, i) => heroObj.set(i, { fold: num('hfold', 1), yaw: it.state.yaw + (it.char === 'I' ? 0 : (i < 2 ? hy : -hy)) }));
-    }
+    heroObj.rest({ aimDeg: P.has('haim') ? num('haim', 12) : undefined });
+    const hy = rad(num('hyaw', 0));
+    heroObj.items.forEach((it, i) => heroObj.set(i, { fold: num('hfold', 1), yaw: it.state.yaw + (it.char === 'I' ? 0 : (i < 2 ? hy : -hy)) }));
     sheet.set({ visible: false });
     if (num('herocam', 1) > 0) {
-      const C = ic !== null ? heroObj.introCamera(ic, innerWidth / innerHeight) : heroObj.restCamera(innerWidth / innerHeight, num('hpre', 0) > 0 ? { distK: 1.06, pitchDeg: -9 } : {});
+      const C = heroObj.restCamera(innerWidth / innerHeight);
       camera.fov = C.fov; camera.position.copy(C.position); camera.lookAt(C.target); camera.updateProjectionMatrix();
     }
     heroStage = heroObj.restStage();

@@ -15,10 +15,14 @@ async function run(name, file, times, want, q = '?nointro') {
   const ok = loads === want.loads && s.kind === want.kind && s.loaderGone && s.banner === want.banner && (want.nojs === undefined || /\bno-js\b/.test(s.cls) === want.nojs); if (!ok) bad++;
   console.log(ok ? 'PASS' : 'FAIL', name, JSON.stringify({ loads, hits, ...s })); await ctx.close();
 }
-await run('portrait.js fails once', 'portrait.js', 1, { loads: 2, kind: 'real', banner: false, nojs: false });
-await run('portrait.js always fails', 'portrait.js', 1e9, { loads: 2, kind: 'none', banner: true, nojs: false });
-await run('paper/index.js fails once', 'paper/index.js', 1, { loads: 2, kind: 'real', banner: false, nojs: false });
-await run('scroll.js (main.js imports it) fails once', 'scroll.js', 1, { loads: 2, kind: 'real', banner: false, nojs: false });
-await run('scroll.js always fails', 'scroll.js', 1e9, { loads: 2, kind: 'none', banner: false, nojs: true });
-await run('no WebGL: no reload', null, 0, { loads: 1, kind: 'none', banner: true, nojs: false }, '?nogl');
+await Promise.all([
+  run('portrait.js fails once', 'portrait.js', 1, { loads: 2, kind: 'real', banner: false, nojs: false }),
+  run('portrait.js always fails', 'portrait.js', 1e9, { loads: 2, kind: 'none', banner: true, nojs: false }),
+  run('paper/index.js fails once', 'paper/index.js', 1, { loads: 2, kind: 'real', banner: false, nojs: false }),
+]);
+await Promise.all([
+  run('scroll.js (main.js imports it) fails once', 'scroll.js', 1, { loads: 2, kind: 'real', banner: false, nojs: false }),
+  run('scroll.js always fails', 'scroll.js', 1e9, { loads: 2, kind: 'none', banner: false, nojs: true }),
+  run('no WebGL: no reload', null, 0, { loads: 1, kind: 'none', banner: true, nojs: false }, '?nogl'),
+]);
 await b.close(); console.log(bad ? bad + ' FAILED' : 'all passed'); process.exit(bad ? 1 : 0);
