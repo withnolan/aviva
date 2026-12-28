@@ -132,9 +132,12 @@
     </div>
   </div>
 
-  <!-- s00: the loader. The opening's room before sunrise; the sun comes in from the left as the page loads (main.js createLoader), and
-       at the end it is the very picture the 3D scene opens with (gallery.js). -->
-  <div class="loader" id="s00-loader" aria-hidden="true">
+  <!-- s00: the loader. A ream of paper in window light, turned over sheet by sheet (js/loader.js, js/pages.js). Under it lies the
+       opening's room before sunrise; as the last sheet turns the sun comes in from the left (main.js createLoader), and at the end it is
+       the very picture the 3D scene opens with (gallery.js). Without the pages, the sunrise is the loader. data-lines: a line to a
+       sheet, the last one for 100. -->
+  <div class="loader" id="s00-loader" aria-hidden="true" data-label="LOADING WEIGHTS" data-turn="PLEASE TURN OVER"
+    data-lines="Opening the ream.|Blank. Continuing.|Checking the other side.|Also blank.|Setting temperature: room.|Aligning the corners.|Counting to one.|Still blank. Good.|Nearly paper.|Loaded. Nothing on it.">
     <div class="loader__room">
       <div class="loader__pic"><img src="assets/sets/hero-dusk.webp" alt="" fetchpriority="high" decoding="async"></div>
       <div class="loader__sun"><div class="loader__pic">
@@ -142,8 +145,10 @@
         <img class="loader__letters" src="assets/sets/hero-letters.webp" alt="" crossorigin="anonymous" decoding="async">
       </div></div>
     </div>
+    <canvas class="loader__pages"></canvas>
     <p class="loader__label" id="loader-label"><span data-copy="s00.label">LOADING WEIGHTS</span> <span id="loader-g">0.00</span> g</p>
   </div>
+  <script src="js/loader.js"></script>
   <p class="sr-only" id="loader-sr" aria-live="polite"></p>
 
   <!-- Overlays registered to the projected sheet (dimension lines, readouts). Decorative: the values are in the DOM text. -->

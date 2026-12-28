@@ -155,7 +155,7 @@
 /* on charcoal the bench (s02) and the board (s03) run under it: the same backing as the s03 status line */
 .is-dark:not(.is-ink) .hint { bottom: 15px; padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ground) 84%, transparent); }
 
-/* ---------- s00 loader: the opening's room before sunrise, and the sun coming in over it ---------- */
+/* ---------- s00 loader: the ream (js/pages.js, a canvas a worker draws on); under it the opening's room before sunrise, and the sun coming in over it ---------- */
 /* Only transforms and opacity move, and the browser moves those without the page's help: it stays smooth while the scene is being built */
 .loader {
   --u: min(var(--vh100, 100vh), 100vw / 1.56);      /* the height the letters' camera sees (letters.js restCamera), px */
@@ -168,6 +168,11 @@
 .loader.is-done { opacity: 0; }
 .loader.is-gone { display: none; }
 .loader__sun, .loader__pic { position: absolute; inset: 0; }
+/* from the first paint on the screen is the ream's top sheet, before the light: nothing flashes */
+.loader__pages { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 300ms linear; }
+.loader.is-paper { background: #929CB2; }
+.loader.is-paper .loader__room, .loader.has-pages .loader__label { visibility: hidden; }
+.loader.is-on .loader__pages { opacity: 1; }
 /* the camera eases in while the light comes */
 .loader__room { position: absolute; inset: 0; transform-origin: 50% 66%; transform: scale(1.045); transition: transform 12s cubic-bezier(0.1, 0.5, 0.3, 1); will-change: transform; }
 .loader.is-moving .loader__room { transform: scale(1.004); }
