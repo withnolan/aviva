@@ -63,7 +63,8 @@ export function createWall() {
   const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.0009, 0.0009, 1, 8, 1), new THREE.MeshStandardMaterial({ color: '#c9b48c', roughness: 0.9 }));
   const wood = new THREE.MeshBasicMaterial({ map: flat(222, 184, 134), alphaTest: 0.5, toneMapped: false, side: THREE.DoubleSide }), clips = [];
   for (let i = 0; i < 8; i++) { const c = new THREE.Mesh(new THREE.PlaneGeometry(0.0134, 0.0536), wood); c.visible = false; clips.push(c); }
-  for (const o of [cord, ...clips]) { o.castShadow = true; group.add(o); }
+  const gilt = wood.clone(), frame = new THREE.Mesh(new THREE.PlaneGeometry(0.268, 0.356), gilt); frame.visible = false;      // round the last sheet
+  for (const o of [cord, ...clips, frame]) { o.castShadow = true; group.add(o); }
   // stems nearer than the camera: never seen, only their shadows, which fall on the sheets as well
   const stem = new THREE.MeshBasicMaterial({ alphaMap: flat(0, 0, 0), alphaTest: 0.5, colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
   const stems = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9).translate(0, -0.45, 0), stem); m.castShadow = true; m.frustumCulled = false; object.add(m); return m; });
@@ -74,7 +75,7 @@ export function createWall() {
 
   let aspect = 3;
   const api = {
-    object, line: { group, cord, clips },
+    object, line: { group, cord, clips, frame },
     /** the numerals; again once the font is in */
     draw() {
       const x = canvas.getContext('2d'), fs = 420, font = `300 ${fs}px "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif`, s = '4.99 g'; x.font = font;
@@ -82,16 +83,16 @@ export function createWall() {
       x.font = font; if ('letterSpacing' in x) x.letterSpacing = `${-0.035 * fs}px`; x.fillText(s, l + 4, up + 4); text.dispose(); text.needsUpdate = true; aspect = canvas.width / canvas.height;
     },
     async load(renderer) {
-      const T = await Promise.all(['wall-plaster', 'wall-leaves', 'wall-peg', 'wall-sprig'].map(picture));
-      T[0].wrapS = T[0].wrapT = THREE.RepeatWrapping; T[2].colorSpace = THREE.SRGBColorSpace;
+      const T = await Promise.all(['wall-plaster', 'wall-leaves', 'wall-peg', 'wall-sprig', 'wall-frame'].map(picture));
+      T[0].wrapS = T[0].wrapT = THREE.RepeatWrapping; T[2].colorSpace = T[4].colorSpace = THREE.SRGBColorSpace;
       for (const t of T) { renderer.initTexture(t); await new Promise((res) => requestAnimationFrame(res)); }
-      U.tPlaster.value = T[0]; U.tLeaves.value = T[1]; wood.map = T[2]; stem.alphaMap = T[3];
+      U.tPlaster.value = T[0]; U.tLeaves.value = T[1]; wood.map = T[2]; stem.alphaMap = T[3]; gilt.map = T[4];
     },
     set({ tint, pan, half, text: [hw, op], gap, time, sun, relief, leaf, grid, blind, fade, burn, ground }) {
       U.uTint.value.copy(tint).convertLinearToSRGB(); U.uSet.value.set(relief, leaf, grid);
       U.uPan.value.set(...pan); U.uHalf.value.set(...half); U.uText.value.set(hw, hw / aspect, op); U.uTime.value = time; U.uLit.value.set(fade, burn); U.uGroundS.value.copy(ground).convertLinearToSRGB();
       const i = Math.min(3, Math.floor(sun)), a = LIGHT[i], b = LIGHT[i + 1];
-      U.uSun.value.lerpColors(a[0], b[0], sun - i); U.uShade.value.lerpColors(a[1], b[1], sun - i); wood.color.copy(U.uSun.value).multiplyScalar(0.92);
+      U.uSun.value.lerpColors(a[0], b[0], sun - i); U.uShade.value.lerpColors(a[1], b[1], sun - i); wood.color.copy(U.uSun.value).multiplyScalar(0.92); gilt.color.copy(wood.color);
       // each stem hangs 0.7 m up the sunbeam from the place on the line where its shadow falls
       _d.lerpVectors(SUN[0], SUN[1], Math.min(1, sun)).normalize(); const up = 0.7 / _d.z;
       stems.forEach((m, i) => {

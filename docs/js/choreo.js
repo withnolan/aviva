@@ -255,14 +255,14 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.many('F.', {
         on: 1, size: LINE_H,
         x: kf(p, [[0, M ? 58 : 70], [0.8, M ? 70 : 80], [1.6, M ? 42 : 53], [2.5, 46], [3.2, 50]]),   // on the right: clear of the heading
-        y: ctx.reduce ? kf(p, [[0, 37], [3.2, 37]]) : kf(p, [[0, -30], [0.8, 40], [1.6, 52], [2.5, 74], [3.2, 37]]),
-        dz: kf(p, [[0, 0.16], [0.8, 0.18], [1.6, 0.12], [2.3, 0.09], [2.8, 0]]),
+        y: ctx.reduce ? kf(p, [[0, 37], [3.2, 37]]) : kf(p, [[0, -30], [0.8, 40], [1.6, 52], [2.5, 70], [3.05, 45], [3.2, 44]]),
+        dz: kf(p, [[0, 0.16], [0.8, 0.18], [1.6, 0.12], [2.3, 0.08], [3.05, 0.06], [3.2, 0]]),      // the line rises behind it, up to its top edge
         rx: ctx.reduce ? 0 : kf(p, [[0, -25], [0.8, 18], [1.6, -20], [2.5, 12], [3.2, 0]]),
         ry: ctx.reduce ? 0 : kf(p, [[0, -30], [0.8, 24], [1.6, -26], [2.5, 10], [3.2, 0]]),
         rz: ctx.reduce ? 0 : kf(p, [[0, 14], [0.8, -12], [1.6, 10], [2.5, -6], [3.2, 0]]),
       });
       if (ctx.reduce) S.set('F.on', p > 2.4 ? 1 : 0);
-      S.set('O.catch', ctx.reduce ? 1 : seg(p, 2.8, 3.2));
+      S.set('O.catch', ctx.reduce ? 1 : seg(p, 2.95, 3.2));
       S.many('O.', { on: p > 2.35 ? 1 : 0, line: seg(p, 2.4, 2.8), lineY: 18 + 100 * (1 - pan) - 56 * seg(p, 7.6, 8),   // out of the frame by the hand-over
         offset: off, drop: seg(p, 7.6, 8) });
       const k = seg(p, 7.3, 8); S.light('noon', (1 - off / 7) * (1 - k)); S.light('dusk', off / 7 * (1 - k)); S.light('s05', k);
@@ -671,29 +671,35 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   }
 
   // outputs on the drying line: a flat sheet hangs LINE_H (vh%) tall (the captions' top in sections.css .output follows it);
-  // k: a form that folds down small hangs larger, from the same clip
+  // k: a form that folds down small hangs larger, from the same peg. boat: which form (paper/boat.js); framed: in the gilded frame
   const LINE_H = 46, LINE_D = A4.h / (LINE_H / 100 * 2 * Math.tan(15 * DEG));                              // and how far away that is (m)
   const OUT_FORMS = [
-    {}, { boat: 2, swing: 10 }, { curl: { corner: 'br', t: 1, r: 0.02, deg: 60, size: 0.07 } }, { boat: 1, k: 1.6 },
-    {}, { fan: 1 }, {}, { still: true },
+    {}, { boat: 2, swing: 10 }, { boat: 3 }, { boat: 1, k: 1.6 }, { boat: 4 }, { boat: 6, k: 1.2, wave: 5 }, { boat: 5, k: 1.35 }, { still: true, k: 0.82 },
   ];
+  const FRAME_H = 0.356;                                                                                    // the gilded frame (work/render/wall.py), m
+  /** hangs a sheet (its scale and turn are set) by the middle of its top edge from the point at (x, y) */
+  function hang(o, x, y, dz = 0.002) {
+    stage.screenPlace(x, y, LINE_H, A4.h, dz, _pos);
+    o.position.copy(_pos).sub(_v.set(0, A4.h / 2 * o.scale.y, 0).applyQuaternion(o.quaternion));
+  }
   function applyOutputs() {
     const on = g('O.on') > 0.5;
     const spacing = outputSpacing(size.w), off = g('O.offset'), lineY = g('O.lineY'), drop = g('O.drop');
     Object.assign(ctx.out, { off, lineY, spacing, drop, on: on || g('F.on') > 0.5 });
     const line = props.line;
-    line.group.visible = on || g('F.on') > 0.5;
+    line.group.visible = on || g('F.on') > 0.5; line.frame.visible = false;
     // the falling sheet F = output 1
     if (g('F.on') > 0.5) {
       F.object.visible = true;
       const k = smooth(clamp(g('O.catch')));
       const hx = 50 + (0 - off) * spacing;
       const fx = g('F.x'), fy = g('F.y'), fs = g('F.size');
-      const grown = 1 + 0.08 * Math.max(0, 1 - Math.abs(off)) * k, hy = lineY + 1.4 + LINE_H * grown / 2;      // the one in the middle grows from its peg down
-      const sc = stage.screenPlace(lerp(fx, hx, k), lerp(fy, hy, k), lerp(fs, LINE_H, k), A4.h, lerp(g('F.dz'), 0, k), _pos) * grown;
+      const grown = 1 + 0.08 * Math.max(0, 1 - Math.abs(off)) * k;                                             // the one in the middle grows from its peg down
       const sway = ctx.reduce ? 0 : 3 * Math.sin(E.time * 1.3) * k;
       stage.screenQuat(lerp(g('F.rx'), 0, k), lerp(g('F.ry'), sway + E.hover.x * 6 * k * Math.max(0, 1 - Math.abs(off)), k), lerp(g('F.rz'), 0, k), _q);
-      F.object.position.copy(_pos); F.object.quaternion.copy(_q); F.object.scale.setScalar(sc);
+      const sc = stage.screenPlace(fx, fy, fs, A4.h, g('F.dz'), _wp);
+      F.object.quaternion.copy(_q); F.object.scale.setScalar(lerp(sc, grown, k));
+      hang(F.object, hx, lineY + 1.4, 0.002 + g('F.dz')); F.object.position.lerpVectors(_wp, _pos.copy(F.object.position), k);
       push(F, { flutter: ctx.reduce ? 0 : lerp(0.008, 0.004, k), translucency: 0.3 });
     } else F.object.visible = false;
     for (let i = 1; i < 8; i++) {
@@ -702,17 +708,21 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const x = 50 + (i - off) * spacing;
       const near = Math.max(0, 1 - Math.abs(i - off));
       const big = (f.k || 1) * (1 + 0.08 * near);                        // larger, not nearer: it hangs from the same line
-      let y = lineY + 1.4 + LINE_H * big / 2, sz = LINE_H;
-      const rz = f.rz || 0;
-      if (i === 7 && drop > 0) { y = lerp(19.4 + LINE_H / 2, 60, smooth(drop)); sz = lerp(sz, 40, drop); }   // from where it hung, as the line leaves
       const vis = x > -40 && x < 140;
       s.object.visible = vis;
       if (!vis) continue;
       const sway = f.still || ctx.reduce ? 0 : 4 * Math.sin(E.time * 1.1 + i * 1.7);
-      const sc = stage.screenPlace(x, y, sz, A4.h, 0, _pos) * big;
-      stage.screenQuat(0, (f.swing ? (ctx.reduce ? 0 : f.swing * Math.sin(E.time * 0.8 + i)) : sway) + E.hover.x * 8 * near, rz + (f.still ? 0 : E.hover.y * 2 * near), _q);
-      s.object.position.copy(_pos); s.object.quaternion.copy(_q); s.object.scale.setScalar(sc);
-      push(s, { boat: f.boat || 0, fan: f.fan || 0, curl: f.curl || null, flutter: f.still || ctx.reduce ? 0 : 0.004 });
+      stage.screenQuat(0, f.still ? 0 : (f.swing ? (ctx.reduce ? 0 : f.swing * Math.sin(E.time * 0.8 + i)) : sway) + E.hover.x * 8 * near, f.still ? 0 : (f.wave && !ctx.reduce ? f.wave * Math.sin(E.time * 2.1) : 0) + E.hover.y * 2 * near, _q);
+      s.object.quaternion.copy(_q); s.object.scale.setScalar(big);
+      if (i < 7) hang(s.object, x, lineY + 1.4);
+      else {                                                             // in its frame; then the line leaves with the frame, and the sheet stays behind
+        const hung = 19.4 + LINE_H * big * FRAME_H / A4.h / 2;
+        s.object.scale.setScalar(stage.screenPlace(x, lerp(hung, 60, smooth(drop)), lerp(LINE_H, 40, drop), A4.h, 0, s.object.position) * lerp(big, 1, drop));
+        line.frame.visible = lineY + 1.4 + LINE_H * big * FRAME_H / A4.h > 0;
+        stage.screenPlace(x, lineY + 1.4 + LINE_H * big * FRAME_H / A4.h / 2, LINE_H, A4.h, 0.010, _pos);
+        line.frame.position.copy(_pos); line.frame.quaternion.copy(camera.quaternion); line.frame.scale.setScalar(big);
+      }
+      push(s, { boat: f.boat || 0, flutter: f.still || ctx.reduce ? 0 : 0.004 });
     }
     // the cord + clips at the outputs' depth
     if (line.group.visible) {
@@ -725,10 +735,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       for (let i = 0; i < 8; i++) {
         const c = line.clips[i];
         const x = 50 + (i - off) * spacing;
-        const hidden = (i === 7 && drop > 0.02) || x < -20 || x > 120 || !on;
-        c.visible = !hidden && line.cord.visible;
+        const snap = i ? 1 : seg(g('O.catch'), 0.6, 0.95);                // the first peg comes down once the sheet is there
+        c.visible = line.cord.visible && on && x > -20 && x < 120 && snap > 0;
         if (!c.visible) continue;
-        stage.screenPlace(x, lineY - 0.77, LINE_H, A4.h, 0.003, _pos);
+        stage.screenPlace(x, lineY - 0.77 - 7 * (1 - snap), LINE_H, A4.h, 0.016, _pos);      // in front of whatever it holds
         c.position.copy(_pos); c.quaternion.copy(camera.quaternion);
       }
     }
@@ -1307,7 +1317,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   /** before the precompile: every output takes its form once, so a mesh the module builds on demand (the boat) exists
    *  when the loader compiles the materials, instead of compiling mid-scroll in s04 */
   function prime() {
-    for (let i = 1; i < 8; i++) { const f = OUT_FORMS[i]; push(O[i - 1], { boat: f.boat || 0, fan: f.fan || 0, curl: f.curl || null }); }
+    for (let i = 1; i < 8; i++) push(O[i - 1], { boat: OUT_FORMS[i].boat || 0 });
   }
 
   /** world.js hands over the cleanup once its crumple has loaded and its materials are compiled (T37) */
