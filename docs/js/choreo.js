@@ -88,9 +88,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const HERO = {
     start: 0.4, gap: 0.12, fall: 1.1, drop: 0.5, leanDeg: 3,
     xn: [-0.53, -0.21, 0, 0.21, 0.53],                                   // the letters' screen x at rest (NDC)
-    // the product was in the name all along: the I, a sheet seen edge-on, rises clear of the others, turns and opens (p);
-    // the A's and V's lie down on the floor, moving apart just as far as they open, so no sheet ever meets another
-    rise: 0.2, up: [0.02, 0.42], turn: [0.28, 0.66], open: [0.68, 1.02], own: 1.04, down: [[0.05, 0.62], [0.14, 0.7]], keep: 0.1,
+    // the product was in the name all along: the I, a sheet seen edge-on, rises out of the row, turns and opens (p); the others stay
+    // standing as they were photographed
+    rise: 0.2, up: [0.02, 0.42], turn: [0.28, 0.66], open: [0.68, 1.02], own: 1.04,
   };
   const LONE = gallery ? { y: 58.5, size: 43 } : { y: 52, size: 46 };     // on the photograph the headline is white: the sheet stays clear of it
   const TILT = { rx: 5, ry: -12, rz: 1.5 };                              // the lone sheet's pose at H9 and the s02 lead-in: seen a little from the side
@@ -101,16 +101,16 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   // the hero's rendered room (gallery.js): on, and what gallery.set() takes this frame
   ctx.gal = { on: false, sun: 0, full: 0, wipe: 9, plate: [0, 0, 0, 0, 0], four: 0, fade: 1, window: { k: 0, dx: 0, dz: 0 } };
   /** c: the intro clock; p: s01's progress; q: s02's. The room fades up in the shade, the sun comes in while the sheets fall, and
-   *  each letter puts on its rendered surface once it has settled; the first scroll takes the pictures off again and the live
-   *  sheets, in the same light, carry on. In s02 the sun goes down and the room sinks into the charcoal */
+   *  each letter puts on its rendered surface once it has settled; the I takes its picture off again with the first scroll, and its
+   *  own shadow leaves the photograph with it (gone). In s02 the sun goes down and the room sinks into the charcoal */
   function roomClaim(S, c, p, q = 0) {
     const R = ctx.reduce, G = ctx.gal, live = R ? (p > 0.1 ? 0 : 1) : 1 - seg(p, 0.02, 0.18);
     G.on = q < 0.62;
     G.fade = Math.max(1 - seg(c, 0, 0.5), seg(q, 0.25, 0.6));
     G.sun = (R ? 1 : seg(c, 0.35, 2.1, ease.inOut)) * (1 - seg(q, 0, 0.4));
-    G.full = live; G.wipe = R ? 9 : lerp(-0.6, 0.9, seg(c, 1.6, 2.8, ease.linear));
-    for (let i = 0; i < 5; i++) G.plate[i] = live * (R ? 1 : seg(c, 1.8 + 0.12 * i, 2.5 + 0.12 * i));
-    G.four = (R ? 1 : seg(c, 2.4, 3.0)) * (1 - seg(p, 0, 0.15));
+    G.full = 1; G.gone = 1 - live; G.wipe = R ? 9 : lerp(-0.6, 0.9, seg(c, 1.6, 2.8, ease.linear));
+    for (let i = 0; i < 5; i++) G.plate[i] = (i === 2 ? live : 1) * (R ? 1 : seg(c, 1.8 + 0.12 * i, 2.5 + 0.12 * i));
+    G.four = R ? 1 : seg(c, 2.4, 3.0);
     // the window's light on the live sheets; on the lone one, which floats above the pool, the beam rises with it and drifts
     const up = R ? (p > 0.1 ? 1 : 0) : 0.7 * seg(p, 0.02, 0.5) + 0.3 * seg(p, 1, 1.5);
     G.window.k = 1; G.window.dx = lerp(0, 0.62 + 0.10 * (p - 1.5), up); G.window.dz = lerp(0, 0.60, up);
@@ -120,7 +120,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   ctx.heroCam = null; ctx.heroLetters = false; ctx.heroP = 0; ctx.heroIntro = 0; ctx.heroDone = false;
   const _hcT = new THREE.Vector3();
   ctx.heroPose = { pos: new THREE.Vector3(REST ? REST.xs[2] : 0, A4.h / 2 + HERO.rise, REST ? REST.zs[2] : 0), quat: new THREE.Quaternion() };
-  const legs = (fold) => (A4.h / 2) * Math.cos(0.4 * Math.PI * smooth(fold));      // half a letter's width as it opens (letterPose: 144 deg)
   function heroClaim(c, p) {
     const R = ctx.reduce, at = (k, e = ease.inOut) => (R ? (p > 0.1 ? 1 : 0) : e(seg(p, k[0], k[1], ease.linear)));
     ctx.heroLetters = true; ctx.heroP = p;
@@ -130,17 +129,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       Object.assign(o, { visible: p < HERO.own && !(R && p > 0.1), fold: 1 - at(HERO.open), pose, lift: HERO.rise * at(HERO.up) + (A4.h / 2) * (1 - pose),
         yaw: lerp(REST.yaws[2], -Math.PI / 2, turn), lean: 1 - turn, x: REST.xs[2], z: REST.zs[2] });
     }
-    for (const side of [-1, 1]) {
-      let x = 0.008;                                                     // how far from the middle this side is taken
-      for (const n of [1, 2]) {
-        const i = 2 + side * n, o = ctx.heroL[i], k = at(HERO.down[2 - n]), fold = 1 - (1 - HERO.keep) * k, yaw = REST.yaws[i] * (1 - 0.7 * k);
-        const reach = legs(fold) * Math.cos(yaw) + (A4.w / 2) * Math.abs(Math.sin(yaw));
-        Object.assign(o, { visible: true, fold, pose: 1, lift: 0.0005 * k, yaw, lean: 1 - k, x: lerp(REST.xs[i], side * (x + reach), seg(k, 0, 0.4)), z: lerp(REST.zs[i], 0.02 * side * (3 - 2 * n), k) });
-        x += 2 * reach + 0.012;
-      }
-    }
-    // H3: the "4"; it leaves by 0.15 vh (H5)
-    ctx.heroFour.opacity = (R ? 1 : seg(c, 2.1, 2.5)) * (1 - seg(p, 0, 0.15));
+    for (const i of [0, 1, 3, 4]) Object.assign(ctx.heroL[i], { visible: true, fold: 1, pose: 1, lift: 0, yaw: REST.yaws[i], lean: 1, x: REST.xs[i], z: REST.zs[i] });
+    // H3: the "4"
+    ctx.heroFour.opacity = R ? 1 : seg(c, 2.1, 2.5);
     ctx.heroFour.visible = ctx.heroFour.opacity > 0.002;
   }
 
