@@ -7,7 +7,7 @@
 // Frame (metres): length along x (bow -x, stern +x), up +y, beam along z. The sail's peak is at (0, PEAK, 0); the
 // sheet places the mesh so the peak hangs at the sheet's top centre.
 import * as THREE from 'three';
-import { buildDart } from './flock.js';
+import { flightGeometry } from './plane.js';
 
 export const BOAT = { length: 0.142, peak: 0.075, beam: 0.044 };
 
@@ -48,12 +48,10 @@ export function boatGeometry() {
   return g;
 }
 
-/** the finished paper plane for the same card line (boat: 2): the flock's crisp dart, hanging by its tail at y = 0, nose down,
- *  turned so a wing, the crease and the keel all show (the slab's own folds saw-tooth along the long diagonals) */
+/** the finished paper plane for the same card line (boat: 2), hanging by its tail at y = 0, nose down, turned so a wing, the crease
+ *  and the keel all show */
 export function dartGeometry() {
-  const g = buildDart(), p = g.attributes.position, rest = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) { rest[i * 2] = p.getX(i) * 1.6; rest[i * 2 + 1] = p.getZ(i) * 0.95; }
-  g.setAttribute('aRest', new THREE.BufferAttribute(rest, 2)); g.deleteAttribute('color');
+  const g = flightGeometry(), p = g.attributes.position;
   g.rotateX(Math.PI / 2); g.rotateY(DART_YAW); g.computeBoundingBox();
   let l = 1, r = -1; for (let i = 0; i < p.count; i++) if (p.getY(i) > g.boundingBox.max.y - 0.012) { l = Math.min(l, p.getX(i)); r = Math.max(r, p.getX(i)); }
   g.translate(-(l + r) / 2, -g.boundingBox.max.y, 0);                                                       // held in the middle of its tail

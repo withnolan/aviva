@@ -132,9 +132,12 @@
     </div>
   </div>
 
-  <!-- s00: the loader. The opening's room before sunrise; the sun comes in from the left as the page loads (main.js createLoader), and
-       at the end it is the very picture the 3D scene opens with (gallery.js). -->
-  <div class="loader" id="s00-loader" aria-hidden="true">
+  <!-- s00: the loader. A ream of paper in window light, turned over sheet by sheet (js/loader.js, js/pages.js). Under it lies the
+       opening's room before sunrise; as the last sheet turns the sun comes in from the left (main.js createLoader), and at the end it is
+       the very picture the 3D scene opens with (gallery.js). Without the pages, the sunrise is the loader. data-lines: a line to a
+       sheet, the last one for 100. -->
+  <div class="loader" id="s00-loader" aria-hidden="true" data-label="LOADING WEIGHTS" data-turn="PLEASE TURN OVER"
+    data-lines="Opening the ream.|Blank. Continuing.|Checking the other side.|Also blank.|Setting temperature: room.|Aligning the corners.|Counting to one.|Still blank. Good.|Nearly paper.|Loaded. Nothing on it.">
     <div class="loader__room">
       <div class="loader__pic"><img src="assets/sets/hero-dusk.webp" alt="" fetchpriority="high" decoding="async"></div>
       <div class="loader__sun"><div class="loader__pic">
@@ -142,8 +145,10 @@
         <img class="loader__letters" src="assets/sets/hero-letters.webp" alt="" crossorigin="anonymous" decoding="async">
       </div></div>
     </div>
+    <canvas class="loader__pages"></canvas>
     <p class="loader__label" id="loader-label"><span data-copy="s00.label">LOADING WEIGHTS</span> <span id="loader-g">0.00</span> g</p>
   </div>
+  <script src="js/loader.js"></script>
   <p class="sr-only" id="loader-sr" aria-live="polite"></p>
 
   <!-- Overlays registered to the projected sheet (dimension lines, readouts). Decorative: the values are in the DOM text. -->
@@ -1005,7 +1010,7 @@
     </section>
 
     <!-- s13b · Your session. (T37: the cleanup; the debris and the bin are 3D, the count is real) -->
-    <section class="sec sec--flow" id="s13b-session" data-sec="s13b" data-ground="dusk" style="--len:0.9" aria-labelledby="s13b-h3">
+    <section class="sec sec--flow" id="s13b-session" data-sec="s13b" data-ground="dusk" style="--len:1.25" aria-labelledby="s13b-h3">
       <div class="wrap s13b">
         <div class="s13b__copy" data-at="-0.25" data-until="0.55">
           <p class="eyebrow" data-copy="s13b.eyebrow">YOUR SESSION</p>
@@ -1019,7 +1024,7 @@
     </section>
 
     <!-- s14 · Fine-tuned on you. / Release it. -->
-    <section class="sec sec--pin" id="s14-release" data-sec="s14" data-ground="dawn" style="--len:3.4" aria-labelledby="s14-h2">
+    <section class="sec sec--pin" id="s14-release" data-sec="s14" data-ground="dawn" style="--len:4.4" aria-labelledby="s14-h2">
       <div class="stage s14" id="s14-stage">
         <div class="s14__head" data-at="-0.12">
           <h2 class="h2 s14__h2" id="s14-h2">

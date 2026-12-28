@@ -8,7 +8,7 @@
 // State keys (all optional; ranges and costs in README.md):
 //   bend (1/m) | { k, axis, twist }   bendAxis (rad, default PI/2 = bend line vertical)   twist (rad/m)
 //   flutter (m) flutterFreq (1/m) flutterTime (s; auto-advances when flutterAuto)       cockle (m)
-//   folds [fold2D...]   plane 0..7   halving 0..2   sixfold 0..6   dogEar 0..1 (+dogEarCorner)   peel 0..1
+//   folds [fold2D...]   plane 0..7 (flex: how far its wings bend up, 1)   halving 0..2   sixfold 0..6   dogEar 0..1 (+dogEarCorner)   peel 0..1
 //   curl { corner:'tr'|..., or edge:'bottom'|..., t|at, r, angle, size, taper, toward }
 //   rest 0..1 (1 free; 0 = taped at its corners to a mount on its +z side, s03: no rest shape, and a curl keeps the
 //   taped corners down: it becomes a gentle lift, off the mount, of the untaped middle of its edge)
@@ -29,11 +29,14 @@ import { makeSheetUniforms, createPaperMaterial, createPaperDepthMaterial, creat
 import { MAX_FOLDS } from './glsl.js';
 import * as F from './folds.js';
 import { FORMS } from './boat.js';
+import { planeGeometry, foldPlane } from './plane.js';
+
+const PLANE_SWAP = 0.2;      // the first corner has turned a few degrees: from here on the sheet is the plane's sixteen facets (plane.js)
 
 const DEFAULT_STATE = () => ({
   bend: 0, bendAxis: Math.PI / 2, twist: 0, flutter: 0, flutterFreq: 9, flutterTime: 0, flutterAuto: false, cockle: 0.00045,
   rest: 1, restCorner: 0,
-  folds: null, plane: 0, halving: 0, sixfold: 0, dogEar: 0, dogEarCorner: 'tr', peel: 0, curl: null, fan: 0, crumple: 0,
+  folds: null, plane: 0, flex: 1, halving: 0, sixfold: 0, dogEar: 0, dogEarCorner: 'tr', peel: 0, curl: null, fan: 0, crumple: 0,
   boat: 0, thickness: 0.0001, translucency: 0.24, watermark: 0, showThrough: 0, inkDot: 0, inkDotAt: [0.072, -0.118], inkDotRadius: 0.0015,
   macro: 0, paint: false, paintFace: 1, overlay: null, creases: null, relief: null, gain: 1, shadowRecv: 1, contactK: 1, visible: true, tear: null,
   torch: null,
@@ -137,10 +140,10 @@ export class Sheet {
     }
     U.uCreaseN.value = nCrease;
     U.uGain.value = S.gain; U.uShadowK.value = S.shadowRecv ?? 1; U.uContactK.value = S.contactK ?? 1;
-    for (const p of this.pieces) p.object.visible = S.visible && !(S.crumple >= F.CRUMPLE_SWAP && this.crumpleMesh) && !(S.boat >= 0.5);
     if ('boat' in s || 'visible' in s) this._applyBoat();
+    if (['plane', 'flex', 'paintFace', 'visible'].some((k) => k in s)) this._applyPlane();
     if ('tear' in s) this._applyTear(S.tear);
-    if ('crumple' in s || 'visible' in s) this._applyCrumple();
+    this._applyCrumple();                               // and the slab shows only if nothing else stands in for it
   }
 
   _applyTear(T) {
@@ -184,7 +187,7 @@ export class Sheet {
       this.crumpleMesh.visible = baked && this.state.visible;
       if (baked) this.sys.crumple.setProgress(this.crumpleMesh, (t - SW) / (1 - SW));
     }
-    for (const p of this.pieces) p.object.visible = this.state.visible && !baked && !(this.state.boat >= 0.5);
+    for (const p of this.pieces) p.object.visible = this.state.visible && !baked && !(this.state.boat >= 0.5) && !(this.state.plane >= PLANE_SWAP);
   }
   _buildCrumple(data) {
     const m = this.sys.crumple.createMesh(data, this.uniforms, this.contact ? this.sys.contact : null);
@@ -196,14 +199,26 @@ export class Sheet {
   _applyBoat() {
     const S = this.state, on = S.boat >= 0.5 && S.visible;
     if (on && !this.boatMesh) {
-      const m = new THREE.Mesh(FORMS[S.boat](), createPaperMaterial(this.uniforms, { variant: 'static' }));
-      m.customDepthMaterial = createPaperDepthMaterial(this.uniforms, 'static');
-      m.castShadow = this.castShadow; m.receiveShadow = true; m.frustumCulled = false; m.name = 'paper.' + this.name + '.boat';
-      m.position.y = this.size.h / 2;
-      if (this.contact && this.sys.contact) { const c = new THREE.Mesh(m.geometry, createCasterMaterial(this.uniforms, this.sys.contact.uniforms, 'static')); c.layers.set(this.sys.contact.layer); c.frustumCulled = false; m.add(c); }
-      this.boatMesh = m; this.object.add(m);
+      this.boatMesh = this._formMesh(FORMS[S.boat](), 'boat'); this.boatMesh.position.y = this.size.h / 2;
+      if (S.boat === 2) this.uniforms.uPlies.value.set(1, 1);                            // the plane
     }
     if (this.boatMesh) this.boatMesh.visible = on;
+  }
+  _formMesh(geometry, name) {
+    const m = new THREE.Mesh(geometry, createPaperMaterial(this.uniforms, { variant: 'static' }));
+    m.customDepthMaterial = createPaperDepthMaterial(this.uniforms, 'static');
+    m.castShadow = this.castShadow; m.receiveShadow = true; m.frustumCulled = false; m.name = 'paper.' + this.name + '.' + name;
+    if (this.contact && this.sys.contact) { const c = new THREE.Mesh(m.geometry, createCasterMaterial(this.uniforms, this.sys.contact.uniforms, 'static')); c.layers.set(this.sys.contact.layer); c.frustumCulled = false; m.add(c); }
+    this.object.add(m); return m;
+  }
+  _applyPlane() {
+    const S = this.state, on = S.plane >= PLANE_SWAP && S.visible;
+    if (on) {
+      if (!this.planeMesh) this.planeMesh = this._formMesh(planeGeometry(), 'plane');
+      foldPlane(this.planeMesh.geometry, S.plane, { face: S.paintFace < 0 ? -1 : 1, flex: S.flex });
+      this.uniforms.uPlies.value.set(THREE.MathUtils.smoothstep(S.plane, 1, 4), THREE.MathUtils.smoothstep(S.plane, 5, 7));
+    }
+    if (this.planeMesh) this.planeMesh.visible = on;
   }
   /** the radius of the finished ball (m), for rolling */
   get crumpleRadius() { return this.sys.crumple ? this.sys.crumple.radius : 0.035; }
@@ -285,8 +300,7 @@ export class Sheet {
 
   /** slope-scaled offset of this sheet's shadow-map depth (set by the system from the key's PCF radius) */
   shadowOffset(f) {
-    for (const p of this.pieces) { const m = p.mesh.customDepthMaterial; if (m && m.polygonOffsetFactor !== f) { m.polygonOffsetFactor = f; m.polygonOffsetUnits = 4; } }
-    if (this.crumpleMesh && this.crumpleMesh.customDepthMaterial) this.crumpleMesh.customDepthMaterial.polygonOffsetFactor = f;
+    for (const o of [...this.pieces.map((p) => p.mesh), this.crumpleMesh, this.boatMesh, this.planeMesh]) { const m = o && o.customDepthMaterial; if (m && m.polygonOffsetFactor !== f) { m.polygonOffsetFactor = f; m.polygonOffsetUnits = 4; } }
   }
 
   /* ------------------------------------------------------------------ helpers */
@@ -298,7 +312,7 @@ export class Sheet {
     this._makePieces(0); const p = this.pieces[0];
     p.mesh.material.dispose(); p.mesh.customDepthMaterial.dispose(); if (p.caster) p.caster.material.dispose();
     if (this.crumpleMesh) { this.crumpleMesh.material.dispose(); }
-    if (this.boatMesh) { this.boatMesh.geometry.dispose(); this.boatMesh.material.dispose(); this.boatMesh.customDepthMaterial.dispose(); }
+    for (const m of [this.boatMesh, this.planeMesh]) if (m) { m.geometry.dispose(); m.material.dispose(); m.customDepthMaterial.dispose(); }
     releaseSheetGeometry(this.geometry); this.object.removeFromParent();
     this.sys._forget(this);
   }

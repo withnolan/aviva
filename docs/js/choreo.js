@@ -7,6 +7,7 @@ import { kf, seg, clamp, lerp, smooth, smoothstep, ease } from './util.js';
 import { E } from './events.js';
 import { DEG, A4, STAGE, DMAX, heroFraming } from './scene.js';
 import { dartTurn } from './paper/folds.js';
+import { planeAt, leaf } from './flight.js';
 import { PORTRAIT } from './portrait.js';
 import { SHOT } from './bench.js';
 import { EVENING } from './evening.js';
@@ -55,10 +56,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   let printout = null, objv = null;                // s13 (T36): built on approach by world.js (setPrintout)
   const ctx = {
     M: false, reduce: false, time: 0, hero: null, loop: false,
-    tear: { p1: 0, s1: 0, p2: 0, s2: 0, live: false, fall: 0 }, rel: { plane: 0, fly: 0, fade: 1 },
+    tear: { p1: 0, s1: 0, p2: 0, s2: 0, live: false, fall: 0 }, rel: { plane: 0, fly: 0, fade: 1 }, glide: { on: false, k: 0 },
     out: { off: 0, lineY: 118, spacing: 26, drop: 0, on: false }, s07: 0, sizeChoice: 'A4', heroOn: false,
     ground: null,                                  // THREE.Color set every frame by the world from grounds.js
-    flock: { on: false, launched: false, flying: false, lift: 0, rate: 1, aim: new THREE.Vector3() },   // s14 (T38)
+    flock: { on: false, launched: false, flying: false, rate: 1, aim: new THREE.Vector3() },   // s14 (T38)
     // s13b (T37): live once the cleanup exists; n = the count so far (1 + the sheets whose debris has landed); i = the
     // next debris item; t = time to the next drop; busy = seconds of physics still to run; q* = the last pointer
     // s09 (T19): the review set; cur = the quote the scroll is on, hover = the standee under the pointer, show = in focus
@@ -470,34 +471,33 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.setEnum('A.gen', 's13');
     },
     s13b(S, p) {
-      // the debris lands from the start; 0.5 -> 0.85 vh the camera lifts back to the stage, where the s14 sheet is already
-      // rising from below, under the heading: no empty screen between the two
-      const lift = seg(p, 0.5, 0.85);
+      // the debris lands from the start, and the sheet still in use sinks towards the bin like a leaf; a draught takes it away again
+      // before it gets there (glide). 0.85 -> 1.08 vh the camera lifts back to the stage, where it comes down between the trees
+      const lift = seg(p, 0.85, 1.08), k = seg(p, -0.15, 0.95, ease.linear), G = ctx.glide;
       cleanClaim(S, 1 - smooth(lift), true);
-      S.many('A.', { on: lift > 0.75 ? 1 : 0, op: 1, x: 50, y: lerp(126, 104, lift), size: ctx.M ? 32 : 42, rx: 0, ry: 180, rz: 0, plane: 0, paint: 1, dot: 1 });
+      G.on = !!cleanup && !ctx.reduce && k > 0 && k < 1; G.k = k;
+      if (G.on) { ctx.loop = true; S.many('A.', { on: 1, op: 1, bend: 4.5 + 2.5 * Math.sin(k * 15 + E.time * 1.1), trans: 0.3, paint: 1, dot: 1, rest: 1 }); S.setEnum('A.gen', 's13b'); }
+      else { S.many('A.', { on: 0, x: 50, y: -45, size: 46, plane: 0 }); S.setEnum('A.gen', 's14'); }
       S.setEnum('A.paintFace', -1);
       const gone = seg(lift, 0.6, 1); S.light('evening', 1 - gone); if (gone > 0) S.light('predawn', gone);
-      S.setEnum('A.gen', 's14');
+      if (p > 1.05) Object.assign(ctx.wood, { on: true, fade: seg(p, 1.05, 1.4), dawn: 0 });          // s14's wood comes up out of the dusk (its own time runs from 1.25)
     },
     s14(S, p) {
       const M = ctx.M, Rl = E.release, R = ctx.reduce;
-      // scroll-scrubbed release (brief 10.3 E4): the fold 1.5 -> 2.05, the flight 2.05 -> 2.6; the footer rises from 2.4 and the page
-      // ends at 2.9. Folded, its nose tips away from the visitor; it dips to pick up speed, then climbs between the trees into the sun
-      const plane = Math.max(Rl.plane, R ? (p > 2.3 ? 7 : p > 2 ? 3.5 : 0) : 7 * seg(p, 1.5, 2.05, ease.linear));
-      const fly = R ? 0 : Math.max(Rl.fly, seg(p, 2.05, 2.6, ease.in));
+      // it comes down between the trees (0 -> 0.6). Scroll-scrubbed release (brief 10.3 E4): the fold 1.5 -> 2.1, its nose tipping away
+      // from the visitor, then the flight (flight.js) 2.1 -> 3.3; the footer rises from 3.4 (the section's length less a screen)
+      const plane = Math.max(Rl.plane, R ? (p > 2.3 ? 7 : p > 2 ? 3.5 : 0) : 7 * seg(p, 1.5, 2.1, ease.linear));
+      const fly = R ? 0 : Math.max(Rl.fly, seg(p, 2.1, 3.3, (x) => x ** 1.25)), down = R ? 1 : seg(p, -0.1, 0.62, (x) => 1 - (1 - x) ** 1.5), L = leaf(down, 1.25), air = 1 - down;
       const fade = R ? Math.min(Rl.fade, 1 - seg(p, 2.5, 2.8)) : 1, tip = smooth(clamp((plane - 5) / 2));
       Object.assign(ctx.rel, { plane, fly, fade });
-      S.many('A.', { on: fly < 0.995 && fade > 0.01 ? 1 : 0, op: fade * (1 - seg(fly, 0.9, 0.99)),      // the sun swallows it
-       
-        x: 50 + 8.6 * fly ** 0.8 - 5 * Math.sin(Math.PI * Math.min(1, 2 * fly)) * (1 - fly), y: kf(p, [[0, 108], [0.5, M ? 47 : 48, ease.out]]) + 4 * Math.sin(Math.PI * Math.min(1, 2 * fly)) - (M ? 6 : 7) * fly,
-        size: (M ? 32 : 46) * (1 + 0.1 * tip * (1 - fly) ** 6) * (1 - fly) ** 1.7 + 1.2,
-        rx: tip * (60 + 16 * Math.sin(2 * Math.PI * fly) * (1 - fly)), ry: 180 - dartTurn(plane) + 30 * Math.sin(2 * Math.PI * fly) * (1 - fly), rz: 0,      // rx: the nose, away from the visitor and up; ry: closing, then the bank
-        plane, bend: (R ? 2 : 2 + 0.7 * Math.sin(ctx.time * 0.9)) * (1 - clamp(plane)), paint: 1, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
+      S.many('A.', { on: fly < 0.995 && fade > 0.01 ? 1 : 0, op: fade * (1 - seg(fly, 0.93, 0.99)),      // the sun swallows it
+        x: 50 + 17 * L.side * air, y: lerp(-32, M ? 47 : 48, down) - 8 * L.rise * air, size: (M ? 32 : 46) * (1 + 0.2 * clamp(plane / 3)),
+        rx: 60 * tip + 44 * air ** 0.6 * L.rise, ry: 180 - dartTurn(plane) + 24 * L.side * air, rz: 34 * air ** 0.6 * L.tilt,      // rx: the nose, away from the visitor and up; ry: closing
+        plane, bend: ((R ? 2 : 2 + 0.7 * Math.sin(ctx.time * 0.9)) + 3 * air) * (1 - clamp(plane * 8)), trans: lerp(0.24, 0.62, clamp(plane / 5)), paint: 1, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
       S.setEnum('A.paintFace', -1);
       S.set('P.fly', fly);
-      ctx.flock.lift = clamp((p - 2.4) / 0.5);         // how far the footer has come up (the stage scrolls out from 2.4)
       flockClaim();
-      const day = Math.max(0.58 * seg(p, 0.1, 1.6) + 0.42 * seg(p, 1.9, 2.5), Rl.fly); Object.assign(ctx.wood, { on: true, fade: seg(p, 0, 0.35), dawn: day });   // the sun comes up with the scroll, all of it once the headline has gone
+      const day = Math.max(0.58 * seg(p, 0.1, 1.6) + 0.42 * seg(p, 1.9, 2.8), Rl.fly); Object.assign(ctx.wood, { on: true, fade: seg(p, -0.2, 0.15), dawn: day });   // the sun comes up with the scroll, all of it once the headline has gone
       S.light('predawn', 1 - day); S.light('dawn', day);
       S.setEnum('A.gen', 's14');
     },
@@ -542,7 +542,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   function claim(secs, frame) {
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.shred.on = false; ctx.gal.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
+    ctx.heroLetters = false; ctx.glide.on = false; ctx.rel.fly = 0; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.shred.on = false; ctx.gal.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -580,6 +580,14 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     stage.screenQuat(g(pre + 'rx'), g(pre + 'ry'), g(pre + 'rz'), _q);
     obj.position.copy(_pos); obj.quaternion.copy(_q); obj.scale.setScalar(scale * k);
   }
+  const NOSE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2));      // the folded sheet's own frame in the flight frame (plane.js)
+  /** s13b, in the room: down from the right in wide swings to just over the bin's rim, and up and away to the left */
+  function glideAt(k, pos, q) {
+    const a = seg(k, 0, 0.7, ease.linear), b = seg(k, 0.66, 1, ease.in), L = leaf(a, 1.25), air = 1 - a, t = E.time;
+    pos.set(0.19 + 0.56 * air ** 1.2 * L.side - 0.8 * b + 0.010 * Math.sin(t * 1.7), lerp(0.52, 0.40, a) + 0.12 * air ** 2 * L.rise + 0.8 * b + 0.007 * Math.sin(t * 2.3), lerp(0.36, 0.03, a) + 0.4 * b);
+    q.setFromAxisAngle(_v.set(0, 0, 1), (34 * air ** 0.6 * L.tilt + 4 * Math.sin(t * 1.3) + 40 * b) * DEG);
+    q.multiply(_tq.setFromAxisAngle(_v.set(1, 0, 0), (-58 + 40 * air ** 0.5 * (1 - L.rise) + 30 * b) * DEG)).multiply(_tq.setFromAxisAngle(_v.set(0, 1, 0), (180 + 24 * air * L.side - 50 * b) * DEG));
+  }
   function placeHero() {
     const o = A.object;
     let k = stage.screenPlace(g('A.x'), g('A.y'), g('A.size'), A4.h, g('A.dz'), _pos);
@@ -589,6 +597,12 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (ctx.heroLetters) { _wp.copy(ctx.heroPose.pos); _wq.copy(ctx.heroPose.quat); }
       else { _wp.set(g('A.wx'), g('A.wy'), g('A.wz')); _e.set(g('A.wrx') * DEG, g('A.wry') * DEG, g('A.wrz') * DEG, 'XYZ'); _wq.setFromEuler(_e); }
       _pos.lerp(_wp, w); _q.slerp(_wq, w); k = lerp(k, 1, w);
+    }
+    // in the air: over the bin (s13b), and as the plane (s14)
+    if (ctx.glide.on) { glideAt(ctx.glide.k, _pos, _q); k = 1; }
+    else if (ctx.rel.fly > 0) {
+      planeAt(ctx.rel.fly, _wp, _wq); const near = Math.min(1, DMAX / -_wp.z), w = smooth(clamp(ctx.rel.fly / 0.1));
+      _pos.lerp(_wp.multiplyScalar(near).applyMatrix4(camera.matrixWorld), w); _q.slerp(_wq.premultiply(camera.quaternion).multiply(NOSE), w); k = lerp(k, near, w);
     }
     o.position.copy(_pos); o.quaternion.copy(_q); o.scale.setScalar(g('A.scale') * k);
     o.updateMatrixWorld(true);
@@ -788,6 +802,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         map: g('A.map'), inkDot: g('A.dot'), macro: g('A.macro'), paint: g('A.paint') > 0.5, paintFace: state.enum('A.paintFace'),
         curl: g('A.curl') > 0.001 ? { corner: state.enum('A.curlCorner'), t: g('A.curl'), r: 0.015, deg: 25, size: 0.06 } : null,
         creases: creases.length ? creases : null, rest: g('A.rest'),
+        flex: ctx.rel.fly > 0 ? 1 + 0.6 * Math.sin(E.time * 9) + 0.9 * Math.sin(ctx.rel.fly * 21) : 1,      // the wings give in the air
         cockle: 0.00045 * (0.3 + 0.7 * g('A.rest')),        // taped flat (s03): its waviness stays under the tape (0.18 mm)
       });
       applyTear();
@@ -1218,7 +1233,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       o.visible = C.on && sw > 0.04;
       if (o.visible) {
         if (C.drip) {
-          const drop = (it) => { cleanup.drop(it.kind); C.n = Math.max(C.n, it.sheet + 1); C.busy = 3.5; };
+          const drop = (it) => { cleanup.drop(it.kind); C.n = Math.max(C.n, it.sheet + 1); C.busy = 4.5; };
           if (ctx.reduce) {
             let any = false;
             while (C.i < D.length) { drop(D[C.i++]); any = true; }

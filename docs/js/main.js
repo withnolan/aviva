@@ -47,30 +47,31 @@ function deviceTier(gl) {
 }
 
 /* ------------------------------------------------------------------ the loader (s00) */
-// The opening's room before sunrise; the real steps of the load bring the sun in over it (ui.css .loader, --sun). The browser
-// moves the light on its own (transforms), so it glides however busy the page is, and at the end the picture on screen is the
-// one the scene opens with: the hand-over is a dissolve between two equal pictures.
+// A ream of paper, turned over sheet by sheet as the real steps of the load are done (loader.js, pages.js). The last sheet uncovers the
+// opening's room, where the sun comes in (ui.css .loader, --sun; without the pages, step by step as the page loads). The browser moves
+// the light on its own (transforms), and at the end the picture on screen is the one the scene opens with: the hand-over is a dissolve
+// between two equal pictures.
 function createLoader() {
-  const el = $('#s00-loader'), label = $('#loader-label'), g = $('#loader-g'), sr = $('#loader-sr');
-  let shown = 0, lit = false;
-  const light = () => { if (lit) el.style.setProperty('--sun', shown.toFixed(3)); };
+  const el = $('#s00-loader'), label = $('#loader-label'), g = $('#loader-g'), sr = $('#loader-sr'), pages = window.avivaPages;
+  let shown = 0, lit = false, sun = false;
+  const light = () => { if (lit && (sun || !pages || !pages.on)) el.style.setProperty('--sun', shown.toFixed(3)); };
   if (sr) sr.textContent = copy('s00.sr.loading');
   // not before the sunlit picture is there: it would pop up in the light that has already come in
   if (el) Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))).then(() => { lit = true; light(); });
   if (el) { void el.offsetWidth; el.classList.add('is-moving'); }
   return {
-    progress(f) { shown = Math.max(shown, Math.min(1, f)); if (g) g.textContent = (shown * 24.95).toFixed(2); light(); },
-    /** all of it is here: the last of the light */
-    done() {
-      this.progress(1); if (el) el.classList.add('is-in'); if (sr) sr.textContent = copy('s00.sr.loaded');
-      if (label) label.textContent = copy('s00.done');
-    },
-    leave() { if (el) { el.classList.add('is-done'); setTimeout(() => el.classList.add('is-gone'), reduce ? 0 : 520); } },
+    progress(f) { shown = Math.max(shown, Math.min(1, f)); if (g) g.textContent = (shown * 24.95).toFixed(2); if (pages) pages.post({ f: shown }); light(); },
+    /** all of it is here; next: the room is uncovered */
+    done(next) { this.progress(1); if (sr) sr.textContent = copy('s00.sr.loaded'); if (pages) pages.finish(next); else next(); },
+    /** the last of the light */
+    sun() { sun = true; light(); if (el) el.classList.add('is-in'); if (label) label.textContent = copy('s00.done'); },
+    hurry() { if (pages) pages.post({ hurry: true }); },
+    leave() { if (el) { el.classList.add('is-done'); setTimeout(() => { el.classList.add('is-gone'); if (pages) pages.stop(); }, reduce ? 0 : 520); } },
   };
 }
 
 /* ------------------------------------------------------------------ the opening's texts */
-// The sun arrives, the scene takes over, the headline is printed. Any wheel, key or touch (or a scroll by other means) hurries
+// The last sheet is turned, the sun arrives, the scene takes over, the headline is printed. Any wheel, key or touch (or a scroll by other means) hurries
 // what is left; scrolling is never locked, and none of it plays twice.
 function playIntro(ui, loader) {
   const I = E.intro, l1 = $('.hero__l1');
@@ -78,14 +79,15 @@ function playIntro(ui, loader) {
   I.started = true;
   const evs = ['wheel', 'keydown', 'touchstart'], opt = { passive: true };
   const detach = () => { for (const e of evs) removeEventListener(e, ff, opt); };
-  const tl = timeline({ onComplete() { I.done = true; detach(); log('intro done'); } });
-  tl.call(() => loader.done(), null, 0)
-    .call(() => loader.leave(), null, 1.1)
-    .call(() => { if (l1) l1.classList.add('is-in', 'is-pressed'); ui.intro('l1'); }, null, 1.25)
-    .call(() => ui.intro('foot'), null, 1.8)
-    .call(() => { I.hint = true; }, null, 2.3);
-  function ff() { if (!I.done) { detach(); tl.timeScale(9); } }
-  if (reduce) { tl.progress(1); return { ff() {} }; }
+  const tl = timeline({ paused: true, onComplete() { I.done = true; detach(); log('intro done'); } });
+  tl.call(() => loader.sun(), null, 0)
+    .call(() => loader.leave(), null, 1.2)
+    .call(() => { if (l1) l1.classList.add('is-in', 'is-pressed'); ui.intro('l1'); }, null, 1.35)
+    .call(() => ui.intro('foot'), null, 1.9)
+    .call(() => { I.hint = true; }, null, 2.4);
+  function ff() { if (!I.done) { detach(); tl.timeScale(9); loader.hurry(); } }
+  loader.done(() => (reduce ? tl.progress(1) : tl.play()));
+  if (reduce) return { ff() {} };
   for (const e of evs) addEventListener(e, ff, opt);
   return { ff };
 }
@@ -234,6 +236,7 @@ const watchdog = setTimeout(() => {
 /** reveal the page whatever state the boot is in. failed: the boot threw, so show the static page too */
 function emergency(failed = false) {
   const l = $('#s00-loader'); if (l) l.classList.add('is-done', 'is-clear', 'is-gone');
+  if (window.avivaPages) window.avivaPages.stop();
   root.classList.remove('is-loading');
   try { if (aviva.scroll) aviva.scroll.start(); } catch { /* */ }
   root.classList.remove('lenis-stopped');

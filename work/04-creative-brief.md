@@ -215,7 +215,8 @@ How to read this part:
 
 | id | Copy | Notes |
 |---|---|---|
-| `s00.label` | LOADING WEIGHTS 0.00 g | **decision #80:** small uppercase, at the foot of the picture; the grams climb to 24.95 with the light. The construction drawing and its labels (`s00.counter`, `.dim.*`, `.fold.*`, `.four`, `.cursor`) are gone |
+| the sheets | {0…100} · Opening the ream. · Blank. Continuing. · Checking the other side. · Also blank. · Setting temperature: room. · Aligning the corners. · Counting to one. · Still blank. Good. · Nearly paper. · Loaded. Nothing on it. | **decision #84:** in `data-lines` on the loader. One number and one line to a sheet, plus AVIVA, `LOADING WEIGHTS {n} g` and PLEASE TURN OVER at the corners; the last line is always 100's |
+| `s00.label` | LOADING WEIGHTS 0.00 g | **decision #80:** only without the sheets: small uppercase, at the foot of the picture; the grams climb to 24.95 with the light. The construction drawing and its labels (`s00.counter`, `.dim.*`, `.fold.*`, `.four`, `.cursor`) are gone |
 | `s00.done` | 24.95 g LOADED | replaces `s00.label` for 400 ms at 297 mm: five sheets × 4.99 g (R§13.1 derived) |
 | `s00.sr` | Loading. / Loaded. | visually hidden, `aria-live="polite"` |
 | `s00.cursor` | X 000.0 · Y 000.0 mm | **Part 11:** the ⊕ registration cursor's live readout: the pointer's position on the drawing, in mm from the first A's left foot. `aria-hidden` |

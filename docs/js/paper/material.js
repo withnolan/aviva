@@ -11,6 +11,7 @@
 // compiled program (customProgramCacheKey), each with its own uniforms.
 import * as THREE from 'three';
 import { DEFORM_PARS, DEFORM_VERTEX, VERTEX_VARYINGS, TEAR_PARS, PAPER_FRAG_PARS, MAX_FOLDS } from './glsl.js';
+import { PLIES_GLSL } from './plane.js';
 
 const v4 = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w);   // NB: new Vector4() defaults to w = 1
 
@@ -65,7 +66,7 @@ export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
     uOverlay: { value: shared.uBlank.value }, uOverlayP: { value: v4(0, 1, 0, 0) },
     uInkDot: { value: v4(0.072, -0.118, 0.0015, 0) },
     uShow: { value: v4(0, 0, 0.006, 1.9) },
-    uCrease: { value: arr4(MAX_CREASES) }, uCreaseN: { value: 0 },
+    uCrease: { value: arr4(MAX_CREASES) }, uCreaseN: { value: 0 }, uPlies: { value: new THREE.Vector2() },
     uTear0: { value: v4() }, uTear1: { value: v4() }, uTearFx0: { value: v4(1, 0, 0.0016, 55) }, uTearFx1: { value: v4(1, 0, 0.0016, 55) },
     uPlate: { value: shared.uBlank.value }, uPlateM: { value: new THREE.Matrix4() }, uPlateR: { value: v4(0, 0, 1, 1) }, uPlateK: { value: 0 },
     uGain: { value: 1 }, uShadowK: { value: 1 }, uContactK: { value: 1 }, uFacet: { value: 0.5 }, uShift: { value: new THREE.Vector3() }, uRest: { value: v4() },
@@ -78,6 +79,10 @@ uniform float uFacet;                                     // crumple: 0 smooth .
 uniform sampler2D uOverlay; uniform vec4 uOverlayP;      // decal in sheet uv (graphite map lines etc.): x opacity, y face
 uniform vec4 uCrease[${MAX_CREASES}];                     // remembered creases: xy rest normal, z offset (m), w strength (+ groove, - ridge)
 uniform int uCreaseN;
+#ifdef PAPER_STATIC
+uniform vec2 uPlies;                                      // the paper plane: how far its corners are folded in, how far the keel is closed
+${PLIES_GLSL}
+#endif
 `;
 
 // runs right after clipping: face, metres-per-pixel, tear discard
@@ -229,6 +234,9 @@ if (uTransP.x > 0.0 || torchM > 0.0) {
   float block = 1.0 - 0.9 * clamp(max(paperDot, paperGraphite * 0.6), 0.0, 1.0);
   if (uTransP.x > 0.0) {
     float thick = mix(0.82, 1.18, paperForm.b) * (1.0 - 0.5 * uTransP.w * wm);
+    #ifdef PAPER_STATIC
+    if (uPlies.x > 0.0) thick *= mix(1.0, planePlies(vRest, paperPx, uPlies.y), uPlies.x);      // n layers let through 1 / n of the light
+    #endif
     vec3 Nb = -normal, tr = vec3(0.0);
     #if NUM_DIR_LIGHTS > 0
     for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
@@ -360,7 +368,7 @@ export function createPaperMaterial(uniforms, { variant = 'slab', roughness = 0.
     patchFragment(shader);
     mat.userData.shader = shader;
   };
-  mat.customProgramCacheKey = () => 'aviva-paper-' + variant + (instanced ? '-inst' : '') + (taps !== 16 ? '-t' + taps : '') + '-v7';
+  mat.customProgramCacheKey = () => 'aviva-paper-' + variant + (instanced ? '-inst' : '') + (taps !== 16 ? '-t' + taps : '') + '-v8';
   return mat;
 }
 

@@ -8,11 +8,13 @@ import * as THREE from 'three';
 import { picture } from './photo.js';
 
 // forest.py: the picture's frame as tangents (x either way, bottom, top) and where the sun stands in it
-const FRAME = { x: 0.62, bottom: -0.30, top: 0.30 }, SUN = [0.591, 0.618];
+const FRAME = { x: 0.62, bottom: -0.30, top: 0.30 }, AT = [0.591, 0.618];
+/** the way to the sun from the camera: x and y at depth 1 */
+export const SUN = [FRAME.x * (2 * AT[0] - 1), FRAME.bottom + (FRAME.top - FRAME.bottom) * AT[1]];
 const VERT = 'uniform vec4 uView; varying vec2 st; varying vec2 vN; void main() { vN = position.xy; st = (position.xy * uView.xy - vec2(' + -FRAME.x.toFixed(3) + ', ' + FRAME.bottom.toFixed(3) + ')) / vec2(' + (2 * FRAME.x).toFixed(3) + ', ' + (FRAME.top - FRAME.bottom).toFixed(3) + '); gl_Position = vec4(position.xy, uZ, 1.0); }';
 const DAWN = /* glsl */`
 uniform vec2 uCur; uniform vec4 uLit; uniform vec3 uGroundS; varying vec2 st; varying vec2 vN;      // uLit: dawn, time, fade, -
-const vec2 SUN = vec2(${SUN}), ASP = vec2(${((2 * FRAME.x) / (FRAME.top - FRAME.bottom)).toFixed(3)}, 1.0);
+const vec2 SUN = vec2(${AT}), ASP = vec2(${((2 * FRAME.x) / (FRAME.top - FRAME.bottom)).toFixed(3)}, 1.0);
 /** before the sun: the same wood, blue and dim; the light reaches the places near it first */
 vec3 dawn(vec3 c, float extra) {
   float k = smoothstep(0.0, 1.0, uLit.x * 2.1 - extra - 0.9 * length((st - SUN) * ASP));
