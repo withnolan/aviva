@@ -46,7 +46,7 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, eve = null, ink = null, shred = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, curtain = null, eve = null, ink = null, shred = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
@@ -132,6 +132,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   ctx.rimOn = 0;
   ctx.eve = { on: false, fade: 0 };                                          // s13b's evening room (evening.js)
   ctx.hall = { on: false, fade: 0, wash: 0, x: 0, k: 0 };                   // s08 and s09's stage (theatre.js): wash = the whole row lit (s08); x, k = the follow spot, eased
+  ctx.cur = { on: false, open: 0, up: 0, spot: 0 };                          // the curtain in front of it (curtain.js): drawn aside, out of the ground, the lamp on it
   ctx.wood = { on: false, fade: 0, dawn: 0, px: 0, py: 0 };                  // s14's birch wood (wood.js)
   ctx.tint = null;                                                        // the wall's paint: the page's ground, a moment behind it
   const _bp = new THREE.Vector3(), _be = new THREE.Vector3();
@@ -344,15 +345,16 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     s08(S, p) {
       const M = ctx.M;
       if (!M && gens) {
-        // T34: the camera tilts down from the floating sheet to the generations stage (0-0.55 vh); the stage holds while
-        // the callouts step (0.6-2 vh); the sheet comes back in s09, from below with the cast
+        // T34: the curtain comes up out of the dark, closed, and is drawn aside: the generations stand on the stage; it holds
+        // while the callouts step (0.6-2 vh); the sheet comes back in s09, from below with the cast
         const G = ctx.gens, up = seg(p, 0, 0.55);
         S.many('A.', { on: !shred && up < 0.99 ? 1 : 0, op: 1, x: 50, y: lerp(32, -34, ease.in(up)), size: 30, ry: 0, rx: 0, rz: 0, dot: 1, trans: 0.36 });
-        G.on = p > 0.02 && p < 2.98;
+        G.on = p > (curtain && !ctx.reduce ? 0.12 : 0.02) && p < 2.98;
         // the row stands on the boards, 0.36 m below the eye (theatre.py), as close as the window is wide
         G.size = Math.min(158, 76 * size.aspect); const foot = 50 + 0.36 / (2.1 / (G.size / 100)) * 100;
-        G.y = p <= 2 ? lerp(134, foot, ease.out(seg(p, 0.05, 0.65))) : foot - 100 * (p - 2);
-        Object.assign(ctx.hall, { on: true, fade: seg(p, 0, 0.45), wash: seg(p, 0.3, 0.8) * (1 - seg(p, 2.5, 3)) });
+        G.y = p > 2 ? foot - 100 * (p - 2) : curtain ? foot : lerp(134, foot, ease.out(seg(p, 0.05, 0.65)));
+        if (curtain) Object.assign(ctx.cur, { on: true, open: ctx.reduce ? 1 : seg(p, 0.2, 0.86, ease.linear), up: seg(p, 0, ctx.reduce ? 0.45 : 0.16), spot: ctx.reduce ? 0 : seg(p, 0.04, 0.2) * (1 - seg(p, 0.34, 0.62)) });
+        Object.assign(ctx.hall, { on: true, fade: seg(p, 0, curtain && !ctx.reduce ? 0.16 : 0.45), wash: seg(p, 0.3, 0.8) * (1 - seg(p, 2.5, 3)) });
         if (G.on && (G.busy || E.pointer.x !== G.px0 || E.pointer.y !== G.py0)) ctx.loop = true;
         G.px0 = E.pointer.x; G.py0 = E.pointer.y;
         S.set('bg.ink', 1); S.setEnum('ground', 'ink');
@@ -382,13 +384,14 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       // end; one quote at a time from 0.55 vh, one per 0.55 vh (brief: without a pointer they play in order); the
       // pointer's standee takes the focus (apply)
       const Rv = ctx.revs;
-      Rv.on = !M && !!reviews && p < 3.98;
-      Rv.enter = smooth(seg(p, 0, 0.6)); Rv.exit = smooth(seg(p, 3.5, 3.95));
+      Rv.on = !M && !!reviews && p < (curtain && !ctx.reduce ? 3.79 : 3.98);                     // until the curtain has closed on them
+      Rv.enter = smooth(seg(p, 0, 0.6)); Rv.exit = smooth(curtain ? seg(p, 3.8, 3.95) : seg(p, 3.5, 3.95));
       Rv.cur = p < 0.55 ? -1 : Math.min(5, Math.floor((p - 0.55) / 0.55));
       Rv.show = Rv.on && Rv.hover >= 0 ? Rv.hover : Rv.cur;
       Rv.moved = E.pointer.on && (E.pointer.x !== Rv.qx || E.pointer.y !== Rv.qy); Rv.qx = E.pointer.x; Rv.qy = E.pointer.y;
       if (Rv.on && (Rv.moved || Rv.busy > 0)) ctx.loop = true;
-      Object.assign(ctx.hall, { on: true, fade: 1 - seg(p, 3.6, 3.98), wash: 0 });
+      Object.assign(ctx.hall, { on: true, fade: 1 - seg(p, curtain ? 3.82 : 3.6, 3.98), wash: 0 });
+      if (curtain && !M) Object.assign(ctx.cur, { on: p < 3.99, open: ctx.reduce ? 1 : 1 - seg(p, 3.3, 3.76, ease.linear), up: 1 - seg(p, 3.82, 3.98), spot: ctx.reduce ? 0 : seg(p, 3.56, 3.72) });      // and closes on them all
       S.set('bg.grad', 1);
       S.set('bg.ink', 1); S.setEnum('ground', 'ink');
       S.light('s09', 1);
@@ -543,7 +546,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
-    ctx.wall.want = 0; ctx.conf.on = false; ctx.relief.on = false; ctx.wood.on = false; ctx.hall.on = false; ctx.eve.on = false;
+    ctx.wall.want = 0; ctx.conf.on = false; ctx.relief.on = false; ctx.wood.on = false; ctx.hall.on = false; ctx.cur.on = false; ctx.eve.on = false;
     state.reset();
     let total = 0;
     for (const s of secs) {
@@ -1111,6 +1114,14 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         H.k += ((who ? 1 : 0) - H.k) * k;
         if (H.k > 0.02 && H.k < 0.98) ctx.revs.busy = Math.max(ctx.revs.busy, 0.2);
         const w = H.wash; hall.set({ aspect: size.aspect, tan: t, x: H.x * (1 - w), width: lerp(0.085, 0.62, w), spot: Math.max(H.k, 0.55 * w), px: E.pointer.on ? E.pointer.nx : 0, fade: H.fade, ground: bg });
+      }
+    }
+    if (curtain) {
+      const Cu = ctx.cur, P = E.pointer, t = Math.tan(camera.fov * DEG / 2), live = P.on && !ctx.reduce;
+      if (curtain.object.visible = Cu.on && Cu.up > 0.002) {
+        curtain.step(dt, { open: Cu.open, at: live ? [P.nx * t * size.aspect, -P.ny * t] : null });
+        curtain.set({ open: Cu.open, up: Cu.up, spot: Cu.spot, aspect: size.aspect, tan: t, time: ctx.reduce ? 0 : E.time, ground: bg });
+        if (!ctx.reduce && (curtain.busy || Cu.open < 0.98)) ctx.loop = true;
       }
     }
     // a photograph or the wall fills the frame and has its own shadows: the studio's sweep and its contact shadows rest
