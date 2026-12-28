@@ -20,6 +20,7 @@ import { createTheatre } from './theatre.js';
 import { createInkBackdrop } from './props.js';
 import { createInk } from './ink.js';
 import { createRing } from './ring.js';
+import { createShred } from './shred.js';
 import { createPortrait, createLineup } from './portrait.js';
 import { E, isAnimating } from './events.js';
 import { FEATURES, FLAGS } from './config.js';
@@ -95,7 +96,8 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const wall = createWall();                                                                           // s04: and its
     const wood = createWood(), hall = createTheatre(), eve = createEvening(); stage.scene.add(wood.object, hall.object, eve.object);   // s14: the birch wood; s08, s09: the stage; s13b: the evening room
     const ink = createInk({ fibre: paper.raw ? paper.raw.shared.uMacro : { value: null }, tooth: paper.raw ? paper.raw.shared.uTooth : { value: null } });               // s07: the drop of ink
-    stage.scene.add(wall.object, wall.line.group, ink.object);
+    const shred = createShred();                                      // s07b: the shredder and its fall of strips
+    stage.scene.add(wall.object, wall.line.group, ink.object, shred.object);
     const paint = await paper.createPaint();
     A.attachPaint(paint);
     if (FEATURES.floorPrint) await paper.loadFloorPrint('assets/logo/wordmark-floor.png');
@@ -107,9 +109,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const springs = new Springs(state);
     springs.direct = reduced;
     const props = { wall, line: wall.line, inkBack };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, ring, gallery, wood, hall, eve, ink } });
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, ring, gallery, wood, hall, eve, ink, shred } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
-    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, eve, ink, ring, props, paint, state, springs, choreo };
+    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, eve, ink, ring, shred, props, paint, state, springs, choreo };
   }
 
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
@@ -295,7 +297,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     await each(w.bench.object); await each(w.desk.object);
     await landed();
     // the photographed sets, in scroll order; without its pictures a section plays on the plain dark ground
-    for (const set of [w.bench, w.desk, p.wall, w.ink, w.hall, w.ring, w.eve, w.wood].filter(Boolean)) try { await set.load(r); dirty = Math.max(dirty, 1); } catch (e) { console.warn('[aviva] set:', e && e.message); }
+    for (const set of [w.bench, w.desk, p.wall, w.ink, w.shred, w.hall, w.ring, w.eve, w.wood].filter(Boolean)) try { await set.load(r); dirty = Math.max(dirty, 1); } catch (e) { console.warn('[aviva] set:', e && e.message); }
     try { w.paper.ensureMacro(); } catch { /* optional: s07's fibres */ }
     await each(p.wall.object); await each(p.line.group);
     try { await r.compileAsync(lensScene, stage.camera); } catch { /* built on first use */ }

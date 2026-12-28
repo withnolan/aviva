@@ -46,7 +46,7 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, eve = null, ink = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, eve = null, ink = null, shred = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
@@ -168,6 +168,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   ctx.port = { on: false, y: 107, sel: 0, rk: 0, t: 0, busy: false, px: 0, py: 0, dom: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], hint: { x: 0, y: 0 }, ream: { x: 0, y: 0 } };
   const _pp = new THREE.Vector3(), _pq = new THREE.Quaternion(), _pv = new THREE.Vector3(), _psc = {};
   const _pf = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  ctx.shred = { on: false, drop: 0, flow: false, words: 0, busy: false };      // s07b's shredder: down from above, feeding, the words behind the strips
   ctx.ink = { on: false, S: null, lx: 0, ly: 0 };                           // s07's drop of ink (ink.js): the shot this frame, and the cursor, a little behind (apply)
   const _bq = new THREE.Quaternion();
 
@@ -354,13 +355,22 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.light('s07', 1 - toInk); S.light('s08', toInk);
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
     },
+    s07b(S, p) {
+      // the sheet goes up past the machine and comes back down into it with all the others; at the end the last strips fall and the words stand free
+      const live = !!shred && !ctx.M, up = seg(p, 0, 0.42), Sh = ctx.shred;
+      S.many('A.', { on: live && up > 0.99 ? 0 : 1, op: 1, x: 50, y: live ? lerp(32, -38, ease.in(up)) : 32, size: live ? lerp(30, 61, up) : 30, rx: 0, ry: 0, rz: 0, macro: 0, dot: 1, trans: 0.36 });
+      Sh.on = live && p > 0.04 && p < 2.6; Sh.drop = seg(p, 0.08, 0.5, ease.out) * (1 - seg(p, 2.25, 2.58, ease.in)); Sh.words = p > 0.5 ? 1 - seg(p, 2.25, 2.5) : 0; Sh.free = ctx.reduce || p > 2.02; Sh.flow = Sh.on && !ctx.reduce && p > 0.5 && p < 2.02;
+      if (Sh.on && !ctx.reduce && (Sh.flow || Sh.busy)) ctx.loop = true;
+      S.set('cam.fov', 30); S.set('bg.ink', 1); S.set('bg.grad', seg(p, 0, 0.4) * (1 - seg(p, 2.2, 2.6))); S.setEnum('ground', 'ink');
+      S.light('s08', 1); S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
+    },
     s08(S, p) {
       const M = ctx.M;
       if (!M && gens) {
         // T34: the camera tilts down from the floating sheet to the generations stage (0-0.55 vh); the stage holds while
         // the callouts step (0.6-2 vh); the sheet comes back in s09, from below with the cast
         const G = ctx.gens, up = seg(p, 0, 0.55);
-        S.many('A.', { on: up < 0.99 ? 1 : 0, op: 1, x: 50, y: lerp(32, -34, ease.in(up)), size: 30, ry: 0, rx: 0, rz: 0, dot: 1, trans: 0.36 });
+        S.many('A.', { on: !shred && up < 0.99 ? 1 : 0, op: 1, x: 50, y: lerp(32, -34, ease.in(up)), size: 30, ry: 0, rx: 0, rz: 0, dot: 1, trans: 0.36 });
         G.on = p > 0.02 && p < 2.98;
         // the row stands on the boards, 0.36 m below the eye (theatre.py), as close as the window is wide
         G.size = Math.min(158, 76 * size.aspect); const foot = 50 + 0.36 / (2.1 / (G.size / 100)) * 100;
@@ -552,7 +562,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   function claim(secs, frame) {
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.gal.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
+    ctx.heroLetters = false; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.shred.on = false; ctx.gal.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -850,6 +860,15 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
 
+    /* s07b: the shredder; the cursor is a hand in the fall */
+    if (shred) {
+      const Sh = ctx.shred, P = E.pointer;
+      if (shred.object.visible = Sh.on && shred.ready) {
+        shred.step(dt, { flow: Sh.flow, at: P.on && !ctx.reduce ? [P.nx, -P.ny] : null }); Sh.busy = shred.busy;
+        shred.set({ camera, aspect: size.aspect, drop: Sh.drop, fade: Sh.words, free: Sh.free });
+      }
+    }
+
     /* floor print and contact blob (the placeholder's; the module draws its own contact shadows) */
     const pr = g('world.print');
     paper.setFloorPrint({ center: HF.center, width: HF.printW, opacity: pr, visible: pr > 0.002 });
@@ -1112,7 +1131,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
     // a photograph or the wall fills the frame and has its own shadows: the studio's sweep and its contact shadows rest
-    const set = [gallery, bench, desk, props.wall, wood, hall, eve, ink, ring].some((o) => o && o.object.visible);
+    const set = [gallery, bench, desk, props.wall, wood, hall, eve, ink, ring, shred].some((o) => o && o.object.visible);
     if (paper.contact) paper.contact.enabled = !set;
     if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !(set || (reviews && reviews.object.visible));
 

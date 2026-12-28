@@ -340,7 +340,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     }
     ruler && ruler.classList.toggle('is-quiet', cur.key === 's10' || cur.key === 's11');      // the cranes and the cards pass under it
     // hint: hidden in s13–s15, dimmed while moving fast or during a hand-over
-    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || cur.key === 's10' || (cur.key === 's11' && cur.raw < 0) || (cur.key === 's12' && cur.p > 2.2) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
+    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || cur.key === 's07b' || cur.key === 's10' || (cur.key === 's11' && cur.raw < 0) || (cur.key === 's12' && cur.p > 2.2) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
     // page content that scrolls under the nav: the s11 cards lifting away, the s12 table
     navEl && navEl.classList.toggle('is-backed', (s11.raw > 6 && s11.raw < 7.1) || (s12.raw > 3 && s12.raw < s12.len + 0.1));

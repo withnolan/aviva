@@ -3,7 +3,7 @@
 // js: our code + GL calls; full: until the picture is finished; then the same without the contact shadow / the shadow map;
 // calls, tris: every pass of the frame together.
 import { chromium } from 'playwright';
-const spots = (process.argv[2] || 's01:0,s01:1.9,s02:1.2,s02:1.9,s03:2,s04:0.8,s04:4.6,s05:1,s06:2,s06b:0.8,s07:1.7,s08:1.5,s09:1.5,s10:1,s12:1,s13:0.4,s13b:0.7,s14:1').split(',').map((s) => s.split(':'));
+const spots = (process.argv[2] || 's01:0,s01:1.9,s02:1.2,s02:1.9,s03:2,s04:0.8,s04:4.6,s05:1,s06:2,s06b:0.8,s07:1.7,s07b:1.2,s08:1.5,s09:1.5,s10:1,s12:1,s13:0.4,s13b:0.7,s14:1').split(',').map((s) => s.split(':'));
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: +(process.env.W || 960), height: +(process.env.H || 600) } });
 await p.goto(`http://localhost:8080/?nointro&debug&tier=${process.env.TIER || 2}`); await p.waitForFunction(() => window.__aviva && window.__aviva.ready, null, { timeout: 60000 }); await p.waitForTimeout(6000);
