@@ -12,6 +12,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger.js';
 import Lenis from 'lenis';
 import { clamp, smoothstep } from './util.js';
+import { TURNS } from './config.js';
 
 gsap.registerPlugin(ScrollTrigger);
 export { gsap, ScrollTrigger };
@@ -50,7 +51,9 @@ export function createScroll({ reduce = false } = {}) {
   const S = {
     lenis, secs, Y: 0, y: 0, lastY: -1, vh: window.innerHeight, max: 1, progress: 0, velocity: 0, changed: true,
     current: secs[0], refreshCount: 0, onRefresh: [],
+    turns: false, turn: null, turnT: 0,            // pages are turned here (main.js); the one being turned (config.js TURNS) and how far, 0..1
   };
+  for (const T of TURNS) if (T.from === 0) secs.find((s) => s.key === T.at).cutIn = true;      // a hard edge: the scene before it is on the page
 
   function measure() {
     S.vh = window.innerHeight;
@@ -78,23 +81,28 @@ export function createScroll({ reduce = false } = {}) {
     S.changed = Math.abs(y - S.lastY) > 0.05;
     S.lastY = y;
     S.velocity = lenis.velocity || 0;
-    const Y = S.Y + 1e-4, n = secs.length;      // never exactly on a border: there both neighbours' sheets would be off
+    place(S.Y);
+    if (S.max > 1) S.progress = clamp(y / S.max);
+    return S;
+  }
+  /** every section as it is when the page is at Y (viewports) */
+  function place(at) {
+    const Y = at + 1e-4, n = secs.length;      // never exactly on a border: there both neighbours' sheets would be off
     let cur = secs[n - 1];
     const Yc = Y + 0.5;
     for (let i = 0; i < n; i++) {
       const s = secs[i];
       s.raw = warp(s.pace, Y - s.top, 1, 0);
       // flow sections may be taller than the brief's length (copy wraps): normalise so the choreography keys hold
-      s.p = clamp(s.pin ? s.raw : s.raw * (s.len / s.h), 0, s.len);
-      const wIn = i === 0 ? 1 : smoothstep(s.top - BLEND, s.top + BLEND, Y);
-      const wOut = i === n - 1 ? 1 : 1 - smoothstep(s.bot - BLEND, s.bot + BLEND, Y);
+      s.u = s.pin ? s.raw : s.raw * (s.len / s.h); s.p = clamp(s.u, 0, s.len);
+      const edge = (at, cut) => (cut && S.turns ? +(Y >= at) : smoothstep(at - BLEND, at + BLEND, Y));
+      const wIn = i === 0 ? 1 : edge(s.top, s.cutIn), wOut = i === n - 1 ? 1 : 1 - edge(s.bot, secs[i + 1].cutIn);
       s.w = wIn * wOut;
       if (Yc >= s.top && Yc < s.bot) cur = s;
     }
     if (Yc < secs[0].top) cur = secs[0];
-    S.current = cur;
-    if (S.max > 1) S.progress = clamp(y / S.max);
-    return S;
+    S.current = cur; S.turn = null;
+    if (S.turns) for (const T of TURNS) { const t = (S.byKey(T.at).u - T.from) / (T.to - T.from); if (t >= 0 && t < 1) { S.turn = T; S.turnT = t; } }
   }
 
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -108,6 +116,7 @@ export function createScroll({ reduce = false } = {}) {
   const yOf = (s, p) => (s.top + (s.pin ? warp(s.pace, p, 0, 1) : p * (s.h / s.len))) * S.vh;
 
   S.update = update;
+  S.place = place;
   S.measure = measure;
   S.scrollTo = scrollTo;
   S.yOf = yOf;

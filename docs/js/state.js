@@ -134,7 +134,7 @@ export class Springs {
     this.gens = {};
   }
   snap(prefix) {
-    const { s } = this;
+    const { s } = this; if (!prefix) this.lights = new Map(s.lightW);
     for (let i = 0; i < s.names.length; i++) {
       if (!prefix || s.names[i].startsWith(prefix)) { this.x[i] = s.target[i]; this.v[i] = 0; }
     }

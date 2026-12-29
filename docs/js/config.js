@@ -45,5 +45,9 @@ export const FEATURES = {
 
 export const REAM_SIZE = 500;
 
+/** where one scene gives way to the next by the turning of a page (turn.js), not in the calm version: while section `at` goes from `from` to `to`
+ *  (its own progress); a, b: whose grounds they are. From `from` on, choreo.js claims the next scene */
+export const TURNS = [{ at: 's04', from: 0, to: 0.8, a: 's03', b: 's04' }, { at: 's05', from: 4.4, to: 5, a: 's05', b: 's06' }, { at: 's13b', from: 0.75, to: 1.5, a: 's13b', b: 's14' }];
+
 /** for import(...).catch(): a module did not load. Reload the page once (index.html, avivaReload), else let the caller fall back */
 export const loadFailed = (e) => { if (window.avivaReload && window.avivaReload()) return new Promise(() => {}); throw e; };

@@ -795,7 +795,7 @@
 /* the copy holds on the left (sticky) while the debris lands in the bin on the right of the canvas, then leaves with
    the section as the camera lifts to the s14 sheet */
 .s13b {
-  min-height: calc(0.9 * var(--vh100));
+  min-height: calc(1.35 * var(--vh100));
   padding-top: calc(var(--nav-h) + 10vh);
   box-sizing: border-box;
 }

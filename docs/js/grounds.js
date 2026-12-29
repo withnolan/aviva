@@ -11,6 +11,7 @@
 // with the ground. Sections with a data-ground attribute keep their own roles (they are only on screen once their
 // ground has fully arrived).
 import { smoothstep } from './util.js';
+import { TURNS } from './config.js';
 
 const ROLES = ['--ground', '--surface', '--surface-sunken', '--text', '--text-muted', '--text-disabled', '--accent',
   '--color-rule', '--color-rule-strong', '--color-focus', '--button-bg', '--button-fg', '--button-bg-hover',
@@ -95,6 +96,7 @@ export function createGrounds(scroll) {
 
   /** Y: scroll position in viewport heights */
   function frame(Y) {
+    const T = scroll.turn, turns = scroll.turns ? TURNS : [];
     if (!secs.length) return out;
     if (first) { first = false; root.removeAttribute('data-ground'); }      // set in the page's head for the first paint only
     let k = secs.length - 1;
@@ -102,7 +104,8 @@ export function createGrounds(scroll) {
     const s = secs[k], n = secs[k + 1];
     const p = s.raw;
     let ca = keyAt(s, p), ra = rolesKeyAt(s, p), cb = ca, rb = ra, tc = 0, tr = 0;
-    if (n) {
+    const own = turns.find((t) => t.at === s.key && t.from > 0);                     // it ends with a page being turned: from then on the next one's ground
+    if (own) { if (s.u >= own.to) ca = ra = cb = rb = scroll.byKey(own.b).ground0; } else if (n && !(scroll.turns && n.cutIn)) {
       const nb = n.ground0;
       if (n.key === 's11') {                                 // the white page slides up over the ink (hard edge)
         const sw = Y >= n.top - 0.06 ? 1 : 0; cb = nb; rb = nb; tc = sw; tr = sw;
@@ -121,6 +124,7 @@ export function createGrounds(scroll) {
       const pv = secs[k - 1]; ca = keyAt(pv, pv.len); ra = rolesKeyAt(pv, pv.len); cb = s.ground0; rb = s.ground0;
       tc = tr = smoothstep(0, 0.6, p);
     }
+    if (T) { ca = cb = scroll.byKey(T.b).ground0; tc = 0; ra = scroll.byKey(T.a).ground0; rb = ca; tr = scroll.turnT < 0.74 ? 0 : 1; }      // a page is turning: the next scene is under it, the menu still over it
     const A = read(ca), B = read(cb), RA = read(ra), RB = read(rb);
     out.canvas = tc <= 0 ? A.canvas : tc >= 1 ? B.canvas : mix(A.canvas, B.canvas, tc);
     out.key = tc < 0.5 ? ca : cb;
@@ -144,7 +148,7 @@ export function createGrounds(scroll) {
       root.classList.toggle('is-dark', darkText);
       root.classList.toggle('is-ink', (tq >= 0.5 ? rb : ra) === 'ink');
     }
-    const bg = css(out.canvas), back = tc === tr ? bg : css((tr < 1 ? A : B).canvas);
+    const bg = css(out.canvas), back = tc === tr && !T ? bg : css((tr < 1 ? RA : RB).canvas);
     if (bg !== out._bg) root.style.backgroundColor = out._bg = bg;
     if (back !== out._back) root.style.setProperty('--canvas', out._back = back);                // backings match what is behind them: a page that slides off keeps its own
     return out;
