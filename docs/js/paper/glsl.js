@@ -195,13 +195,26 @@ uniform vec4 uShow; uniform vec3 uShowTint;        // x amount, y floor height (
 uniform vec4 uCookO, uCookM, uCookN; uniform vec2 uCookB;   // the hero's window light (gallery.js poolUniforms): O xy origin on the floor, z softness, w amount
 uniform sampler2D uPlate; uniform vec4 uPlateR; uniform float uPlateK;   // a rendered picture of this sheet's lit surface: crop, amount
 varying vec4 vPlate;
+uniform vec4 uBin;                                          // s13b's basket: where it stands, w how much it shades
+// 1 where the sun gets through the basket's rods to P (work/render/bin.py has the same numbers). S: how far the beam runs in x and z per metre of height
+float binShade(vec3 P, vec2 S) {
+  vec3 p = P - uBin.xyz; const float K = 0.06759, R0 = 0.1204, RODS = 40.0; float R = R0 + K * p.y, m = 1.0;      // the wall: r = R0 + K y
+  float a = dot(S, S) - K * K, b = dot(p.xz, S) - K * R, c = dot(p.xz, p.xz) - R * R, D = b * b - a * c; if (D <= 0.0) return 1.0;
+  for (int i = 0; i < 2; i++) {                             // out through the wall towards the sun, and in through the far one if P is outside
+    float t = (i == 0 ? sqrt(D) - b : -sqrt(D) - b) / a, y = p.y + t; if (t < 0.0 || y < 0.0 || y > 0.31) continue;
+    vec2 h = p.xz + S * t; float r = length(h), e = 0.0005 + 0.0048 * t * length(vec3(S, 1.0));                      // e: half the penumbra
+    float n = (atan(h.x, h.y) - 0.55 * ((y - 0.02) / 0.268 - 0.5)) * RODS / 6.2831853, d = abs(n - floor(n + 0.5)) * 6.2831853 * r / RODS * abs(dot(h / r, normalize(S)));
+    m *= max(smoothstep(-e, e, d - 0.0015), step(0.29, y)) * smoothstep(0.040 - e, 0.040 + e, y) * smoothstep(-e, e, abs(y - 0.29) - 0.0048) * smoothstep(-e, e, abs(y - 0.262) - 0.0013) * smoothstep(-e, e, abs(y - 0.115) - 0.0011);
+  }
+  return mix(1.0, m, uBin.w);
+}
 // 1 in the sunbeam, 0 outside it or behind a window bar: the point is slid down the beam to the floor, where the pool is drawn
 float paperCookie(vec3 P) {
   if (uCookO.w <= 0.0) return 1.0;
   vec2 q = P.xz - uCookN.zw * P.y - uCookO.xy, ab = vec2(dot(uCookM.xy, q), dot(uCookM.zw, q)), s = vec2(uCookO.z);
   vec2 e = smoothstep(-s, s, ab) * smoothstep(-s, s, 1.0 - ab);
   vec2 n = ab * uCookN.xy, d = abs(n - floor(n + 0.5)) / uCookN.xy, m = smoothstep(uCookB - 0.6 * s, uCookB + 0.6 * s, d);
-  return mix(1.0, e.x * e.y * m.x * m.y, uCookO.w);
+  return mix(1.0, e.x * e.y * m.x * m.y, uCookO.w) * (uBin.w > 0.0 ? binShade(P, uCookN.zw) : 1.0);
 }
 uniform vec4 uMarks;                               // x crease-line darkening, y graphite map lines (s06 v0.1), z dimension lines, w unused
 ${TEAR_PARS}

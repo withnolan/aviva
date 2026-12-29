@@ -798,6 +798,9 @@
 .s13b__copy { position: sticky; top: calc(var(--nav-h) + 10vh); width: min(440px, 34vw); }
 .s13b__count { font-variant-numeric: tabular-nums; }
 .s13b__body { margin-top: var(--space-4); color: var(--text-muted); }
+#s13b-session { cursor: pointer; }
+.s13b__throw { margin-top: var(--space-6); padding: 0; border: 0; background: none; color: var(--text-muted); cursor: inherit; }
+.no-webgl .s13b__throw { display: none; }
 
 /* ======================= s14 · Fine-tuned on you. / Release it. ======================= */
 .s14__head {                                            /* on the dark side of the wood: the sun comes up on the right */

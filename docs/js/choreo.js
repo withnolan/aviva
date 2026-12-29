@@ -71,7 +71,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     // and the torch (k eased 0..1, at = the cursor on the sheet, rest metres)
     print: { on: false, live: false, f: 0, say: null },
     torch: { want: false, k: 0, at: [0, 0], used: false },
-    clean: { on: false, live: false, drip: false, n: 1, i: 0, t: 0, busy: 0, plane: false, moved: false, qx: -1, qy: -1, hit: null },
+    clean: { on: false, live: false, drip: false, n: 1, i: 0, t: 0, busy: 0, plane: false, moved: false, qx: -1, qy: -1, hit: null, last: null, aim: '' },      // last: the sheet just thrown; aim: what became of it (a line of copy)
     // s05 (T32): the wall (want/k: shown, eased) and the refusal's confetti (on: s05 or s06 on screen)
     wall: { want: 0, k: 0, busy: false }, conf: { on: false, held: false, busy: false },
     // s06b (T30): the relief (on: claimed; live: set on the sheet; cur: the fold pointed at; fold: the one lifted; btn: a number's preview)
@@ -132,7 +132,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   // key, fade: its light and its fade in from the ground; open: mm between the jaws; px, py, lamp: the cursor, a little behind (apply)
   ctx.bench = { on: false, key: 0, fade: 0, open: 3.1, stackOn: false, px: 0, py: 0, lamp: 0 };
   ctx.rimOn = 0;
-  ctx.eve = { on: false, fade: 0 };                                          // s13b's evening room (evening.js)
+  ctx.eve = { on: false, fade: 0, px: 0, py: 0 };                            // s13b's evening room (evening.js); px, py: the cursor, a little behind
   ctx.hall = { on: false, fade: 0, wash: 0, x: 0, k: 0 };                   // s08 and s09's stage (theatre.js): wash = the whole row lit (s08); x, k = the follow spot, eased
   ctx.cur = { on: false, open: 0, up: 0, spot: 0 };                          // the curtain in front of it (curtain.js): drawn aside, out of the ground, the lamp on it
   ctx.wood = { on: false, fade: 0, dawn: 0, px: 0, py: 0 };                  // s14's birch wood (wood.js)
@@ -518,7 +518,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   /* s13/s13b (T37): the cleanup's shot at weight w; drip: the debris may start landing */
   function cleanClaim(S, w, drip) {
     if (!cleanup) return;                           // no cleanup (FEATURES.cleanup off, or not built yet): the stage camera
-    S.many('shot.', { w, ...EVENING }); Object.assign(ctx.eve, { on: true, fade: w });
+    S.many('shot.', { w, ...EVENING, yaw: 3 * ctx.eve.px, pitch: EVENING.pitch + 1.2 * ctx.eve.py }); Object.assign(ctx.eve, { on: true, fade: w });
     const C = ctx.clean, Pq = E.pointer, on = !!cleanup && w > 0.02;
     C.on = C.on || on;                              // s13 and s13b may both claim it in their blend window
     if (!on) return;
@@ -846,7 +846,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         time: ctx.reduce ? 0 : E.time, sun: clamp(g('W.sun'), 0, 4), relief: g('W.relief'), leaf: g('W.leaf'), grid: g('W.grid'), blind: g('W.blind'), fade: on, burn: g('W.burn'), ground: bg });
     }
 
-    if (eve) { eve.object.visible = ctx.eve.on && eve.ready && ctx.eve.fade > 0.003; eve.set({ fade: ctx.eve.fade, ground: bg }); }      // s13b
+    if (eve) {
+      const V = ctx.eve, P = E.pointer, live = P.on && !ctx.reduce, k = 1 - Math.exp(-3 * Math.min(dt, 0.1)); V.px += ((live ? P.nx : 0) - V.px) * k; V.py += ((live ? P.ny : 0) - V.py) * k;
+      eve.object.visible = V.on && eve.ready && V.fade > 0.003; eve.set({ fade: V.fade, ground: bg, bodies: cleanup ? cleanup.bodies : [] });
+    }
 
     /* s14: the wood fills the frame behind the sheet; the cursor parts its layers a little */
     if (wood) {
@@ -1231,7 +1234,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       o.visible = C.on && sw > 0.04;
       if (o.visible) {
         if (C.drip) {
-          const drop = (it) => { cleanup.drop(it.kind); C.n = Math.max(C.n, it.sheet + 1); C.busy = 4.5; };
+          const drop = (it) => { const b = cleanup.drop(it.kind, it.to ? aimAt(it.to) : {}); if (it.to) C.last = b; C.n = Math.max(C.n, it.sheet + 1); C.busy = 4.5; };
           if (ctx.reduce) {
             let any = false;
             while (C.i < D.length) { drop(D[C.i++]); any = true; }
@@ -1239,7 +1242,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
             if (any) { for (let k = 0; k < 300; k++) cleanup.update(1 / 60); C.busy = 0; }
           } else {
             C.t -= kd;
-            if (C.t <= 0 && C.i < D.length) { drop(D[C.i++]); C.t = CLEAN.drip; }
+            if (C.i < D.length && (C.t <= 0 || D[C.i].to)) { drop(D[C.i++]); C.t = CLEAN.drip; }
             else if (C.t <= 0 && !C.plane && E.release.done) { C.plane = true; cleanup.drop('plane'); C.busy = 3.5; C.t = CLEAN.drip; }
           }
         }
@@ -1257,6 +1260,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
           }
         } else if (!E.pointer.on) C.hit = null;
         if (C.busy > 0 || C.moved) { cleanup.update(kd); C.busy = Math.max(0, C.busy - kd); }
+        if (C.last) { C.last.thrown += kd; if (C.last.thrown > 0.9) { C.aim = C.last.inside ? 's13b.in' : 's13b.miss'; C.last = null; } }
         // the key on the bin (blended in with the shot), its shadow window over the debris field
         paper.lights.aim(_v.copy(paper.lights.raw && paper.lights.raw.focus ? paper.lights.raw.focus : CLEAN.at).lerp(CLEAN.at, sw));
         if (paper.lights.raw) paper.lights.raw.shadowExtent = lerp(EXTENT0, CLEAN.extent, sw);
@@ -1292,6 +1296,17 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     paper.setUV(E.uv.k);                                             // s03 dark mode (T10): after setGround and lights.set
   }
 
+  /** s13b: a sheet thrown from beside the visitor at a point of the window (-1..1, down the screen; or the bin): through the bin's opening when that
+   *  is on the bin, as far off its middle as the click was, else to the wall or the floor behind it */
+  function aimAt(at) {
+    const B = cleanup.bin, o = camera.position, r = () => (Math.random() - 0.5) * 0.05, to = new THREE.Vector3(B.c.x + r(), B.H + 0.03, B.c.z + r()), from = new THREE.Vector3(0.06, -0.26, -0.24).applyMatrix4(camera.matrixWorld);
+    if (at !== 'bin') {
+      _ca.set(at[0], -at[1], 0.5).unproject(camera).sub(o).normalize(); const hit = (t) => _cd.copy(o).addScaledVector(_ca, t), p = hit((B.c.z - o.z) / _ca.z);
+      if (Math.abs(p.x - B.c.x) < B.R1 + 0.04 && p.y < B.H + 0.14 && p.y > -0.06) to.x += (p.x - B.c.x) * 0.9;
+      else { to.copy(hit((cleanup.wall + 0.05 - o.z) / _ca.z)); if (to.y < 0.04) to.copy(hit((0.04 - o.y) / _ca.y)); }
+    }
+    return { from, to };
+  }
   /** the world point shown at (x %, y %) at distance d along the camera's axis (screenPlace without the DMAX clamp) */
   function camPoint(x, y, d, out) {
     const t = Math.tan(camera.fov * DEG / 2);

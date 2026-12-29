@@ -127,7 +127,7 @@ export async function createPaperSystem(renderer, opts = {}) {
     uWatermark: { value: tex.watermark },
     uFloorPrint: { value: tex.floorPrint }, uFloorRect: { value: new THREE.Vector4(-0.5, 0.2, 1, -0.4) },
     uShowTint: { value: lin(colors.graphite).lerp(new THREE.Color(0.55, 0.57, 0.6), 0.55) },
-    uCookO: { value: new THREE.Vector4() }, uCookM: { value: new THREE.Vector4(1, 0, 0, 1) }, uCookN: { value: new THREE.Vector4(1, 1, 0, 0) }, uCookB: { value: new THREE.Vector2() },   // the hero's window light (gallery.js)
+    uCookO: { value: new THREE.Vector4() }, uCookM: { value: new THREE.Vector4(1, 0, 0, 1) }, uCookN: { value: new THREE.Vector4(1, 1, 0, 0) }, uCookB: { value: new THREE.Vector2() }, uBin: { value: new THREE.Vector4() },   // the window light of a set (photo.js windowLight), the basket in it (evening.js) (gallery.js)
     uUV: { value: new THREE.Vector4(0, 0.95, 1.35, 2.6) },   // the glow: a saturated blue-white, brighter than lit paper
   };
 

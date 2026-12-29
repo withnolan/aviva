@@ -96,7 +96,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // count is part of every material's program, so it never recompiles)
     const rim = new THREE.PointLight('#eef3ff', 0, 0.3, 2); rim.name = 's02.rim'; stage.scene.add(rim);
     const wall = createWall();                                                                           // s04: and its
-    const wood = createWood(), hall = createTheatre(), curtain = createCurtain(), eve = createEvening(); stage.scene.add(wood.object, hall.object, curtain.object, eve.object);   // s14: the birch wood; s08, s09: the stage and its curtain; s13b: the evening room
+    const wood = createWood(), hall = createTheatre(), curtain = createCurtain(), eve = createEvening({ paper: paper.raw, lone: A.raw }); stage.scene.add(wood.object, hall.object, curtain.object, eve.object);   // s14: the birch wood; s08, s09: the stage and its curtain; s13b: the evening room
     const ink = createInk({ fibre: paper.raw ? paper.raw.shared.uMacro : { value: null }, tooth: paper.raw ? paper.raw.shared.uTooth : { value: null } });               // s07: the drop of ink
     const shred = createShred();                                      // s07b: the shredder and its fall of strips
     const loupe = createLoupe();                                      // s07: what the magnifying glass shows

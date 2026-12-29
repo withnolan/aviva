@@ -25,18 +25,8 @@ export function makeStudioEnvironment({ warm = [1, 0.985, 0.962], cool = [0.92, 
   return s;
 }
 
-/** what metal sees in the room of s13b at the end of the day: dark blue walls, the window low on the right behind it, its light on the floor */
-export function makeEveningEnvironment() {
-  const s = new THREE.Scene(), add = (g, c, at, look) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), side: THREE.DoubleSide })); m.position.set(...at); if (look) m.lookAt(0, 0.1, 0); else m.rotation.x = -Math.PI / 2; s.add(m); };
-  s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.020, 0.030, 0.062), side: THREE.BackSide })));
-  add(new THREE.PlaneGeometry(30, 30), [0.018, 0.022, 0.034], [0, -0.4, 0]); add(new THREE.PlaneGeometry(7, 1.3), [2.6, 1.45, 0.78], [1.0, -0.38, 1.4]);
-  for (const x of [-1.05, 1.05]) add(new THREE.PlaneGeometry(1.7, 4.2), [17, 9.6, 4.6], [7.6 + x * 0.66, 4.4, -6.4 + x * 0.75], true);      // the window, two casements
-  add(new THREE.PlaneGeometry(2.2, 5), [0.42, 0.52, 0.82], [-6, 3.2, 5], true); add(new THREE.PlaneGeometry(0.5, 6), [1.3, 1.2, 1.15], [4.2, 2.5, 6.4], true);
-  return s;
-}
-
-export function buildEnvironment(renderer, opts, scene = makeStudioEnvironment(opts)) {
-  const pmrem = new THREE.PMREMGenerator(renderer);
+export function buildEnvironment(renderer, opts) {
+  const pmrem = new THREE.PMREMGenerator(renderer), scene = makeStudioEnvironment(opts);
   const rt = pmrem.fromScene(scene, 0.035);
   scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   pmrem.dispose();
