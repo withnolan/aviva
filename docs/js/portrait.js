@@ -1,66 +1,43 @@
-// portrait.js (T24): the s12 family portrait (brief 11.1 row s12, 11.3; decision #28). Three low graphite plinths,
-// 400 × 400 × 120 mm, 120 mm apart, each with a brass nameplate, carrying the three models at true thickness: AVIVA
-// (1 sheet, 0.1 mm), AVIVA Notebook Pro (80, ≈ 8 mm) and AVIVA Ream Pro Max (500, ≈ 5 cm), from the paper module's
-// stack.js. A soft spot picks out the model chosen in the print dialog (it slides between the plinths); the ream's top
-// sheets riffle when the cursor runs along its front edge. Nothing glows (decision #28): the spot is just light.
+// portrait.js: s12's family portrait: three blocks of black marble with the three models on them at their true thickness (AVIVA, 1 sheet;
+// Notebook Pro, 80, 8 mm; Ream Pro Max, 500, 5 cm), a photograph (work/render/plinths.py) with its shadows on alpha, so it stands on
+// any of the page's colours; the chosen one stands in a little more light. The ream's top sheets are live: they riffle when the cursor
+// runs along its front edge. Below it the lineup: the stack that grows behind the hero sheet.
 //
-//   const P = createPortrait({ sys, names });   scene.add(P.object)
-//   choreo places P.object (camera-relative, like the drafting board) and calls P.set({ sel, riffle, time })
-// Local frame: y up, the plinth tops at y = 0, the middle plinth at x = 0, the fronts facing +z.
+//   const P = createPortrait({ sys });   scene.add(P.object); await P.load(renderer);
+//   choreo places P.object (camera-relative) and calls P.set({ sel, riffle, time })
+// Local frame: y up, the blocks' tops at y = 0, the middle one at x = 0, the fronts facing +z.
 import * as THREE from 'three';
 import { copy } from './copy.js';
+import { picture } from './photo.js';
 
 const PL = { w: 0.4, h: 0.12, d: 0.4, gap: 0.12 };
 const SHEET = { w: 0.21, h: 0.297, t: 0.0001 };
-export const PORTRAIT = { span: 3 * PL.w + 2 * PL.gap, plinth: PL, counts: [1, 80, 500] };
-const X = (i) => (i - 1) * (PL.w + PL.gap);
-
-function plateTexture(text) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 160;
-  const x = c.getContext('2d');
-  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);              // multiplies the brass: white = bare brass
-  x.fillStyle = '#4a3a22';                                                // the engraving: a darker, duller brass
-  x.font = '500 56px "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif';
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  if ('letterSpacing' in x) x.letterSpacing = '10px';
-  x.fillText(text.toUpperCase(), c.width / 2, c.height / 2 + 2);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
-}
-function shadowTexture() {      // three soft footprints under the plinths
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 320;
-  const x = c.getContext('2d'), k = c.width / (PORTRAIT.span + 0.5);
-  x.filter = 'blur(22px)'; x.fillStyle = 'rgba(0,0,0,0.9)';
-  for (let i = 0; i < 3; i++) { const cx = c.width / 2 + X(i) * k; x.fillRect(cx - (PL.w / 2) * k, c.height / 2 - (PL.d / 2) * k * 0.92, PL.w * k, PL.d * k * 0.92); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace;
-  return t;
-}
+export const PORTRAIT = { span: 3 * PL.w + 2 * PL.gap };
+const X = (i) => (i - 1) * (PL.w + PL.gap), HIGH = [0.0001, 0.008, 0.05];
+// plinths.py: the eye that took the picture, and its frame as tangents
+const VIEW = { eye: [0, 0.8552, 1.5477], pitch: -28, x: 0.60, bottom: -0.24, top: 0.14 };
 
 /** The ream's paper band: a sleeve with clean-cut edges round a stack (y 0..h, the page's foot at +z), `len` m of its long side,
- *  open toward the page's head, or (foot: true) toward its foot. Never torn: tearing out of a wrapper is ORYZO's image. */
-function createWrap({ h, len, foot = false }) {
+ *  open toward the page's head. Never torn: tearing out of a wrapper is ORYZO's image. */
+function createWrap({ h, len }) {
   const e = 0.0022, K = 4000, c = document.createElement('canvas'), x = c.getContext('2d');
   const W = c.width = Math.round((SHEET.w + 2 * e) * K), L = c.height = Math.round(len * K);
-  x.fillStyle = '#1F1B6E'; x.fillRect(0, 0, W, L); x.fillStyle = '#f1f0ec'; x.fillRect(0, foot ? L - 34 : 26, W, 8);   // the ink, and one pale line along the open edge
+  x.fillStyle = '#1F1B6E'; x.fillRect(0, 0, W, L); x.fillStyle = '#f1f0ec'; x.fillRect(0, 26, W, 8);   // the ink, and one pale line along the open edge
   const [name, model, n, unit, spec, small] = copy('s12.wrap').split('|'), font = (w, px) => { x.font = `${w} ${px}px "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif`; };
-  const y0 = foot ? 0 : 70, m = 60;
+  const y0 = 70, m = 60;
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
   font(400, 58); x.fillText(name, m, y0 + 96); font(500, 24); if ('letterSpacing' in x) x.letterSpacing = '4px'; x.textAlign = 'right'; x.fillText(model, W - m, y0 + 94);
   if ('letterSpacing' in x) x.letterSpacing = '0px'; x.textAlign = 'left'; x.fillRect(m, y0 + 126, W - 2 * m, 2);
-  if (foot) { font(300, 190); x.fillText(n, m - 8, 330); font(400, 44); x.fillText(unit, m + 350, 330); }
-  else {
-    font(300, 330); x.fillText(n, m - 16, y0 + 420); font(400, 58); x.fillText(unit, m + 590, y0 + 420);
-    x.fillRect(m, L - 158, W - 2 * m, 2); font(400, 27); x.fillText(spec, m, L - 106); x.fillText(small, m, L - 62);
-  }
+  font(300, 330); x.fillText(n, m - 16, y0 + 420); font(400, 58); x.fillText(unit, m + 590, y0 + 420);
+  x.fillRect(m, L - 158, W - 2 * m, 2); font(400, 27); x.fillText(spec, m, L - 106); x.fillText(small, m, L - 62);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
   const pos = [], nrm = [], uv = [], idx = [], X0 = -SHEET.w / 2 - e, X1 = -X0, T = h + e;
-  const z1 = foot ? -SHEET.h / 2 - e + len : SHEET.h / 2 + e, z0 = z1 - len, end = foot ? z0 : z1, ve = foot ? 0.999 : 0.001;
+  const z1 = SHEET.h / 2 + e, z0 = z1 - len;
   const quad = (P, N, U) => { const o = pos.length / 3; P.forEach((p, i) => { pos.push(...p); nrm.push(...N); uv.push(...U[i]); }); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   quad([[X0, T, z1], [X1, T, z1], [X1, T, z0], [X0, T, z0]], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);                    // the label
   quad([[X0, 0, z0], [X0, 0, z1], [X0, T, z1], [X0, T, z0]], [-1, 0, 0], [[0.004, 1], [0.004, 0], [0.004, 0], [0.004, 1]]);   // the two sides
   quad([[X1, 0, z1], [X1, 0, z0], [X1, T, z0], [X1, T, z1]], [1, 0, 0], [[0.996, 0], [0.996, 1], [0.996, 1], [0.996, 0]]);
-  const s = foot ? -1 : 1, xs = [X0 * s, X1 * s];
-  quad([[xs[0], 0, end], [xs[1], 0, end], [xs[1], T, end], [xs[0], T, end]], [0, 0, s], [[0.02, ve], [0.03, ve], [0.03, ve], [0.02, ve]]);   // the closed end
+  quad([[X0, 0, z1], [X1, 0, z1], [X1, T, z1], [X0, T, z1]], [0, 0, 1], [[0.02, 0.001], [0.03, 0.001], [0.03, 0.001], [0.02, 0.001]]);   // the closed end
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.55, transparent: true }));
@@ -68,83 +45,46 @@ function createWrap({ h, len, foot = false }) {
   return mesh;
 }
 
-export function createPortrait({ sys, names = ['AVIVA', 'AVIVA Notebook Pro', 'AVIVA Ream Pro Max'] }) {
-  if (!sys || !sys.createStack || !sys.createSheet) return null;
+export function createPortrait({ sys }) {
+  if (!sys || !sys.createSheet) return null;
   const object = new THREE.Group(); object.name = 'portrait'; object.visible = false;
-  const body = new THREE.MeshStandardMaterial({ color: '#3a3936', roughness: 0.9, metalness: 0 });
-  const top = new THREE.MeshStandardMaterial({ color: '#44433f', roughness: 0.82, metalness: 0 });
-  const brass = new THREE.MeshPhysicalMaterial({ color: '#c09a5e', metalness: 1, roughness: 0.36, clearcoat: 0.3, clearcoatRoughness: 0.4 });
-  const stacks = [], plates = [];
-  for (let i = 0; i < 3; i++) {
-    const x = X(i);
-    // the plinth: a matte graphite body with a slightly lighter top plate, set in by 2 mm (a fine shadow line)
-    const b = new THREE.Mesh(new THREE.BoxGeometry(PL.w, PL.h - 0.008, PL.d), body); b.position.set(x, -PL.h / 2 - 0.004, 0);
-    const t = new THREE.Mesh(new THREE.BoxGeometry(PL.w - 0.004, 0.008, PL.d - 0.004), top); t.position.set(x, -0.004, 0);
-    // the brass nameplate on its front, engraved with the model's name
-    const pm = brass.clone(); pm.map = plateTexture(names[i]);
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.027, 0.002), [brass, brass, brass, brass, pm, brass]);
-    plate.position.set(x, -0.062, PL.d / 2 + 0.001);
-    for (const m of [b, t]) { m.castShadow = true; m.receiveShadow = true; }
-    object.add(b, t, plate); plates.push(plate);
-    // the stack, at true thickness, its long side running back
-    const s = sys.createStack({ max: PORTRAIT.counts[i], fly: 1, seed: 17 + 11 * i, name: 'portrait' + i });
-    s.set({ count: PORTRAIT.counts[i] });
-    s.object.position.set(x, 0.00005, 0);
-    object.add(s.object); stacks.push(s);
-  }
-  stacks[2].topSheet.set({ rest: 0 });                      // pressed flat by the wrapper
-  // the riffle: the ream's top sheet and two more above it lift their front edges under the cursor
-  const ream = stacks[2], riffle = [ream.topSheet];
-  for (let j = 1; j < 3; j++) {
-    const sh = sys.createSheet({ name: 'portrait.riffle' + j, width: SHEET.w, height: SHEET.h, seed: 61 + j });
-    sh.object.rotation.x = -Math.PI / 2;
-    sh.object.position.y = ream.height + SHEET.t * (j - 0.5);
-    sh.set({ rest: 0, cockle: 0.0002 });
-    ream.object.add(sh.object); riffle.push(sh);
-  }
-  ream.object.add(createWrap({ h: ream.height + 0.0006, len: 0.135, foot: true }));      // open at the front, where the sheets riffle
-  // soft footprints, and the spot that picks out the chosen model
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(PORTRAIT.span + 0.5, (PORTRAIT.span + 0.5) * 320 / 1024),
-    new THREE.MeshBasicMaterial({ color: '#000000', alphaMap: shadowTexture(), transparent: true, opacity: 0.32, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -PL.h - 0.0006; shadow.renderOrder = -1;
-  const spot = new THREE.SpotLight('#fff4e6', 0, 0, 0.19, 0.9, 0);   // a soft pool round the chosen stack; no falloff (the group scales)
-  spot.position.set(0, 1.05, 0.55); spot.target.position.set(0, 0, 0);
-  // an even overhead fill, so every stack reads as white paper; the spot only lifts the chosen one a little
-  const fill = new THREE.DirectionalLight('#ffffff', 0); fill.position.set(-0.5, 1.6, 1.1); fill.target.position.set(0, 0, 0);
-  object.add(shadow, spot, spot.target, fill, fill.target);
-
-  const _v = new THREE.Vector3();
-  let sel = 1, lastRiffle = -1;
-  return {
-    object, stacks, riffle, spot, fill, plates,
-    /** sel: the chosen model as a float 0..2 (damped by the caller); light: 0..1; riffle: 0..1; time (s) */
-    set({ sel: s = sel, light = 1, riffle: k = 0, time = 0 } = {}) {
-      sel = s;
-      const x = X(0) + (PL.w + PL.gap) * s;
-      spot.position.x = x; spot.target.position.x = x; spot.intensity = 2.4 * light; fill.intensity = 1.25 * light;
-      if (k > 0.002 || lastRiffle > 0.002) {
-        riffle.forEach((sh, j) => {
-          const a = k * (0.95 - 0.27 * j) + 0.05 * k * Math.sin(time * 9 + j * 1.7);   // the top sheet lifts most
-          // a pressed sheet (rest 0) only lifts its edge's middle a few mm: riffled, the top sheets are free (rest 1)
-          const free = Math.min(1, k * 4);
-          sh.set({ rest: free, curl: a > 0.003 ? { edge: 'bottom', at: 0.13 + 0.03 * j, r: 0.012, angle: a, toward: 1 } : null });
-        });
-      }
-      lastRiffle = k;
+  // the picture, on a plane through the middle block, square to the eye that took it. Not 'transparent': the live sheets lie on top of it
+  const U = { tMap: { value: null }, uSel: { value: 0 } }, eye = new THREE.Vector3(...VIEW.eye), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), VIEW.pitch * Math.PI / 180), d = -eye.dot(new THREE.Vector3(0, 0, -1).applyQuaternion(q));
+  const pos = [[-1, 0], [1, 0], [1, 1], [-1, 1]].flatMap(([x, y]) => new THREE.Vector3(x * VIEW.x * d, (y ? VIEW.top : VIEW.bottom) * d, -d).applyQuaternion(q).add(eye).toArray());
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  const photo = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D tMap; uniform float uSel; varying vec2 v; void main() { vec4 c = texture2D(tMap, v); float i = smoothstep(0.355, 0.40, v.x) + smoothstep(0.60, 0.645, v.x); gl_FragColor = vec4(c.rgb * mix(1.0, 0.92, min(1.0, abs(i - uSel))), c.a); }' }));
+  photo.frustumCulled = false; photo.renderOrder = -4;
+  // the sleeve hides the back of the live sheets
+  const band = new THREE.Mesh(new THREE.BoxGeometry(SHEET.w + 0.04, 0.08, 0.165), new THREE.MeshBasicMaterial({ colorWrite: false }));
+  band.position.set(X(2), 0.04, -SHEET.h / 2 + 0.0509); band.renderOrder = -3; band.visible = false;
+  const riffle = [0, 1, 2].map((j) => {
+    const sh = sys.createSheet({ name: 'portrait.riffle' + j, width: SHEET.w, height: SHEET.h, seed: 60 + j });
+    sh.object.rotation.x = -Math.PI / 2; sh.object.position.set(X(2), HIGH[2] + SHEET.t * (j + 0.5), 0); sh.set({ rest: 0, cockle: 0.0002 }); sh.object.visible = false;
+    object.add(sh.object); return sh;
+  });
+  object.add(photo, band);
+  const world = (x, y, z, out) => object.localToWorld(out.set(x, y, z)), z = SHEET.h / 2, l = X(2) - SHEET.w / 2, r = X(2) + SHEET.w / 2;
+  const api = {
+    object, riffle, ready: false,
+    async load(renderer) { const t = await picture('plinths'); renderer.initTexture(t); U.tMap.value = t; api.ready = true; },
+    /** sel: the chosen model as a float 0..2 (damped by the caller); riffle: 0..1; time (s) */
+    set({ sel = 0, riffle: k = 0, time = 0 } = {}) {
+      U.uSel.value = sel; const on = k > 0.003; band.visible = on;
+      riffle.forEach((sh, j) => {
+        sh.object.visible = on; if (!on) return;
+        const a = k * (0.95 - 0.27 * j) + 0.05 * k * Math.sin(time * 9 + j * 1.7), free = Math.min(1, k * 4);        // the top sheet lifts most; riffled, they are free (rest 1)
+        sh.set({ rest: free, curl: a > 0.003 ? { edge: 'bottom', at: 0.13 + 0.03 * j, r: 0.012, angle: a, toward: 1 } : null });
+      });
     },
-    /** world positions: plinth i's bottom front centre (its caption hangs below it), stack i's top back centre */
-    foot(i, out = new THREE.Vector3()) { return object.localToWorld(out.set(X(i), -PL.h, PL.d / 2)); },
-    crown(i, out = new THREE.Vector3()) { return object.localToWorld(out.set(X(i), stacks[i].height, -SHEET.h / 2)); },
-    /** stack i's top front right corner */
-    corner(i, out = new THREE.Vector3()) { return object.localToWorld(out.set(X(i) + SHEET.w / 2, stacks[i].height + 0.0001, SHEET.h / 2)); },
+    /** world positions: block i's bottom front centre (its caption hangs below it), stack i's top back centre */
+    foot: (i, out = new THREE.Vector3()) => world(X(i), -PL.h, PL.d / 2, out),
+    crown: (i, out = new THREE.Vector3()) => world(X(i), HIGH[i], -z, out),
     /** the ream's front face, as world points: top left, top right, bottom right, bottom left */
-    reamFront(P) {
-      const h = stacks[2].height, x = X(2), z = SHEET.h / 2;
-      P[0].copy(object.localToWorld(_v.set(x - SHEET.w / 2, h, z))); P[1].copy(object.localToWorld(_v.set(x + SHEET.w / 2, h, z)));
-      P[2].copy(object.localToWorld(_v.set(x + SHEET.w / 2, 0, z))); P[3].copy(object.localToWorld(_v.set(x - SHEET.w / 2, 0, z)));
-      return P;
-    },
+    reamFront(P) { world(l, HIGH[2], z, P[0]); world(r, HIGH[2], z, P[1]); world(r, 0, z, P[2]); world(l, 0, z, P[3]); return P; },
   };
+  return api;
 }
 
 /**

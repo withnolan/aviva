@@ -149,7 +149,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const _gp = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gv = new THREE.Vector3(), _gw = new THREE.Vector3(), _gsc = {};
   ctx.lineup = { on: false, model: 'base', count: 1, from: 1, to: 1, t: 1, dur: 0.9, bind: 0, wrap: 0, busy: false };
   const _lq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), _lv = new THREE.Vector3();
-  ctx.port = { on: false, y: 107, sel: 0, rk: 0, t: 0, busy: false, px: 0, py: 0, dom: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], hint: { x: 0, y: 0 }, ream: { x: 0, y: 0 } };
+  ctx.port = { on: false, y: 107, size: 100, sel: 0, rk: 0, t: 0, busy: false, px: 0, py: 0, dom: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], hint: { x: 0, y: 0 }, ream: { x: 0, y: 0 } };
   const _pp = new THREE.Vector3(), _pq = new THREE.Quaternion(), _pv = new THREE.Vector3(), _psc = {};
   const _pf = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   ctx.shred = { on: false, drop: 0, pan: 0, hold: false, flow: false, words: 0, busy: false };      // s07b's shredder: down from above, how low it hangs, a page waiting, feeding, the words behind the strips
@@ -444,24 +444,24 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       // sheets, not size (the stacks and the passive preview at 0.8 / 1.4 / 2.0 vh are T24)
       const choice = 'A4';
       // T24: the lineup's sheet leaves upwards (2.3-2.8 vh) as the family portrait rises in with the comparison table
-      // (2.3-3.0, the same ease as the table); from 3.0 the stage scrolls away and the portrait goes with it
+      // alone, large (2.3-2.95); it holds, and leaves upwards as the table comes up from below (3.35-3.9), all of it in the picture
       const away = seg(p, 2.3, 2.8);
       // the lineup's stack grows behind the sheet (apply): as it does, the sheet turns 12 deg so its bound side reads, and
       // for the ream the camera eases back 8 % and tilts down 6 deg so the top and the side of the 5 cm block both read
       const Lu = ctx.lineup, grow = clamp((Lu.count - 1) / 79), ream = clamp((Lu.count - 80) / 420);
       Lu.on = !M && away < 0.995;
       if (Lu.busy) ctx.loop = true;
-      S.many('A.', { on: away < 0.995 ? 1 : 0, op: 1, x: M ? 50 : 62, y: lerp(M ? 64 : 52, -36, ease.in(away)), size: lerp(lerp(M ? 26 : 44, 40.5, ream), 36, away),
-        rx: -8 - 6 * ream, ry: 12 * grow, rz: 0, rest: 1 - ream, scale: SIZE_SCALE[choice], dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
+      S.many('A.', { on: away < 0.995 ? 1 : 0, op: 1, x: M ? 50 : 62, y: lerp(M ? 64 : 52, -36, ease.in(away)), size: lerp(lerp(M ? 26 : 54, M ? 40.5 : 48, ream), 36, away),
+        rx: -8 - 6 * ream, ry: M ? 12 * grow : lerp(-15, 12, grow), rz: 0, bend: 2.4 * (1 - grow), rest: 1 - ream, scale: SIZE_SCALE[choice], dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
       ctx.sizeChoice = choice;
       S.setEnum('D.mode', away < 0.1 ? 'size' : 'none');
       const P = ctx.port, Pq = E.pointer;
-      P.on = !M && p > 2.28 && p < 3.75;
-      P.y = p <= 3 ? 27 + 80 * (1 - seg(p, 2.3, 3.0)) : 27 - 100 * (p - 3);
-      if (P.on && (P.busy || Pq.x !== P.px || Pq.y !== P.py)) ctx.loop = true;   // the riffle and the spot need frames
+      P.on = !M && p > 2.28 && p < 3.95; P.size = Math.min(152, 78 * size.aspect);
+      P.y = 53 + 92 * (1 - seg(p, 2.3, 2.95)) - 108 * seg(p, 3.35, 3.9, ease.in);
+      if (P.on && (P.busy || Pq.x !== P.px || Pq.y !== P.py)) ctx.loop = true;   // the riffle and the light need frames
       P.px = Pq.x; P.py = Pq.y;
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
-      S.light('s12', 1); S.many('W.', { on: 1, d: 1.345 + 0.06 * ream, sun: 4 });
+      S.light('s12', 1); S.many('W.', { on: 1, d: 1.10 + 0.08 * ream, sun: 4 });
     },
     s13(S, p) {
       S.many('A.', { on: 0, y: -40 });
@@ -907,12 +907,12 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
     /* s12 (T24): the family portrait, camera-relative like the desk: seen from 30 deg above, its 1.44 m span at about
-       two thirds of the width; the spot slides to the chosen model; the ream riffles under the cursor */
+       two thirds of the width; the chosen model stands in a little more light; the ream riffles under the cursor */
     if (portrait) {
       const P = ctx.port, o = portrait.object;
-      o.visible = P.on;
+      o.visible = P.on && portrait.ready;
       if (P.on) {
-        const pk = stage.screenPlace(50, P.y, 100, PORTRAIT.span, 0, _pp);  // pk < 1: the distance was clamped, so it scales
+        const pk = stage.screenPlace(50, P.y, P.size, PORTRAIT.span, 0, _pp);  // pk < 1: the distance was clamped, so it scales
         stage.screenQuat(-28, 0, 0, _pq);                                   // the tops turned toward the camera: seen from 28 deg above
         o.position.copy(_pp); o.quaternion.copy(_pq); o.scale.setScalar(pk); o.updateMatrixWorld(true);
         const want = { base: 0, pro: 1, max: 2 }[E.size.model] ?? 0;
@@ -931,13 +931,13 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         const lam = target > P.rk ? 9 : 3;
         P.rk += (target - P.rk) * (1 - Math.exp(-lam * Math.min(dt, 0.1)));
         P.t += dt;
-        portrait.set({ sel: P.sel, light: 1, riffle: P.rk, time: P.t });
+        portrait.set({ sel: P.sel, riffle: P.rk, time: P.t });
         P.busy = Math.abs(want - P.sel) > 0.002 || P.rk > 0.003 || target > 0;
         for (let i = 0; i < 3; i++) { stage.toScreen(portrait.foot(i, _pv), _psc); P.dom[i].x = _psc.x; P.dom[i].y = _psc.y; }
         stage.toScreen(portrait.crown(2, _pv), _psc); P.hint.x = _psc.x; P.hint.y = _psc.y;
         portrait.reamFront(_pf); _pv.copy(_pf[0]).add(_pf[1]).add(_pf[2]).add(_pf[3]).multiplyScalar(0.25);
         stage.toScreen(_pv, _psc); P.ream.x = _psc.x; P.ream.y = _psc.y;          // the ream's front face (tests, hints)
-      } else { P.busy = false; portrait.spot.intensity = 0; if (portrait.fill) portrait.fill.intensity = 0; }
+      } else P.busy = false;
     }
     /* s12: the lineup's deal. A new model (a click, or the passive preview) deals sheets in under the hero sheet, or plays
        the deal backwards; the stack sits behind the sheet, its +y running back, its long side along the sheet's */

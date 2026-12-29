@@ -112,7 +112,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const props = { wall, line: wall.line, inkBack };
     const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
-    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, curtain, eve, ink, ring, shred, props, paint, state, springs, choreo };
+    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, curtain, eve, ink, ring, shred, portrait, props, paint, state, springs, choreo };
   }
 
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
@@ -242,7 +242,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   }
   /** the photographed sets and where they are first seen. warm() brings them in scroll order; one that is wanted sooner (a jump from the menu)
    *  comes at once */
-  const SETS = { bench: 's02', desk: 's03', wall: 's04', ink: 's07', shred: 's07b', hall: 's08', ring: 's10', eve: 's13b', wood: 's14' }, setOf = (n) => (n === 'wall' ? W.props.wall : W[n]);
+  const SETS = { bench: 's02', desk: 's03', wall: 's04', ink: 's07', shred: 's07b', hall: 's08', ring: 's10', portrait: 's12', eve: 's13b', wood: 's14' }, setOf = (n) => (n === 'wall' ? W.props.wall : W[n]);
   function load(n) {
     const s = W && !lost && setOf(n); if (!s) return null;
     return s.loading || (s.loading = s.load(stage.renderer).then(() => { dirty = Math.max(dirty, 1); }, (e) => console.warn('[aviva] set:', n, e && e.message)));
@@ -316,7 +316,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     await built(ensureS05); await built(ensurePrinter);
     try { await calm(); w.paper.ensureMacro(); } catch { /* optional: s07's fibres */ }
     for (const n of ['ink', 'shred', 'hall']) await load(n);
-    await built(ensureReviews); await load('ring'); await built(ensurePrintout); await load('eve'); await built(ensureCleanup); await load('wood');
+    await built(ensureReviews); await load('ring'); await load('portrait'); await built(ensurePrintout); await load('eve'); await built(ensureCleanup); await load('wood');
     try { await r.compileAsync(lensScene, stage.camera); } catch { /* built on first use */ }
     await each(stage.scene);
     if (gone()) return false;

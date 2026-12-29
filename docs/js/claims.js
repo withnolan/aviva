@@ -9,6 +9,7 @@ export function createClaims({ scroll, reduce = () => false }) {
   if (!list || !sec) return { measure() {}, frame() {} };
   const cards = [...list.querySelectorAll('.claim')].map((el) => ({ el, x: 0, w: 0, px: '', centre: false }));
   const P0 = 0.8, P1 = 6.4;          // ui.js: the row translates over these vh of s11
+  for (const c of cards) { const h = c.el.querySelector('.claim__h'); if (h) c.el.style.setProperty('--n', Math.max(9, h.textContent.length)); }      // the headline's size (sections.css)
   let max = 0, lastTrack = 0;
   const set = (el, k, v) => el.style.setProperty(k, v);
 
