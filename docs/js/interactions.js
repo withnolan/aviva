@@ -310,7 +310,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
 
   /* ================================================================== s07: the magnifying glass */
   // it glides after the pointer (a finger drags it), inside a field that starts right of the heading; x, y: 0..1 across that field
-  const loupe = $('#loupe'), bar = $('#loupe-bar'), Lp = { tx: 0.45, ty: 0.5, y: 0.5, r: 0, x0: 0, x1: 1, y0: 0, y1: 1 };
+  const loupe = $('#loupe'), bar = $('#loupe-bar'), fine07 = $('#s07-fine'), Lp = { tx: 0.45, ty: 0.5, y: 0.5, r: 0, x0: 0, x1: 1, y0: 0, y1: 1 };
   E.loupe.x = Lp.tx;
   function setLoupe(x, y = Lp.ty) {
     Lp.tx = clamp(x); Lp.ty = clamp(y);
@@ -326,10 +326,16 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       const dx = Lp.tx - E.loupe.x, dy = Lp.ty - Lp.y, moving = Math.abs(dx) + Math.abs(dy) > 5e-4;
       E.loupe.x += moving ? dx * k : dx; Lp.y += moving ? dy * k : dy;
       if (moving && world) world.markDirty();
-      setVar(loupe, '--lx', (Lp.x0 + E.loupe.x * (Lp.x1 - Lp.x0)).toFixed(1)); setVar(loupe, '--ly', (Lp.y0 + Lp.y * (Lp.y1 - Lp.y0)).toFixed(1));
+      const p = s07.p, off = reduce ? 0 : 1 - seg(p, 1.1, 1.34) + seg(p, 1.84, 2.02);                // a hand brings it from the right, and takes it away again
+      Lp.on = off < 1 && loupe.classList.contains('is-in');
+      const x = Lp.x0 + E.loupe.x * (Lp.x1 - Lp.x0) + off * (W + r * 1.4 - Lp.x0 - E.loupe.x * (Lp.x1 - Lp.x0)), y = Lp.y0 + Lp.y * (Lp.y1 - Lp.y0) + off * r * 0.5;
+      const fx = Lp.x0 + 0.95 * (Lp.x1 - Lp.x0), fy = Lp.y0 + 0.10 * (Lp.y1 - Lp.y0);               // where the fine print is: in reach of the lens, beside it where it comes to rest
+      setVar(loupe, '--lx', x.toFixed(1)); setVar(loupe, '--ly', y.toFixed(1)); setVar(loupe, '--fx', fx.toFixed(1)); setVar(loupe, '--fy', fy.toFixed(1));
+      if (fine07) { const k = 5; setVar(fine07, '--mx', ((x - fx) * k + fine07.offsetWidth / 2).toFixed(1)); setVar(fine07, '--my', ((y - fy) * k + fine07.offsetHeight / 2).toFixed(1)); }
+      E.loupe.print = { x: fx, y: fy };
     }
     const had = E.loupe.box;
-    E.loupe.box = on && loupe.classList.contains('is-in') ? bar.getBoundingClientRect() : null;   // world.js draws the magnified paper here
+    E.loupe.box = on && Lp.on ? bar.getBoundingClientRect() : null;   // loupe.js draws the magnified paper here
     if (had && !E.loupe.box && world) world.markDirty();      // one more frame, without it
   }
   if (bar) {

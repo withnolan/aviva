@@ -34,6 +34,7 @@
   pointer-events: none;
 }
 .nav > * { pointer-events: auto; }
+.nav > * { text-shadow: 0 0 5px var(--canvas), 0 0 14px var(--canvas), 0 0 14px var(--canvas); }      /* legible over whatever passes behind it */
 /* the ground fades in behind the nav while page content scrolls under it (ui.js .is-backed) */
 .nav::before {
   content: ""; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none;
@@ -138,10 +139,11 @@
 .hint {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  bottom: 15px;
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--canvas, var(--ground)) 84%, transparent);      /* the scenes run under it */
   transform: translateX(-50%);
   color: var(--text);
   opacity: 1;
@@ -152,8 +154,6 @@
 .hint__label { font-size: var(--fs-micro); letter-spacing: var(--tracking-micro); font-weight: var(--fw-medium); white-space: nowrap; }
 .hint.is-dim { opacity: 0.32; transition-duration: var(--dur-base); }
 .hint.is-off { opacity: 0; }
-/* on charcoal the bench (s02) and the board (s03) run under it: the same backing as the s03 status line */
-.is-dark:not(.is-ink) .hint { bottom: 15px; padding: 3px 12px; border-radius: 999px; background: color-mix(in srgb, var(--ground) 84%, transparent); }
 
 /* ---------- s00 loader: the ream (js/pages.js, a canvas a worker draws on); under it the opening's room before sunrise, and the sun coming in over it ---------- */
 /* Only transforms and opacity move, and the browser moves those without the page's help: it stays smooth while the scene is being built */

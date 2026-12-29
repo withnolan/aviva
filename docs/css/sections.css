@@ -256,7 +256,7 @@
   pointer-events: none;
 }
 /* the perforation: a positioned box on the projected crease; JS sets --x/--y/--len/--rot */
-.tear { inset: 0; pointer-events: none; }
+.tear { inset: 0; pointer-events: none; --text: var(--color-graphite); --text-muted: var(--color-graphite-muted); }      /* it is printed on the sheet, whatever the ground */
 .tear__line {
   position: absolute;
   left: 0; top: 0;
@@ -388,10 +388,9 @@
   .s04__copy { bottom: calc(var(--hint-h) + 1%); }
 }
 @media (min-width: 1100px) and (max-height: 700px) { .metric__n { display: none; } }
-.loupe { inset: 0; pointer-events: none; }
-/* the magnifying glass follows the pointer (interactions.js: --lx, --ly, its centre); the paper in it is drawn on the canvas (world.js loupePass) */
+.loupe { --d: clamp(180px, min(25vw, 46vh), 400px); inset: 0; pointer-events: none; }
+/* the magnifying glass follows the pointer (interactions.js: --lx, --ly, its centre); the paper in it is drawn on the canvas (loupe.js) */
 .loupe__bar {
-  --d: clamp(180px, min(25vw, 46vh), 400px);
   position: absolute;
   top: 0; left: 0;
   width: var(--d); height: var(--d);
@@ -401,28 +400,18 @@
   touch-action: none;
   cursor: none;
 }
-.loupe__glass {      /* the light on the lens, and the shadow it throws */
-  position: absolute; inset: 0; border-radius: 50%;
-  background:
-    radial-gradient(ellipse 34% 20% at 32% 17%, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0)),
-    radial-gradient(closest-side, transparent 76%, rgb(20 22 40 / 0.34));
-  box-shadow: 0 30px 50px -8px rgb(32 30 25 / 0.5), 0 8px 18px 8px rgb(32 30 25 / 0.2);
-}
-.loupe__glass::before {      /* the metal rim: a ring cut out of a turned gradient */
-  content: ""; position: absolute; inset: -12px; border-radius: 50%;
-  background: conic-gradient(from 210deg, #15161a, #7b7e87 12%, #24262b 26%, #0f1013 48%, #5d6068 62%, #1b1c21 78%, #15161a);
-  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 14px), #000 calc(100% - 13px));
-          mask: radial-gradient(closest-side, transparent calc(100% - 14px), #000 calc(100% - 13px));
+.loupe__glass {      /* a photograph (work/render/loupe.py): its frame starts 0.12 lens widths outside the lens, and is 1.82 of them wide */
+  position: absolute; left: -12%; top: -12%; width: 182%; max-width: none; height: auto; pointer-events: none; user-select: none;
 }
 .loupe__bar:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 18px; }
-.loupe__handle {
-  position: absolute; left: 50%; top: 50%; width: 24px; height: calc(var(--d) * 0.62); margin-left: -12px;
-  transform: rotate(-38deg) translateY(calc(var(--d) * 0.5 + 6px)); transform-origin: 50% 0;
-  border-radius: 5px 5px 12px 12px;
-  background: linear-gradient(#8b8e95 0 7%, #3a3c42 7% 9%, transparent 9%), linear-gradient(90deg, #0e0f12, #494c53 30%, #1d1e23 62%, #0c0d10);
-  box-shadow: 0 22px 34px -10px rgb(32 30 25 / 0.5);
+/* the fine print, five times smaller than it reads in the lens; under the lens itself only the lens shows it (interactions.js: --mx, --my, the lens's middle in its own px) */
+.loupe__fine {
+  position: absolute; top: 0; left: 0; padding: 10px; color: var(--color-graphite); font-size: 24px; font-weight: var(--fw-medium); line-height: 1.3; text-align: center; white-space: nowrap;
+  transform: translate3d(calc(var(--fx, -999) * 1px - 50%), calc(var(--fy, -999) * 1px - 50%), 0) scale(0.2);
+  -webkit-mask: radial-gradient(circle calc(var(--d) * 2.5) at calc(var(--mx, -9999) * 1px) calc(var(--my, -9999) * 1px), transparent 99.5%, #000 100%);
+          mask: radial-gradient(circle calc(var(--d) * 2.5) at calc(var(--mx, -9999) * 1px) calc(var(--my, -9999) * 1px), transparent 99.5%, #000 100%);
 }
-.loupe__label { position: absolute; top: 0; left: 0; transform: translate3d(calc(var(--lx, 0) * 1px - 50%), calc(var(--ly, 0) * 1px - 50% - clamp(180px, min(25vw, 46vh), 400px) / 2 - 30px), 0); color: var(--text); white-space: nowrap; }
+.loupe__label { position: absolute; top: 0; left: 0; transform: translate3d(calc(var(--lx, 0) * 1px - 50%), calc(var(--ly, 0) * 1px - 50% - var(--d) / 2 - 40px), 0); color: var(--text); white-space: nowrap; }
 .s07__drop { top: 34%; left: calc(50% + 7vh); color: var(--color-graphite); }
 .s07__drop::before { content: ""; display: inline-block; width: 34px; height: 1px; margin-right: 12px; vertical-align: middle; background: currentColor; opacity: 0.6; }
 .s07__abs { bottom: calc(var(--hint-h) + 6%); left: var(--gutter); width: min(380px, 27vw); }
