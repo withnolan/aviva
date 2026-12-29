@@ -90,6 +90,14 @@ def paper(name='paper', color=(0.86, 0.855, 0.84), trans=0.28, scale=1.0, bump=0
     mix2 = m.n('ShaderNodeMixShader', _0=(k, 0)); m.t.links.new(mix.outputs[0], mix2.inputs[1]); m.t.links.new(gl.outputs[0], mix2.inputs[2])
     return m.surface(mix2)
 
+def brass(name, rough, col='#d8a24c', grain=None):
+    """polished metal, not quite even; grain: the scale of its brushing, e.g. (3, 3, 420) round a turned part"""
+    m = Mat(name); co = m.n('ShaderNodeTexCoord'); mp = m.n('ShaderNodeMapping', Vector=(co, 'Object'), Scale=grain or (9, 9, 9))
+    n = m.n('ShaderNodeTexNoise', Vector=(mp, 0), Scale=1.0 if grain else 6.0, Detail=5.0); c = srgb(col)
+    rr = m.ramp((n, 0), [(0.3, (rough * 0.72,) * 3), (0.75, (rough * 1.35,) * 3)]); tone = m.ramp((n, 0), [(0.25, tuple(x * 0.86 for x in c)), (0.7, c)])
+    b = m.n('ShaderNodeBump', Strength=0.10 if grain else 0.03, Distance=0.0003, Height=(n, 0))
+    return m.surface(m.n('ShaderNodeBsdfPrincipled', Base__Color=(tone, 0), Metallic=1.0, Roughness=(rr, 0), Normal=(b, 0)))
+
 def mesh(name, verts, faces, mat=None, smooth=False, uvs=None):
     me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in verts], [], faces); me.update()
     if uvs:

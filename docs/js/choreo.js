@@ -1018,7 +1018,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         const k8 = 1 - Math.exp(-8 * kd);
         let moving = false; gens.show(G);
         gens.gens.forEach((g, i) => { const t = i === hov ? 1 : 0, v = G.lit[i] + (t - G.lit[i]) * k8; if (Math.abs(v - G.lit[i]) > 0.002) moving = true; G.lit[i] = v; g.setLit(v); });
-        G.tilt = tilt; gens.balance.load(G.load).tilt(ctx.reduce ? 0 : tilt); gens.update(dt);
+        G.tilt = tilt; gens.balance.pack(G.load).tilt(ctx.reduce ? 0 : tilt); gens.update(dt);
         G.busy = moving || gens.balance.busy;
         gens.gens.forEach((g, i) => { stage.toScreen(o.localToWorld(_gv.copy(g.label)), _gsc); G.dom[i].x = _gsc.x; G.dom[i].y = _gsc.y; });
         stage.toScreen(gens.balance.object.getWorldPosition(_gw), _gsc); G.bal.x = _gsc.x; G.bal.y = _gsc.y;
