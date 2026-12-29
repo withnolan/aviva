@@ -9,7 +9,7 @@
 //   const G = await createGallery({ paper, hero });   scene.add(G.object)
 //   G.set({ sun, gone, plate: [0..1 x 5], four, fade, ground });     // every frame it shows
 import * as THREE from 'three';
-import { plateView, picture, shadowedMaterial } from './photo.js';
+import { plateView, picture, shadowedMaterial, poolUniforms, windowLight } from './photo.js';
 
 // the numbers of hero.py: the plate camera's eye, pitch and frustum (tangents), the wall, the sun, the pool of light
 export const ROOM = {
@@ -18,17 +18,6 @@ export const ROOM = {
   pool: { o: [-0.66, 0.30], u: [1.42, 0.06], w: [-0.16, -0.86], nu: 4, nw: 2, bar: 0.026 },
   crop: [0.17, 0.20, 0.66, 0.24],            // the letters' picture: its rectangle in the plate (x, y from the bottom, w, h)
 };
-
-/** the pool of window light, for the live sheets: uniforms shared by every paper material (glsl.js paperCookie) */
-export function poolUniforms(P = ROOM) {
-  const [ux, uz] = P.pool.u, [wx, wz] = P.pool.w, det = ux * wz - wx * uz;
-  return {
-    O: new THREE.Vector4(P.pool.o[0], P.pool.o[1], 0.02, 0),
-    M: new THREE.Vector4(wz / det, -wx / det, -uz / det, ux / det),
-    N: new THREE.Vector4(P.pool.nu, P.pool.nw, P.sun.x / P.sun.y, P.sun.z / P.sun.y),
-    B: new THREE.Vector2(P.pool.bar / Math.hypot(ux, uz) / 2, P.pool.bar / Math.hypot(wx, wz) / 2),
-  };
-}
 
 const PARS = /* glsl */`
 uniform sampler2D tEmpty, tShade, tFull;
@@ -90,10 +79,9 @@ export async function createGallery({ paper, hero, lone = [] }) {
       u.uPlateM.value.multiplyMatrices(PV, s.mesh.matrixWorld);
     }
   }
-  const cookie = poolUniforms(), sh = paper.shared;
+  const cookie = poolUniforms(ROOM), sh = paper.shared;
   const own = { value: cookie.O.clone() };                   // the sheets that rise out of the pool carry their own patch of light
   for (const s of lone) s.uniforms.uCookO = own;
-  sh.uCookO.value.copy(cookie.O); sh.uCookM.value.copy(cookie.M); sh.uCookN.value.copy(cookie.N); sh.uCookB.value.copy(cookie.B);
 
   return {
     object, four, textures: [empty, shade, full, letters],
@@ -104,7 +92,7 @@ export async function createGallery({ paper, hero, lone = [] }) {
       if (ground) U.uGroundS.value.copy(ground).convertLinearToSRGB();
       four.material.uniforms.uK.value = k4 * (1 - fade); four.visible = k4 > 0.003;
       sheets.forEach((s, i) => { s.uniforms.uPlateK.value = plate[i] || 0; });
-      sh.uCookO.value.w = w ? w.k : 0; own.value.set(cookie.O.x + (w ? w.dx || 0 : 0), cookie.O.y + (w ? w.dz || 0 : 0), cookie.O.z, w ? w.k : 0);
+      windowLight(sh, cookie, w ? w.k : 0); own.value.set(cookie.O.x + (w ? w.dx || 0 : 0), cookie.O.y + (w ? w.dz || 0 : 0), cookie.O.z, w ? w.k : 0);
     },
     off() { object.visible = false; sh.uCookO.value.w = own.value.w = 0; for (const s of sheets) s.uniforms.uPlateK.value = 0; },
   };

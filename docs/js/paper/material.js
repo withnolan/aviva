@@ -274,6 +274,11 @@ if (uTransP.x > 0.0 || torchM > 0.0) {
 
 // macro: light scattered inside the translucent fibres fills their shadows (a soft, shadowless term, macro only)
 const FRAG_MACRO_FILL = /* glsl */`
+// s13b: what the sunny floor (the window's pool on it) throws back up
+if (uBin.w > 0.0) {
+  vec2 q = vPaperWorld.xz - uCookO.xy, ab = vec2(dot(uCookM.xy, q), dot(uCookM.zw, q)), s = vec2(0.05, 0.27), e = smoothstep(-s, s, ab) * smoothstep(-s, s, 1.0 - ab);
+  reflectedLight.indirectDiffuse += material.diffuseColor * vec3(1.0, 0.62, 0.38) * (0.42 * e.x * e.y * (0.62 - 0.38 * inverseTransformDirection(normal, viewMatrix).y) * exp(-1.6 * vPaperWorld.y));
+}
 if (paperMacroFade > 0.001) reflectedLight.indirectDiffuse += material.diffuseColor * (0.22 * paperMacroFade) * vec3(0.96, 0.98, 1.0);
 `;
 const FRAG_AO = /* glsl */`

@@ -679,6 +679,9 @@ Mobile: the dialog stacks above the sheet, and the table becomes a horizontally 
 | `s13b.body.one` | Just the one. The bin came for nothing. | when n = 1 |
 | `s13b.sr` | Everything you crumpled, tore or regenerated rolls into the recycling bin. | visually hidden; when n = 1, "Nothing to recycle." |
 | `s13b.fallback` | In 3D, everything you used would roll into the recycling bin here. | no-WebGL page |
+| `s13b.throw` | CLICK TO THROW ONE AWAY | micro line under the copy, also a button (aria-label: Throw a sheet into the bin); a click anywhere in the room throws at what it points to |
+| `s13b.in` | NOTHING BUT WIRE. | takes that line's place when a thrown sheet has gone in |
+| `s13b.miss` | HUMAN ERROR. | when it has not |
 
 Reduced motion: the debris is already in the bin, and the counter shows its final value.
 

@@ -25,6 +25,15 @@ for (let seed = 1; seed <= 25; seed++) {
   }
   assert(h.S.filter((s) => s.into).length > 70 && h.t > h.end, 'the scraps have not all come down');
 }
+// a thrown sheet gets where it was thrown: from beside the visitor at the opening, up to 25 mm off its middle; and off the wall, not through it
+let inside = 0;
+for (let i = 0; i < 40; i++) {
+  const c = new Cleanup({ createSheet: sheet, shared: { uBlank: {} } }, { seed: 31 + i * 977 }), B = c.bin, a = i * 2.4, to = new THREE.Vector3(B.c.x + 0.025 * Math.cos(a), B.H + 0.03, B.c.z + 0.025 * Math.sin(a)), b = c.drop('crumple', { from: new THREE.Vector3(0, 0.19, 0.93), to }); let near = 9;
+  for (let k = 0; k < 1600; k++) { c.update(1 / 240); near = Math.min(near, b.p.distanceTo(to)); }
+  assert(near < 0.02, 'the arc misses its end by ' + near); if (b.inside && b.p.y < B.H) inside++;
+  const w = c.drop('crumple', { from: new THREE.Vector3(0, 0.19, 0.93), to: new THREE.Vector3(-0.4, 0.3, -0.9) }); for (let k = 0; k < 300; k++) { c.update(1 / 60); assert(w.p.z > c.wall + 0.04, 'through the wall'); }
+}
+console.log('thrown at the bin:', inside, 'of 40 went in'); assert(inside > 34);
 console.log('deepest overlap (mm):', Object.fromEntries(Object.entries(worst).map(([k, v]) => [k, +(v * 1000).toFixed(2)])));
 assert(worst.wall < 0.0015 && worst.rim < 0.004 && worst.floor < 0.002 && worst.pair < 0.012 && worst.scrap < 0.001, 'something is stuck in something');
 console.log('ok');

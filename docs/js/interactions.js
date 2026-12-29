@@ -531,6 +531,13 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     });
   }
 
+  /* s13b: a click in the room throws a crumpled sheet at what it points to; from the keyboard, at the bin */
+  const room13b = $('#s13b-session'), bin13b = $('#s13b-throw');
+  if (room13b) room13b.addEventListener('click', (e) => {
+    const C = world && world.ctx && world.ctx.clean; if (!C || !C.live || E.session.debris.length > C.i + 3) return;
+    ui.consume(null, ['crumple'], bin13b && bin13b.contains(e.target) ? 'bin' : [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1]);
+  });
+
   /* ================================================================== s13: copy BibTeX */
   const copyBtn = $('#s13-copy'), bib = $('#s13-bib');
   if (copyBtn && bib) copyBtn.addEventListener('click', async () => {

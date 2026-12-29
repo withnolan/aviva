@@ -168,12 +168,12 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   /* ---------------------------------------------------------------- ream counter */
   const ream = $('#ream-status'), footReam = $('#s15-ream');
   let destroyed = 0, reamTimer = 0;
-  /** a sheet used up (crumpled, torn, regenerated); kinds: its debris for the s13b bin (T37) */
-  function consume(at, kinds = ['crumple']) {
+  /** a sheet used up (crumpled, torn, regenerated); kinds: its debris for the s13b bin (T37); to: thrown there, at this point of the window (-1..1) */
+  function consume(at, kinds = ['crumple'], to = null) {
     destroyed++;
-    for (const kind of kinds) E.session.debris.push({ kind, sheet: destroyed });
+    for (const kind of kinds) E.session.debris.push({ kind, sheet: destroyed, to });
     const n = Math.max(0, REAM_SIZE - destroyed);
-    if (ream) {
+    if (ream && !to) {
       ream.textContent = copy('ream.status', { n });
       const x = at && isFinite(at.x) ? at.x : innerWidth * 0.62, y = at && isFinite(at.y) ? at.y : innerHeight * 0.5;
       ream.style.setProperty('--rx', Math.round(Math.min(innerWidth - 220, Math.max(12, x))) + 'px');
@@ -377,12 +377,13 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   const s10 = S.byKey('s10'), stage10 = $('#s10-stage'), vote10 = $('.s10__vote');
   // T37: s13b, the session count. The h3 ticks as the debris lands (choreo's ctx.clean.n; the final value at once on
   // the static page and in reduced motion); the body line follows the final count; the total is announced once
-  const s13b = S.byKey('s13b'), count13b = $('#s13b-h3'), sr13b = $('#s13b-sr');
+  const s13b = S.byKey('s13b'), count13b = $('#s13b-h3'), sr13b = $('#s13b-sr'), throw13b = $('#s13b-throw');
   const body13b = [...document.querySelectorAll('#s13b-session [data-variant]')];
-  let shown13b = -1, many13b = null, said13b = '';
+  let shown13b = -1, many13b = null, said13b = '', aim13b = 's13b.throw';
   function session13b() {
     const final = destroyed + 1, C = world && world.ctx && world.ctx.clean;
     const n = C && C.live ? Math.min(final, C.n) : final;
+    if (C && C.aim && C.aim !== aim13b && throw13b) { aim13b = C.aim; throw13b.textContent = copy(aim13b); }          // what became of the last one thrown
     if (n !== shown13b && count13b) { shown13b = n; count13b.textContent = copy('s13b.h3', { n }); }
     const many = final > 1;
     if (many !== many13b) { many13b = many; for (const el of body13b) el.hidden = (el.dataset.variant === 'many') !== many; }

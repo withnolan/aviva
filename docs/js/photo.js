@@ -14,6 +14,20 @@ export function plateView({ eye, pitch = 0, x, bottom, top }) {
   return P.multiply(new THREE.Matrix4().makeRotationX(pitch * DEG).setPosition(...eye).invert());
 }
 
+/** the pool of window light on a set's floor, for the live sheets (glsl.js paperCookie): { sun: towards it, pool: { o, u, w: its corner and sides on
+ *  the floor (x, z), nu, nw: the panes, bar: the bars' width } } */
+export function poolUniforms(P) {
+  const [ux, uz] = P.pool.u, [wx, wz] = P.pool.w, det = ux * wz - wx * uz;
+  return {
+    O: new THREE.Vector4(P.pool.o[0], P.pool.o[1], 0.02, 0),
+    M: new THREE.Vector4(wz / det, -wx / det, -uz / det, ux / det),
+    N: new THREE.Vector4(P.pool.nu, P.pool.nw, P.sun.x / P.sun.y, P.sun.z / P.sun.y),
+    B: new THREE.Vector2(P.pool.bar / Math.hypot(ux, uz) / 2, P.pool.bar / Math.hypot(wx, wz) / 2),
+  };
+}
+/** that light on every live sheet (the paper's shared uniforms), k 0..1 */
+export function windowLight(sh, pool, k) { sh.uCookO.value.copy(pool.O).w = k; sh.uCookM.value.copy(pool.M); sh.uCookN.value.copy(pool.N); sh.uCookB.value.copy(pool.B); }
+
 /** a picture from assets/sets/; its display values go straight to the canvas */
 export const picture = (name) => fileTexture('assets/sets/' + name + '.webp').then((t) => {
   t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4;
