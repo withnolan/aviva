@@ -106,7 +106,7 @@ export function createGrounds(scroll) {
       const nb = n.ground0;
       if (n.key === 's11') {                                 // the white page slides up over the ink (hard edge)
         const sw = Y >= n.top - 0.06 ? 1 : 0; cb = nb; rb = nb; tc = sw; tr = sw;
-      } else if (n.key === 's13b') {                         // so does the paper's last page over the evening room; the menu changes as its foot passes
+      } else if (n.key === 's12' || n.key === 's13' || n.key === 's13b') {      // and off again, as do the line-up's page and the paper's last one: what is behind them changes unseen, the menu as their foot passes
         cb = nb; rb = nb; tc = Y >= n.top - 1 ? 1 : 0; tr = Y >= n.top - 0.06 ? 1 : 0;
       } else if (n.key === 's02') {
         // the hero holds its white studio under the h1 until its pin releases (s02 fades the charcoal in, below)
@@ -144,8 +144,9 @@ export function createGrounds(scroll) {
       root.classList.toggle('is-dark', darkText);
       root.classList.toggle('is-ink', (tq >= 0.5 ? rb : ra) === 'ink');
     }
-    const bg = css(out.canvas);
-    if (bg !== out._bg) { out._bg = bg; root.style.backgroundColor = bg; root.style.setProperty('--canvas', bg); }   // --canvas: backings match what is behind them
+    const bg = css(out.canvas), back = tc === tr ? bg : css((tr < 1 ? A : B).canvas);
+    if (bg !== out._bg) root.style.backgroundColor = out._bg = bg;
+    if (back !== out._back) root.style.setProperty('--canvas', out._back = back);                // backings match what is behind them: a page that slides off keeps its own
     return out;
   }
 

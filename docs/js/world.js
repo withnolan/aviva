@@ -23,7 +23,7 @@ import { createInk } from './ink.js';
 import { createRing } from './ring.js';
 import { createShred } from './shred.js';
 import { createLoupe } from './loupe.js';
-import { createPortrait, createLineup } from './portrait.js';
+import { createPortrait } from './portrait.js';
 import { E, isAnimating } from './events.js';
 import { FEATURES, FLAGS } from './config.js';
 
@@ -71,12 +71,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const bench = createBench(); bench.object.position.copy(BENCH_AT); stage.scene.add(bench.object);     // s02: its pictures load in warm()
     await breathe();
     const desk = createDesk(); stage.scene.add(desk.object);                                              // s03: so do its
-    let portrait = null;                                   // s12 (T24): the family portrait, three plinths and stacks
-    try { portrait = createPortrait({ sys: paper.raw }); } catch (e) { console.warn('[aviva] portrait:', e && e.message); }
-    if (portrait) stage.scene.add(portrait.object);
-    let lineup = null;                                     // s12: the lineup's growing stack behind the hero sheet
-    try { lineup = createLineup({ sys: paper.raw }); } catch (e) { console.warn('[aviva] lineup:', e && e.message); }
-    if (lineup) stage.scene.add(lineup.object);
+    const portrait = createPortrait(); stage.scene.add(portrait.object);                                  // s12: the line-up
     await breathe();
     let gens = null;                                       // s08 (T34): the generations stage, on a lit ink floor
     try { gens = paper.raw && paper.raw.createGenerations ? paper.raw.createGenerations({ spacing: 0.26, curve: 0.12, balanceAt: [1.06, 0, 0.18] }) : null; } catch (e) { console.warn('[aviva] generations:', e && e.message); }
@@ -112,7 +107,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const springs = new Springs(state);
     springs.direct = reduced;
     const props = { wall, line: wall.line, inkBack };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred } });
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
     return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, curtain, eve, ink, ring, shred, loupe, portrait, gens, props, paint, state, springs, choreo };
   }
@@ -515,7 +510,6 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     sheetAnchor: (k, at) => anchorOf(k === 'B' ? W.B : W.A, at),
     dimsMode: () => (W.choreo.ctx.heroOn ? W.state.enum('D.mode') : 'none'),
     dotLabel, showDotLabel(ms = 2600) { dotLabel.until = performance.now() + ms; },
-    sizeChoice: () => W.choreo.ctx.sizeChoice,
     outputs: () => W.choreo.ctx.out,
     paintFace: () => W.state.enum('A.paintFace'),
     markDirty() { dirty = Math.max(dirty, 2); },

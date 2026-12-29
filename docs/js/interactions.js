@@ -401,7 +401,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   /** show a model everywhere (dialog, tier text, table, the 3D stack via E.size.model); announce only a visitor's choice */
   function showModel(value, announce) {
     const m = MODELS[value]; if (!m || value === E.size.model) return;
-    E.size.model = value; E.size.choice = 'A4';          // the sheet stays A4: the Pro models only add sheets (the stack)
+    E.size.model = value;
     if (s12) { s12.ground0 = m.ground; s12.el.dataset.ground = m.ground; }      // each model has its own studio paper (grounds.js, wall.js)
     for (const r of radios12) r.checked = r.value === value;
     for (const t of $$('#s12-tier [data-tier]')) t.hidden = t.dataset.tier !== value;
@@ -412,12 +412,11 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     world && world.markDirty();
   }
   for (const r of radios12) r.addEventListener('change', () => { if (r.checked) { E.size.user = true; showModel(r.value, true); } });
-  // the passive preview (brief 2B s12): until the visitor picks one, scroll shows Notebook Pro at 0.8 vh, Ream Pro Max
-  // at 1.4 vh and AVIVA again at 2.0 vh; once they click, scroll never overrides their choice
+  // the passive preview: until the visitor picks one, the scroll goes along the line-up; once they click, it never overrides their choice
   E.size.preview = () => {
     if (E.size.user || !s12 || s12.w < 0.5) return;
     const p = s12.p;
-    if (p < 2.3) showModel(p < 0.8 ? 'base' : p < 1.4 ? 'pro' : p < 2.0 ? 'max' : 'base', false);
+    if (p < 2.3) showModel(p < 0.6 ? 'base' : p < 1.5 ? 'pro' : 'max', false);
   };
 
   // PRINT: a blank sheet feeds out of the dialog, then the browser's own print dialog opens with one blank A4 page (print.css)

@@ -8,7 +8,7 @@ import { E } from './events.js';
 import { DEG, A4, STAGE, DMAX, heroFraming } from './scene.js';
 import { dartTurn } from './paper/folds.js';
 import { planeAt, leaf } from './flight.js';
-import { PORTRAIT } from './portrait.js';
+import { STAND_BEND } from './portrait.js';
 import { SHOT } from './bench.js';
 import { EVENING } from './evening.js';
 import { inkShot } from './ink.js';
@@ -16,7 +16,6 @@ import { place as printerAt } from './paper/printer.js';
 import { FEATURES } from './config.js';
 
 const FLOOR_ANCHOR = new THREE.Vector3(0, 0, 0);
-export const SIZE_SCALE = { A5: Math.SQRT1_2, A4: 1, A3: Math.SQRT2 };
 const STUDIO = new THREE.Color('#ECEBE7'), INK = new THREE.Color('#1F1B6E');
 const LOOPED = new Set(['s04', 's08', 's14']);    // sections with time-based motion (sway, breathing, the sun's rays)
 // s14 (T38): the flock's path at launch, as [x %, y %, metres from the camera]: from beside the visitor, after your plane, into the
@@ -46,9 +45,10 @@ const WALL = { x: 927 / 14.4, top: 92 / 9, w: 417 / 14.4, ar: 586 / 417, d: 2.0 
 /** horizontal pitch of the drying-line outputs, in % of the viewport width (brief 2B, design system §10) */
 export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 
+const PAGE_OFF = 5.96;                                      // s11: its page starts to slide off the window at 6 (ui.js gives it a ground of its own by then)
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, lineup = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, curtain = null, eve = null, ink = null, shred = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, curtain = null, eve = null, ink = null, shred = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
@@ -58,7 +58,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const ctx = {
     M: false, reduce: false, time: 0, hero: null, loop: false,
     tear: { p1: 0, s1: 0, p2: 0, s2: 0, live: false, fall: 0 }, rel: { plane: 0, fly: 0, fade: 1 }, glide: { on: false, k: 0 },
-    out: { off: 0, lineY: 118, spacing: 26, drop: 0, on: false }, s07: 0, sizeChoice: 'A4', heroOn: false,
+    out: { off: 0, lineY: 118, spacing: 26, drop: 0, on: false }, s07: 0, heroOn: false,
     ground: null,                                  // THREE.Color set every frame by the world from grounds.js
     flock: { on: false, launched: false, flying: false, rate: 1, aim: new THREE.Vector3() },   // s14 (T38)
     // s13b (T37): live once the cleanup exists; n = the count so far (1 + the sheets whose debris has landed); i = the
@@ -139,20 +139,15 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   ctx.tint = null;                                                        // the wall's paint: the page's ground, a moment behind it
   const _bp = new THREE.Vector3(), _be = new THREE.Vector3();
   ctx.desk = { on: false, fade: 0, lamp: 0, aim: 0 };                     // s03's desk (desk.js): in from the ground, its lamp, how far the key holds still over it
-  // s12 (T24): the family portrait: on, its screen y (%), the chosen model (damped 0..2), the riffle (damped 0..1),
-  // the callouts' screen points, and whether it still needs frames (the spot sliding, the riffle settling)
-  // s12: the lineup's stack: the model it shows, its displayed count, the deal in progress (from -> to over t 0..1), the
-  // Notebook Pro's binding (0..1), and whether it still needs frames
   // s08 (T34): the generations stage: on, its screen y (%), the cursor parallax (damped), each generation's light, the
   // balance's tilt, the labels' screen points, and whether it still needs frames
   ctx.gens = { on: false, was: false, y: 134, size: 130, px: 0, py: 0, px0: 0, py0: 0, lit: [0, 0, 0, 0, 0, 0, 0], tilt: 0, busy: false, up: 7, away: 0, load: 1, near: 0,
     dom: Array.from({ length: 7 }, () => ({ x: 0, y: 0 })), bal: { x: 0, y: 0 }, pans: { sheet: { x: 0, y: 0 }, jar: { x: 0, y: 0 } } };
   const _gp = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gv = new THREE.Vector3(), _gw = new THREE.Vector3(), _gsc = {};
-  ctx.lineup = { on: false, model: 'base', count: 1, from: 1, to: 1, t: 1, dur: 0.9, bind: 0, wrap: 0, busy: false };
-  const _lq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), _lv = new THREE.Vector3();
-  ctx.port = { on: false, y: 107, size: 100, sel: 0, rk: 0, t: 0, busy: false, px: 0, py: 0, dom: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], hint: { x: 0, y: 0 }, ream: { x: 0, y: 0 } };
-  const _pp = new THREE.Vector3(), _pq = new THREE.Quaternion(), _pv = new THREE.Vector3(), _psc = {};
-  const _pf = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  // s12, the line-up (portrait.js): the model wanted and where the camera is (sel, a spring), how much of the family it shows, gone upwards (up); px: the last cursor;
+  // flex: the single sheet's sway; the callouts' screen points; the leaf the notebook is open at; busy: it still needs frames
+  ctx.port = { on: false, want: 0, was: -1, sel: 0, v: 0, whole: 0, up: 0, px: -1, flex: 0, fv: 0, idle: 0, hello: false, busy: false, leaf: 0, turned: false, riffled: false, dom: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], side: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }], top: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }] };
+  const _psc = {};
   ctx.shred = { on: false, drop: 0, pan: 0, hold: false, flow: false, words: 0, busy: false };      // s07b's shredder: down from above, how low it hangs, a page waiting, feeding, the words behind the strips
   ctx.ink = { on: false, S: null, lx: 0, ly: 0 };                           // s07's drop of ink (ink.js): the shot this frame, and the cursor, a little behind (apply)
   const _bq = new THREE.Quaternion();
@@ -436,36 +431,27 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.light('s10', 1);
     },
     s11(S, p) {
-      const M = ctx.M, out = seg(p, 6.1, 6.8);   // the lineup's sheet comes down while the cards lift away
+      const M = ctx.M, out = seg(p, 6.1, 6.8);
+      if (!M && portrait && p > PAGE_OFF) return C.s12(S, 0);              // the cards' page covers the window: behind it the studio is ready
       S.many('A.', { on: 1, op: 1, x: lerp(50, M ? 50 : 62, out), y: lerp(M ? 9 : -20, M ? 64 : 52, out), size: lerp(M ? 12 : 22, M ? 26 : 44, out),
         ry: ctx.reduce ? 0 : 25 * Math.sin(p * 0.9) * (1 - out), rx: lerp(8, -8, out), rz: 0, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
       S.light('s11', 1);
     },
     s12(S, p) {
-      const M = ctx.M;
-      // the lineup is all A4 (3.13): the dimension lines always read 210 x 297 (fresh-eyes #6); the models add
-      // sheets, not size (the stacks and the passive preview at 0.8 / 1.4 / 2.0 vh are T24)
-      const choice = 'A4';
-      // T24: the lineup's sheet leaves upwards (2.3-2.8 vh) as the family portrait rises in with the comparison table
-      // alone, large (2.3-2.95); it holds, and leaves upwards as the table comes up from below (3.35-3.9), all of it in the picture
+      const M = ctx.M, P = ctx.port;
+      // the studio: the camera is on the chosen model, draws back to the whole family (2.3-2.95) and lets it go upwards as the table comes
+      // up from below (3.35-3.9). The single sheet stands on its plinth (portrait.stand). Then this section's own page covers the window
+      // (sections.css) and the printout of the next one is ready behind it
+      if (!M && portrait && p > 3.97) return C.s13(S, 0, ctx.s13);
       const away = seg(p, 2.3, 2.8);
-      // the lineup's stack grows behind the sheet (apply): as it does, the sheet turns 12 deg so its bound side reads, and
-      // for the ream the camera eases back 8 % and tilts down 6 deg so the top and the side of the 5 cm block both read
-      const Lu = ctx.lineup, grow = clamp((Lu.count - 1) / 79), ream = clamp((Lu.count - 80) / 420);
-      Lu.on = !M && away < 0.995;
-      if (Lu.busy) ctx.loop = true;
-      S.many('A.', { on: away < 0.995 ? 1 : 0, op: 1, x: M ? 50 : 62, y: lerp(M ? 64 : 52, -36, ease.in(away)), size: lerp(lerp(M ? 26 : 54, M ? 40.5 : 48, ream), 36, away),
-        rx: -8 - 6 * ream, ry: M ? 12 * grow : lerp(-15, 12, grow), rz: 0, bend: 2.4 * (1 - grow), rest: 1 - ream, scale: SIZE_SCALE[choice], dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
-      ctx.sizeChoice = choice;
-      S.setEnum('D.mode', away < 0.1 ? 'size' : 'none');
-      const P = ctx.port, Pq = E.pointer;
-      P.on = !M && p > 2.28 && p < 3.95; P.size = Math.min(152, 78 * size.aspect);
-      P.y = 53 + 92 * (1 - seg(p, 2.3, 2.95)) - 108 * seg(p, 3.35, 3.9, ease.in);
-      if (P.on && (P.busy || Pq.x !== P.px || Pq.y !== P.py)) ctx.loop = true;   // the riffle and the light need frames
-      P.px = Pq.x; P.py = Pq.y;
-      S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
-      S.light('s12', 1); S.many('W.', { on: 1, d: 1.10 + 0.08 * ream, sun: 4 });
+      P.on = !M && !!portrait && p < 3.95; P.want = { base: 0, pro: 1, max: 2 }[E.size.model] ?? 0; P.whole = ease.inOut(seg(p, 2.3, 2.95, ease.linear)); P.up = seg(p, 3.35, 3.9, ease.in);
+      if (P.on && (P.busy || E.pointer.x !== P.px)) ctx.loop = true;
+      S.many('A.', P.on ? { on: 1, op: 1, world: 1, x: 50, y: 50, size: 60, rx: 0, ry: 0, rz: 0, bend: STAND_BEND, rest: 0, scale: 1, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 }
+        : { on: M && away < 0.995 ? 1 : 0, op: 1, x: 50, y: lerp(64, -36, ease.in(away)), size: lerp(26, 36, away), rx: -8, ry: 0, rz: 0, bend: 2.4, rest: 1, scale: 1, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
+      S.setEnum('D.mode', P.on && p > 0.02 && P.whole < 0.02 && P.want === 0 && P.sel < 0.03 ? 'size' : 'none');
+      S.setEnum('A.gen', 's12'); S.setEnum('cut', 'studio');
+      S.light('s12', 1); if (M) S.many('W.', { on: 1, d: 1.9, sun: 4 });
     },
     s13(S, p, s) {
       S.many('A.', { on: 0, y: -40 });
@@ -547,8 +533,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   }
 
   function claim(secs, frame) {
+    ctx.s13 = secs.find((s) => s.key === 's13');
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.glide.on = false; ctx.rel.fly = 0; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.lineup.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.shred.on = false; ctx.gal.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
+    ctx.heroLetters = false; ctx.glide.on = false; ctx.rel.fly = 0; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.shred.on = false; ctx.gal.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -600,9 +587,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     stage.screenQuat(g('A.rx'), g('A.ry'), g('A.rz'), _q);
     const w = clamp(g('A.world'));
     if (w > 0.0005) {
-      if (ctx.heroLetters) { _wp.copy(ctx.heroPose.pos); _wq.copy(ctx.heroPose.quat); }
+      let ks = 1; if (ctx.port.on && portrait.ready) ks = portrait.stand(_wp, _wq);
+      else if (ctx.heroLetters) { _wp.copy(ctx.heroPose.pos); _wq.copy(ctx.heroPose.quat); }
       else { _wp.set(g('A.wx'), g('A.wy'), g('A.wz')); _e.set(g('A.wrx') * DEG, g('A.wry') * DEG, g('A.wrz') * DEG, 'XYZ'); _wq.setFromEuler(_e); }
-      _pos.lerp(_wp, w); _q.slerp(_wq, w); k = lerp(k, 1, w);
+      _pos.lerp(_wp, w); _q.slerp(_wq, w); k = lerp(k, ks, w);
     }
     // in the air: over the bin (s13b), and as the plane (s14)
     if (ctx.glide.on) { glideAt(ctx.glide.k, _pos, _q); k = 1; }
@@ -788,6 +776,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     }
     stage.applyRig();
     ctx.lens = stage.lens(1 + 1.35 * (ctx.gens.on ? ctx.gens.near : 0), 0.975, 0.64);        // s08: in on the scales, right of the row
+    if (portrait && (portrait.object.visible = ctx.port.on && portrait.ready)) {                // s12: the photographer's tripod; the lens does the moving
+      const P = ctx.port, h = Math.min(dt, 0.05); if (ctx.reduce || P.was < 0) { P.sel = P.want; P.v = 0; } else for (let i = 0; i < 4; i++) { P.v += (24 * (P.want - P.sel) - 9.8 * P.v) * h / 4; P.sel = clamp(P.sel + P.v * h / 4, 0, 2); }
+      portrait.place(camera); portrait.look(P.sel, P.whole, P.up, size.aspect); ctx.lens = stage.lens(...portrait.lens);
+    } else ctx.port.was = -1;
 
     /* ground colour (the studio, the ink world) */
     // the page ground (grounds.js: the section map, cross-faded with the scroll), else the studio / ink fallback
@@ -804,7 +796,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (g('A.creaseMid') > 0.5) creases.push(MID_CREASE[0]);
       if (g('A.creaseDog') > 0.5) creases.push(DOG_CREASE);
       push(A, {
-        opacity: g('A.op'), bend: g('A.bend'), flutter: g('A.flutter'), peel: g('A.peel'), dogEar: g('A.dogEar'), halving: g('A.halving'),
+        opacity: g('A.op'), bend: g('A.bend') + (ctx.port.on ? ctx.port.flex : 0), flutter: g('A.flutter'), peel: g('A.peel'), dogEar: g('A.dogEar'), halving: g('A.halving'),
         plane: g('A.plane'), crumple: g('A.crumple'), showThrough: g('A.show'), translucency: g('A.trans'), watermark: g('A.wm'),
         map: g('A.map'), inkDot: g('A.dot'), macro: g('A.macro'), shadowRecv: g('A.macro') > 0.99 ? 0 : 1, paint: g('A.paint') > 0.5, paintFace: state.enum('A.paintFace'),
         curl: g('A.curl') > 0.001 ? { corner: state.enum('A.curlCorner'), t: g('A.curl'), r: 0.015, deg: 25, size: 0.06 } : null,
@@ -913,64 +905,17 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         desk.set({ lamp: D.lamp, uv: E.uv.k, fade: D.fade, sheet: lies, ground: bg });
       }
     }
-    /* s12 (T24): the family portrait, camera-relative like the desk: seen from 30 deg above, its 1.44 m span at about
-       two thirds of the width; the chosen model stands in a little more light; the ream riffles under the cursor */
-    if (portrait) {
-      const P = ctx.port, o = portrait.object;
-      o.visible = P.on && portrait.ready;
-      if (P.on) {
-        const pk = stage.screenPlace(50, P.y, P.size, PORTRAIT.span, 0, _pp);  // pk < 1: the distance was clamped, so it scales
-        stage.screenQuat(-28, 0, 0, _pq);                                   // the tops turned toward the camera: seen from 28 deg above
-        o.position.copy(_pp); o.quaternion.copy(_pq); o.scale.setScalar(pk); o.updateMatrixWorld(true);
-        const want = { base: 0, pro: 1, max: 2 }[E.size.model] ?? 0;
-        P.sel = ctx.reduce ? want : P.sel + (want - P.sel) * (1 - Math.exp(-5 * Math.min(dt, 0.1)));
-        // the cursor on the ream's front face, or within a few px of its top edge
-        let target = 0;
-        if (E.pointer.on && !ctx.reduce) {
-          portrait.reamFront(_pf);
-          const q = _pf.map((w) => { stage.toScreen(w, _psc); return [_psc.x, _psc.y]; });
-          const mx = E.pointer.x, my = E.pointer.y;
-          const inX = mx > Math.min(q[0][0], q[3][0]) - 6 && mx < Math.max(q[1][0], q[2][0]) + 6;
-          const yTop = q[0][1] + ((q[1][1] - q[0][1]) * (mx - q[0][0])) / Math.max(1, q[1][0] - q[0][0]);
-          const yBot = q[3][1] + ((q[2][1] - q[3][1]) * (mx - q[3][0])) / Math.max(1, q[2][0] - q[3][0]);
-          if (inX && my > yTop - 16 && my < yBot + 6) target = 1;
-        }
-        const lam = target > P.rk ? 9 : 3;
-        P.rk += (target - P.rk) * (1 - Math.exp(-lam * Math.min(dt, 0.1)));
-        P.t += dt;
-        portrait.set({ sel: P.sel, riffle: P.rk, time: P.t });
-        P.busy = Math.abs(want - P.sel) > 0.002 || P.rk > 0.003 || target > 0;
-        for (let i = 0; i < 3; i++) { stage.toScreen(portrait.foot(i, _pv), _psc); P.dom[i].x = _psc.x; P.dom[i].y = _psc.y; }
-        stage.toScreen(portrait.crown(2, _pv), _psc); P.hint.x = _psc.x; P.hint.y = _psc.y;
-        portrait.reamFront(_pf); _pv.copy(_pf[0]).add(_pf[1]).add(_pf[2]).add(_pf[3]).multiplyScalar(0.25);
-        stage.toScreen(_pv, _psc); P.ream.x = _psc.x; P.ream.y = _psc.y;          // the ream's front face (tests, hints)
-      } else P.busy = false;
-    }
-    /* s12: the lineup's deal. A new model (a click, or the passive preview) deals sheets in under the hero sheet, or plays
-       the deal backwards; the stack sits behind the sheet, its +y running back, its long side along the sheet's */
-    if (lineup) {
-      const Lu = ctx.lineup, show = Lu.on && aOn;
-      const N = { base: 1, pro: 80, max: 500 }, want = N[E.size.model] ? E.size.model : 'base';
-      if (want !== Lu.model) {
-        Lu.from = Math.round(Lu.count); Lu.to = N[want]; Lu.model = want; Lu.t = 0;
-        Lu.dur = Lu.to > Lu.from ? (Lu.to - Lu.from > 100 ? 1.25 : 0.9) : 0.8;
-      }
-      if (!show || ctx.reduce) Lu.t = 1;                                // off screen or reduced motion: just the count
-      if (Lu.t < 1) Lu.t = Math.min(1, Lu.t + Math.min(dt, 0.1) / Lu.dur);
-      Lu.count = Lu.from + (Lu.to - Lu.from) * smooth(clamp((Lu.t - 0.03) / 0.92));
-      const bt = Lu.model === 'pro' && Lu.t >= 1 ? 1 : 0;             // the binding draws on once the notebook has settled
-      Lu.bind = ctx.reduce ? bt : Lu.bind + (bt - Lu.bind) * (1 - Math.exp(-(bt ? 2.6 : 6) * Math.min(dt, 0.1)));
-      const wt = Lu.model === 'max' && Lu.t >= 1 ? 1 : 0;             // the ream goes into its wrapper, and out of it before the sheets leave
-      Lu.wrap = ctx.reduce ? wt : Lu.wrap + (wt - Lu.wrap) * (1 - Math.exp(-(wt ? 4 : 14) * Math.min(dt, 0.1)));
-      Lu.busy = show && (Lu.t < 1 || Math.abs(bt - Lu.bind) > 0.003 || Math.abs(wt - Lu.wrap) > 0.003);
-      const vis = show && (Lu.count > 1.02 || Lu.t < 1);
-      lineup.object.visible = vis;
-      if (vis) {
-        lineup.set({ from: Lu.from, to: Lu.to, t: Lu.t, bind: Lu.bind, wrap: Lu.wrap });
-        const o = lineup.object, q = A.object.quaternion, sc = A.object.scale.x;
-        o.quaternion.copy(q).multiply(_lq); o.scale.setScalar(sc);
-        o.position.copy(A.object.position).add(_lv.set(0, 0, -0.00008 * sc).applyQuaternion(q));
-      }
+    /* s12: the line-up. The cursor turns the notebook's leaves, riffles the ream and sways the single sheet */
+    if (portrait && portrait.object.visible) {
+      const P = ctx.port, Pq = E.pointer, h = Math.min(dt, 0.05), live = Pq.on && !ctx.reduce, dx = live && P.px >= 0 ? Pq.x - P.px : 0; P.px = live ? Pq.x : -1;
+      portrait.touch(Pq.x / size.w, Pq.y / size.h, dx, live);
+      if (P.want !== P.was) { if (P.want === 1 && P.was >= 0 && !ctx.reduce) P.idle = 2.7; P.was = P.want; }               // it shows what it does as the camera gets there
+      if (!ctx.reduce && (P.want === 1 || P.whole > 0.5)) { P.idle += dt; if (P.idle > 3.4) { P.idle = 0; portrait.flip(P.hello ? (Math.random() < 0.5 ? -1 : 1) : 8); P.hello = true; } }      // and now and then a draught turns one
+      portrait.update(h); portrait.set({ sel: lerp(P.sel, P.want, P.whole), ground: T });
+      const lean = live && Math.abs(Pq.x - P.side[0].x + 0.075 * size.w) < 0.10 * size.w && P.whole + (1 - P.sel) > 0.4 ? clamp(dx / 9, -1, 1) : 0; P.fv += (60 * lean - 46 * P.flex - 5 * P.fv) * h; P.flex += P.fv * h;
+      P.busy = portrait.busy || Math.abs(P.want - P.sel) > 0.001 || Math.abs(P.v) > 0.002 || Math.abs(P.flex) + Math.abs(P.fv) > 0.02 || (!ctx.reduce && (P.want === 1 || P.whole > 0.5));
+      for (let i = 0; i < 3; i++) for (const [k, D] of [['foot', P.dom], ['side', P.side], ['crown', P.top]]) { portrait.at(k, i, D[i]); D[i].x *= size.w; D[i].y *= size.h; }
+      P.leaf = portrait.leaf; P.turned = portrait.turned; P.riffled = !!portrait.riffled;
     }
     if (rim) {
       const on = ctx.rimOn * (E.pointer.on ? 1 : 0.35);

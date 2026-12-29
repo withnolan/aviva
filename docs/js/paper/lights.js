@@ -71,7 +71,7 @@ export const LIGHT_PRESETS = {
   s10: P({ key: { dir: D(-0.30, 0.86, 0.42), dist: 0.85, intensity: 1.5, angle: 1.15, softness: 8, color: '#ffe6c4' }, fill: { intensity: 0.10 }, env: 0.15 }),
   // s11 catalogue / s12 the print room: neutral, crisp
   s11: P({ exposure: 0.86 }),
-  s12: P({ key: { dir: D(-0.52, 0.62, 0.60), dist: 3, angle: 0.5, color: '#fffdf8', intensity: 1.55, softness: 3 }, fill: { intensity: 0.14 }, env: 0.36, exposure: 0.88 }),
+  s12: P({ key: { dir: D(-0.52, 0.62, 0.60), dist: 3, angle: 0.5, color: '#fffcf6', intensity: 1.42, softness: 3 }, fill: { intensity: 0.14 }, env: 0.36, exposure: 0.88 }),
   // s06, the office with the blinds down (wall.js): the evening sun, low from the left
   blinds: P({ key: { dir: D(-0.60, 0.40, 0.69), dist: 4.5, angle: 0.5, color: '#ffe0b4', intensity: 1.75, softness: 4 }, fill: { dir: D(0.6, 0.1, 0.8), color: '#c4d6d2', intensity: 0.2 }, env: 0.36, contact: { contact: 0, mid: 0, soft: 0, wall: 0 } }),
   // s14, the birch wood (wood.js): before sunrise, a cool even light from the sky in front; then the sun, low behind the trees on the

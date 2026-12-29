@@ -41,14 +41,6 @@ uniform vec4  uCockle;                     // x: amplitude (m), y: frequency (1/
 uniform vec3  uShift;                      // a rigid shift after everything (the crumple slides onto the ball's centre)
 uniform vec4  uRest;                       // a real sheet at rest: x edge lift across the width (m), y twist (m), z corner lift (m), w corner (0..3)
 uniform vec4  uTape;                       // taped at its corners: x lift (m) of the untaped middle of one edge, y axis (0 top/bottom, 1 left/right), z side (+-1)
-#ifdef PAPER_INSTANCED
-attribute vec4 aInst;                      // per instance (stack.js): x bend (1/m), y flutter amplitude (m), z flutter time, w -
-#define PP_BEND vec4(aInst.x, uBend.y, uBend.z, uBend.w)
-#define PP_FLUT vec4(aInst.y, uFlutter.y, aInst.z, uFlutter.w)
-#else
-#define PP_BEND uBend
-#define PP_FLUT uFlutter
-#endif
 ${NOISE}
 void paperFold(inout vec3 p, vec2 rest, vec4 Q, vec4 A, vec4 M, vec4 R) {
   float th = A.w; if (abs(th) < 1e-5) return;
@@ -91,7 +83,7 @@ vec3 paperDeform(vec2 rest) {
     p.x = x0 + f * cos(g) - 0.5 * uSheet.x * cos(g); p.z += z0 + up * f * sin(g);
     if (uPleat.z > 1e-4) { float ang = p.x * uPleat.z, rr = uPleat.w + (p.y + 0.5 * uSheet.y); p.x = sin(ang) * rr; p.y = cos(ang) * rr - uPleat.w - 0.5 * uSheet.y; }
   }
-  vec4 pb = PP_BEND, pf = PP_FLUT;
+  vec4 pb = uBend, pf = uFlutter;
   if (abs(pb.x) > 1e-4) {                              // cylindrical bend about a line through the centre
     vec2 ax = vec2(cos(pb.y), sin(pb.y)), nr = vec2(-ax.y, ax.x);
     float s = dot(p.xy, nr), k = pb.x, an = s * k;

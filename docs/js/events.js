@@ -9,7 +9,7 @@ export const E = {
   tear: { p1: 0, p2: 0, split1: 0, split2: 0, refuse: 0, busy: false },
   loupe: { x: 0.5, box: null, print: null },           // s07 magnifier: position across the sheet, 0..1; the lens and the fine print on the screen, px
   arena: { loser: null, crumple: 0, roll: 0, drop: 1, hidden: 0, bow: 0, fade: 1, winner: 'A', voted: null, busy: false },
-  size: { choice: 'A4', model: 'base' },               // s12: the sheet is always A4; model 'base' | 'pro' | 'max'
+  size: { model: 'base' },                            // s12: 'base' | 'pro' | 'max'
   release: { plane: 0, fly: 0, fade: 1, started: false, done: false },
   // T37: the session's debris for s13b, in order: { kind: 'crumple' | 'quarter', sheet } (sheet = 1-based count of the
   // sheets used up: a torn sheet is one sheet in two or four pieces). ui.consume() appends; choreo drops them in the bin
