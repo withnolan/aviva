@@ -970,6 +970,15 @@
           <!-- T36: the printout band. The 3D pages lie on the floor behind it (shown only with the 3D scene: html.has-printout) -->
           <div class="s13__print" id="s13-print" role="img" aria-label="The paper’s eight pages, laid out on the floor." data-copy="s13.pages.sr"></div>
 
+          <!-- the rest is on a sheet of its own (sections.css .paper__rest): it covers the scene, and as it goes up the evening room comes into view -->
+          <div class="paper__rest" data-ground="paper">
+          <section class="paper__block" aria-labelledby="s13-rev-l" data-reveal>
+            <h4 class="paper__l micro" id="s13-rev-l" data-copy="s13.review.l">Peer review</h4>
+            <figure class="paper__review">
+              <blockquote><p class="body" data-copy="s13.review.q">“The contribution is unclear. The paper is, however, extremely white.”</p></blockquote>
+              <figcaption class="small muted" data-copy="s13.review.who">Reviewer 2 · Weak accept · Confidence: absolute</figcaption>
+            </figure>
+          </section>
           <section class="paper__block" aria-labelledby="s13-abs-l" data-reveal>
             <h4 class="paper__l micro" id="s13-abs-l" data-copy="s13.abstract.l">Abstract</h4>
             <p class="paper__abs body" data-copy="s13.abstract">We present AVIVA A4, a multimodal foundation model with a 210 × 297 mm context window and persistent memory.</p>
@@ -977,13 +986,6 @@
           <section class="paper__block" aria-labelledby="s13-ack-l" data-reveal>
             <h4 class="paper__l micro" id="s13-ack-l" data-copy="s13.ack.l">Acknowledgements</h4>
             <p class="body" data-copy="s13.ack">We thank the pencil, without which this work would be complete.</p>
-          </section>
-          <section class="paper__block" aria-labelledby="s13-rev-l" data-reveal>
-            <h4 class="paper__l micro" id="s13-rev-l" data-copy="s13.review.l">Peer review</h4>
-            <figure class="paper__review">
-              <blockquote><p class="body" data-copy="s13.review.q">“The contribution is unclear. The paper is, however, extremely white.”</p></blockquote>
-              <figcaption class="small muted" data-copy="s13.review.who">Reviewer 2 · Weak accept · Confidence: absolute</figcaption>
-            </figure>
           </section>
           <section class="paper__block" aria-labelledby="s13-bib-l" data-reveal>
             <div class="paper__bibhead">
@@ -1005,6 +1007,7 @@
 }</code></pre>
           </section>
           <p class="paper__dist small muted" data-copy="s13.dist" data-reveal>Distribution: “for universal free distribution”, as the Diamond Sutra’s colophon put it in 868.</p>
+          </div>
         </article>
       </div>
     </section>

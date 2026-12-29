@@ -465,21 +465,20 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
       S.light('s12', 1); S.many('W.', { on: 1, d: 1.10 + 0.08 * ream, sun: 4 });
     },
-    s13(S, p) {
+    s13(S, p, s) {
       S.many('A.', { on: 0, y: -40 });
-      // 1.7 -> 2 vh: the camera lowers toward the floor for s13b (brief 2B), into the cleanup's shot
-      const k = seg(p, 1.7, 2.0);
-      if (printout && !ctx.reduce) printClaim(S);                    // T36: the printout shot, its centre on the page band
-      if (k > 0) cleanClaim(S, smooth(k), false);
-      // the printout keeps the print room's neutral key (studio white: a warm key turns the pages cream, #24), then the evening sun
-      const sun = seg(k, 0, 0.4); S.light('s12', 1 - sun); if (sun > 0) S.light('evening', sun);      // before the room shows: its shadows never swing
+      // the rest of the article is on a page of its own, which covers the window; when its foot comes into view the evening room is behind
+      // it (a cut, out of sight). Until then the printout, in the print room's neutral key (studio white: a warm key turns the pages cream, #24)
+      const left = s.raw - (s.h - 1);
+      if (left > 0) { S.setEnum('cut', 'room'); cleanClaim(S, 1, left > 0.45); S.light('evening', 1); }
+      else { if (printout && !ctx.reduce) printClaim(S); S.light('s12', 1); }
       S.setEnum('A.gen', 's13');
     },
     s13b(S, p) {
       // the debris lands from the start, and the sheet still in use sinks towards the bin like a leaf; a draught takes it away again
       // before it gets there (glide). 0.85 -> 1.08 vh the camera lifts back to the stage, where it comes down between the trees
       const lift = seg(p, 0.85, 1.08), k = seg(p, -0.15, 0.95, ease.linear), G = ctx.glide;
-      cleanClaim(S, 1 - smooth(lift), true);
+      cleanClaim(S, 1 - smooth(lift), true); if (lift < 1) S.setEnum('cut', 'room');
       G.on = !!cleanup && !ctx.reduce && k > 0 && k < 1; G.k = k;
       if (G.on) { ctx.loop = true; S.many('A.', { on: 1, op: 1, bend: 4.5 + 2.5 * Math.sin(k * 15 + E.time * 1.1), trans: 0.3, paint: 1, dot: 1, rest: 1 }); S.setEnum('A.gen', 's13b'); }
       else { S.many('A.', { on: 0, x: 50, y: -45, size: 46, plane: 0 }); S.setEnum('A.gen', 's14'); }
@@ -559,7 +558,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       state.w = s.w; total += s.w;
       if (LOOPED.has(s.key) && !ctx.reduce) ctx.loop = true;
       const fn = C[s.key];
-      if (fn) fn(state, s.p);
+      if (fn) fn(state, s.p, s);
     }
     if (ctx.pr.live && ctx.pr.busy && !ctx.reduce) ctx.loop = true;   // T36: a corner or the viewer still easing (set in apply)
     if (ctx.wall.busy || ctx.conf.busy) ctx.loop = true;           // T32: the wall's fade, the confetti in the air

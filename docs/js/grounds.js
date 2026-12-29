@@ -106,12 +106,14 @@ export function createGrounds(scroll) {
       const nb = n.ground0;
       if (n.key === 's11') {                                 // the white page slides up over the ink (hard edge)
         const sw = Y >= n.top - 0.06 ? 1 : 0; cb = nb; rb = nb; tc = sw; tr = sw;
+      } else if (n.key === 's13b') {                         // so does the paper's last page over the evening room; the menu changes as its foot passes
+        cb = nb; rb = nb; tc = Y >= n.top - 1 ? 1 : 0; tr = Y >= n.top - 0.06 ? 1 : 0;
       } else if (n.key === 's02') {
         // the hero holds its white studio under the h1 until its pin releases (s02 fades the charcoal in, below)
       } else if (n.key === 's15') {
         // the footer paints its own charcoal: the studio behind it stays as it is
       } else if (nb !== ca) {
-        const t = smoothstep(n.top - (n.key === 's14' || n.key === 's13b' ? 0.4 : 1), n.top, Y);      // the paper stays white, the bin keeps its evening, until they leave
+        const t = smoothstep(n.top - (n.key === 's14' ? 0.4 : 1), n.top, Y);      // the bin keeps its evening until it leaves
         cb = nb; rb = nb; tc = t; tr = t;
       }
     }

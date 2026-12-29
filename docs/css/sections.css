@@ -784,11 +784,16 @@
   tab-size: 2;
 }
 .paper__dist { margin-top: var(--space-5); }
+/* a white page as wide as the window and at least as tall, over the canvas; the scene behind it changes while it is covered (choreo.js s13) */
+.paper__rest {
+  display: grid; align-content: start; gap: var(--space-3); min-height: var(--vh100); padding-bottom: 9vh; color: var(--text);
+  background: var(--color-paper); box-shadow: 0 0 0 100vmax var(--color-paper), 0 24px 50px 100vmax rgba(0, 0, 0, 0.35); clip-path: inset(0 -100vmax -70px);
+}
 /* T36: the printout band and the .obj viewer, only with the 3D scene (html.has-printout; main.js). Without it the
    article reads as before: one column, no empty band, no viewer slot */
 .paper__top, .paper__head { display: grid; gap: var(--space-3); min-width: 0; }
 .s13__print, .paper__model { display: none; }
-.has-printout .s13 { padding-top: calc(var(--nav-h) + 6vh); padding-bottom: 4vh; }
+.has-printout .s13 { padding-top: calc(var(--nav-h) + 6vh); padding-bottom: 0; }
 .has-printout .s13__print { display: block; height: 45vh; margin: var(--space-4) 0 0; }   /* empty: the 3D grid fills it (wider than the column) */
 .has-printout .paper__top { grid-template-columns: minmax(0, 1fr) 240px; column-gap: var(--space-5); align-items: start; }
 .has-printout .paper__model { display: grid; gap: var(--space-2); margin: 0; }
