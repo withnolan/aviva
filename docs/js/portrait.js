@@ -52,7 +52,7 @@ export function createPortrait({ sys }) {
   const U = { tMap: { value: null }, uSel: { value: 0 } }, eye = new THREE.Vector3(...VIEW.eye), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), VIEW.pitch * Math.PI / 180), d = -eye.dot(new THREE.Vector3(0, 0, -1).applyQuaternion(q));
   const pos = [[-1, 0], [1, 0], [1, 1], [-1, 1]].flatMap(([x, y]) => new THREE.Vector3(x * VIEW.x * d, (y ? VIEW.top : VIEW.bottom) * d, -d).applyQuaternion(q).add(eye).toArray());
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
-  const photo = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  const photo = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,      // the canvas itself stays opaque
     vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform sampler2D tMap; uniform float uSel; varying vec2 v; void main() { vec4 c = texture2D(tMap, v); float i = smoothstep(0.355, 0.40, v.x) + smoothstep(0.60, 0.645, v.x); gl_FragColor = vec4(c.rgb * mix(1.0, 0.92, min(1.0, abs(i - uSel))), c.a); }' }));
   photo.frustumCulled = false; photo.renderOrder = -4;

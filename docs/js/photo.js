@@ -29,13 +29,14 @@ export function surface(mat, ...strips) {
 }
 
 /** an opaque photograph on which the live sheets cast their shadows (the key light's shadow map, getShadowMask()): `body`
- *  computes `c`, display values, from its own uniforms; vW = the point in the world, vS = in the set's frame */
-export function shadowedMaterial(name, uniforms, pars, body, world = false) {
+ *  computes `c`, display values, from its own uniforms; vW = the point in the world, vS = in the set's frame; vert: more for
+ *  the vertex shader (declarations, code) */
+export function shadowedMaterial(name, uniforms, pars, body, world = false, vert = ['', '']) {
   const mat = new THREE.ShadowMaterial({ transparent: false, toneMapped: false, side: THREE.DoubleSide });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms, { uShadowK: { value: 1 } });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uPV; varying vec4 vPl; varying vec3 vW, vS;')
-      .replace('#include <fog_vertex>', `#include <fog_vertex>\nvS = position; vW = (modelMatrix * vec4(position, 1.0)).xyz; vPl = uPV * vec4(${world ? 'vW' : 'vS'}, 1.0);`);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform mat4 uPV; varying vec4 vPl; varying vec3 vW, vS;${vert[0]}`)
+      .replace('#include <fog_vertex>', `#include <fog_vertex>\nvS = position; vW = (modelMatrix * vec4(position, 1.0)).xyz; vPl = uPV * vec4(${world ? 'vW' : 'vS'}, 1.0);${vert[1]}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uShadowK; varying vec4 vPl; varying vec3 vW, vS;\n${GRAIN}${pars}`)
       .replace('#include <shadowmap_pars_fragment>', paperShadowChunk())
       .replace(/gl_FragColor = vec4\( color[^;]*;/, body + '\n  gl_FragColor = vec4(c + (photoGrain(gl_FragCoord.xy) - 0.5) / 160.0, 1.0);')

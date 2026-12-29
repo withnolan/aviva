@@ -214,7 +214,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   // T27/T28: the entries' centres (the one at the viewport's centre is the one at the print head), the head's label, the
   // lamp hint; with the printer live, the strip carries the list (the DOM list stays for screen readers)
   const entries06 = $$('#changelog .log__e'), entryY = entries06.map(() => 0), sec06 = $('#s06-release-notes');
-  const head06 = $('#s06-print'), headV06 = $('#s06-print-v'), headN06 = $('#s06-print-n'), lamp06 = $('#s06-lamp');
+  const lamp06 = $('#s06-lamp');
   E.print = { f: 0 };
   const dogCue = $('.review[data-cue="dogear"]');
   const issue = $('#s06-issue');
@@ -409,7 +409,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
         setVar(el, '--oo', op.toFixed(3));
       });
     }
-    for (const [s, el] of [[s06, head06], [s06, lamp06], [s09, hint09]]) if (!near(s) && el && el.__on) { el.__on = false; el.classList.remove('is-in'); }   // left by a jump
+    for (const [s, el] of [[s06, lamp06], [s09, hint09]]) if (!near(s) && el && el.__on) { el.__on = false; el.classList.remove('is-in'); }   // left by a jump
     if (near(s06)) {
       const yc = window.scrollY + vh / 2;
       // T27: the fractional entry at the viewport's centre drives the feed; its version and note label the head
@@ -419,16 +419,10 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       const Pr = world && world.ctx && world.ctx.print, live = !!(Pr && Pr.live) && !reduce && !world.ctx.M;   // from the approach on: the list never shows, then vanishes
       E.print.live = live;
       if (live !== sec06.__live) { sec06.__live = live; sec06.classList.toggle('has-printer', live); }
-      if (head06) {
-        const i = Math.round(f), on = live && s06.p > 0.25 && s06.p < 3.6;
-        if (on && i !== head06.__i && entries06[i]) {
-          head06.__i = i;
-          const v = entries06[i].querySelector('.log__v'), n = entries06[i].querySelector('.log__n');
-          headV06.textContent = copy('s06.head', { version: (v && v.textContent.trim()) || entries06[i].querySelector('.log__d').textContent.trim() });
-          headN06.textContent = n ? n.textContent.trim() : '';
-        }
-        if (on) { setVar(head06, '--x', Pr.head.x.toFixed(1)); setVar(head06, '--y', Pr.head.y.toFixed(1)); }
-        if (on !== head06.__on) { head06.__on = on; head06.classList.toggle('is-in', on); }
+      const at = Math.round(f);
+      if (live && at !== sec06.__said && entries06[at]) {              // the printer's display says what is being printed
+        sec06.__said = at; const q = (s) => { const n = entries06[at].querySelector(s); return n ? n.textContent.trim() : ''; };
+        Pr.say(copy('s06.head', { version: q('.log__v') || q('.log__d') }), q('.log__n')); world.markDirty();
       }
       // T28: the lamp hint beside the sheet, from v2.0 while the visitor has not tried it
       if (lamp06) {

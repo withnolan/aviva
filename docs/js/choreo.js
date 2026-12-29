@@ -12,6 +12,7 @@ import { PORTRAIT } from './portrait.js';
 import { SHOT } from './bench.js';
 import { EVENING } from './evening.js';
 import { inkShot } from './ink.js';
+import { place as printerAt } from './paper/printer.js';
 import { FEATURES } from './config.js';
 
 const FLOOR_ANCHOR = new THREE.Vector3(0, 0, 0);
@@ -66,9 +67,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     revs: { on: false, enter: 0, exit: 0, cur: -1, hover: -1, show: -2, busy: 0, moved: false, qx: -1, qy: -1, look: false },
     // s10: the ring; its lamps (a, b: lit, claim; kA, kB: eased), the scoreboard's and the card's windows and the label points (px, apply)
     arena: { on: false, votes: 0, fade: 0, out: 0, a: false, b: false, kA: 0, kB: 0, kH: 0.5, lit: false, win: { x: 0, y: 0, w: 0, h: 0 }, card: { x: 0, y: 0, w: 0, h: 0 }, lab: { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } }, qx: -1, qy: -1 },
-    // s06 (T27/T28): the printer (f = the entry at the print head, from ui.js; head/edge = the DOM label's anchor, px)
+    // s06 (T27/T28): the printer (f = the entry at the print head, from ui.js; say: words for its display)
     // and the torch (k eased 0..1, at = the cursor on the sheet, rest metres)
-    print: { on: false, live: false, f: 0, head: { x: 0, y: 0 } },
+    print: { on: false, live: false, f: 0, say: null },
     torch: { want: false, k: 0, at: [0, 0], used: false },
     clean: { on: false, live: false, drip: false, n: 1, i: 0, t: 0, busy: 0, plane: false, moved: false, qx: -1, qy: -1, hit: null },
     // s05 (T32): the wall (want/k: shown, eased) and the refusal's confetti (on: s05 or s06 on screen)
@@ -294,12 +295,12 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (Tq.want || Tq.k > 0.002) ctx.loop = true;
       const wm = lamp ? 0 : (c.wm || 0);
       S.many('A.', { on: 1, op: 1,
-        x: lerp(M ? 50 : 70 + 3 * (c.drift || 0), 50, end), y: lerp(M ? 17 : 50, 50, end), size: lerp(M ? 19 : 40, 46, end),   // T30: s06b's 46 vh%
+        x: lerp(M ? 50 : 70 + 3 * (c.drift || 0), 50, end), y: lerp(M ? 17 : 45, 50, end), size: lerp(M ? 19 : 38, 46, end),   // clear of the desk; T30: s06b's 46 vh%
         ry: kf(p, [[0, -18], [3.3, 18, ease.linear], [4, 0]]), rx: 0, rz: 0,
         bend: 1.5 * (1 - end), map: c.map || 0, wm });
       const dbl = c.double || 0;
-      S.many('B.', { on: dbl > 0.02 ? 1 : 0, op: 1, x: (M ? 50 : 70) + 15 * dbl + (M ? 0 : 3 * (c.drift || 0)), y: M ? 17 : 50,
-        size: M ? 19 : 40, ry: kf(p, [[0, -18], [3.3, 18, ease.linear]]), dz: -0.03, rx: 0, rz: 0, bend: 1.5 });
+      S.many('B.', { on: dbl > 0.02 ? 1 : 0, op: 1, x: (M ? 50 : 70) + 15 * dbl + (M ? 0 : 3 * (c.drift || 0)), y: M ? 17 : 45,
+        size: M ? 19 : 38, ry: kf(p, [[0, -18], [3.3, 18, ease.linear]]), dz: -0.03, rx: 0, rz: 0, bend: 1.5 });
       S.setEnum('D.mode', (c.dims || 0) > 0.5 && end < 0.5 ? 'a4' : 'none');
       const eve = 1 - seg(p, 3.1, 3.8); S.many('W.', { on: 1, d: lerp(1.5, LINE_D + 0.035, end), relief: 0.55, sun: 2 + eve, blind: M ? 0 : eve });
       S.light('blinds', eve * (1 - wm)); S.light('s06b', (1 - eve) * (1 - wm)); if (wm) S.light('s06v2', wm);
@@ -1023,21 +1024,14 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       } else if (G.was && back) back.angle = 0.75;
       G.was = G.on;
     }
-    /* s06 (T27): the printer, camera-relative so its print reads: the print head at (29.5 %, 66 %) of the screen, 0.97 m
-       away (the case shows its cover, front and knob, clear of the sheet), tipped 10 deg toward the camera (the strip,
-       leaning back 8 deg, faces it square) and turned 8 deg; Pr.rise (0..1) slides it in from below the frame. The feed
-       follows the DOM entry crossing the viewport's centre (ui.js), so the line at the head is the entry the sheet's cues
-       are playing, fed 3 cm past the head (the strip's tail) so it shows above the cover; the DOM label sits on the cover */
+    /* s06 (T27): the printer on its desk, a picture in front of the camera (paper/printer.js); Pr.rise (0..1) slides it in from below the frame.
+       The feed follows the DOM entry crossing the viewport's centre (ui.js), so the line at the head is the entry the sheet's cues are
+       playing, fed 3 cm past the head (the strip's tail) so it shows above the cover */
     if (printer) {
       const Pr = ctx.print, o = printer.object;
-      o.visible = Pr.on && (Pr.rise ?? 0) < 0.999;
-      if (o.visible) {
-        o.quaternion.copy(camera.quaternion).multiply(_tq.setFromEuler(_te.set(10 * DEG, -8 * DEG, 0, 'YXZ')));
-        camPointAt(29.5, 66 + 62 * (Pr.rise ?? 0), 0.97, _tv);
-        o.position.copy(_tv).sub(_tw.copy(printer.head.position).applyQuaternion(o.quaternion)); o.updateMatrixWorld(true);
-        const f = clamp(Pr.f, 0, Math.max(0, printN - 1));
-        printer.feed((printer.lead + f * printer.spacing + 0.03) / printer.length);
-        stage.toScreen(o.localToWorld(_tw.copy(printer.head.position).add(_tv.set(0, -0.012, 0.03))), _sc); Pr.head.x = _sc.x; Pr.head.y = _sc.y;
+      if (o.visible = Pr.on && (Pr.rise ?? 0) < 0.999) {
+        const [x, y, d] = printerAt(size.aspect); o.quaternion.copy(camera.quaternion); camPointAt(x, y + 62 * (Pr.rise ?? 0), d, o.position);
+        printer.set({ sun: g('W.blind') }); printer.feed((printer.lead + clamp(Pr.f, 0, Math.max(0, printN - 1)) * printer.spacing + 0.03) / printer.length);
       }
     }
     /* s06 (T28): the torch. The cursor's ray on the sheet (its first piece's mesh, in its rest frame) lights it from behind
@@ -1328,7 +1322,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   /** world.js hands over the review set once its illustrations have loaded (T19) */
   function setReviews(r) { reviews = r; }
   /** world.js hands over the printer once its content is set and compiled (T27) */
-  function setPrinter(pr, n) { printer = pr; printN = n; ctx.print.live = !!pr; }
+  function setPrinter(pr, n) { printer = pr; printN = n; ctx.print.live = !!pr; ctx.print.say = (line, note) => pr.say(line, note); }
 
   return { setRelief, setS05, claim, apply, prime, ctx, setCleanup, setReviews, setPrinter, setPrintout };
 }
