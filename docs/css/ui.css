@@ -67,10 +67,9 @@
   font-weight: var(--fw-medium);
   line-height: 1;
   text-decoration: none;
-  color: var(--text-muted);
+  color: var(--text);
   transition: color var(--dur-fast) var(--ease-out);
 }
-.nav__links a:hover, .nav__links a[aria-current] { color: var(--text); }
 /* the active mark: a tiny folded (dog-eared) corner on the link's top right */
 .nav__dog {
   position: absolute;
@@ -84,6 +83,7 @@
   transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-spring);
   background: linear-gradient(225deg, transparent 50%, currentColor 50%);
 }
+.nav__links a:hover .nav__dog { opacity: 0.55; transform: scale(0.75); }
 .nav__links a[aria-current] .nav__dog { opacity: 1; transform: none; }
 
 /* ---------- the millimetre ruler (replaces the scrollbar) ---------- */

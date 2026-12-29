@@ -137,8 +137,6 @@ async function boot() {
   }
   if (!world) enterFallback();
   aviva.world = world; scroll.turns = !!world && !reduce;
-  // T36: the s13 printout band and the .obj viewer slot exist only with the 3D scene (else the article reads as before)
-  if (world && world.printoutOn && world.printoutOn()) root.classList.add('has-printout');
   setupImages({ gl: !!world });
 
   const ui = createUI({ scroll, grounds, world, reduce });
@@ -198,7 +196,7 @@ async function boot() {
     if (on === reduce) return;
     reduce = on || FLAGS.reduce;
     root.classList.toggle('reduce-motion', reduce);
-    if (world) { world.setReduced(reduce); root.classList.toggle('has-printout', world.printoutOn()); }   // s13: the article alone
+    if (world) world.setReduced(reduce);
     ui.setReduced(reduce); ix.setReduced(reduce);
     scroll.lenis.options.lerp = reduce ? 1 : 0.1;
     scroll.lenis.options.smoothWheel = !reduce; scroll.turns = !!world && !reduce;

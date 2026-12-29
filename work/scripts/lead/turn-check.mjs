@@ -12,7 +12,7 @@ const far = (a, c) => q.evaluate(async ([a, c]) => { const f = async (s) => { co
 const turns = (process.argv.slice(2).length ? process.argv.slice(2) : ['s04:0:0.8:s03', 's05:4.4:5:s05', 's13b:0.75:1.5:s13b']).map((t) => { const [at, from, to, a] = t.split(':'); return { at, from: +from, to: +to, a }; });
 const ok = (n, d, max) => { console.log(d < max ? 'ok  ' : 'FAIL', n, d.toFixed(2)); if (d >= max) process.exitCode = 1; };
 for (const { at, from, to, a } of turns) {
-  await go(at, from - 0.006, 2600); const was = await shot(); await go(at, from + 0.004, 900); ok(`${at}: down to it`, await far(was, await shot()), 3);
+  await go(at, from - 0.006, 2600); await p.waitForFunction(() => !window.__aviva.world.ctx.conf.busy); await p.waitForTimeout(400); const was = await shot(); await go(at, from + 0.004, 900); ok(`${at}: down to it`, await far(was, await shot()), 3);
   await go(at, (from + to) / 2, 900); ok(`${at}: half way it is another picture`, 40 - Math.min(39, await far(was, await shot())), 35);
   await go(at, to + 0.6, 1600); await go(at, from + 0.004, 1200); ok(`${at}: back from below`, await far(was, await shot()), 5);
   await go(at, from - 0.006, 1200); ok(`${at}: and the scene itself again`, await far(was, await shot()), 5);

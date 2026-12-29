@@ -39,8 +39,6 @@ export const FEATURES = {
   confetti: true,          // T32 s05: the refusal's confetti puff (confetti.js), the ISO 216 wall with its active size
                            // (T31's SVG: a 3D plane behind the pieces + the DOM highlight), the perforation stretch.
                            // Off: s05 as before.
-  printout: true,          // T36 s13: the paper's eight pages on the floor (corner curl under the cursor) and the .obj viewer
-                           // (paper/printout.js). Off: the DOM article alone (the band and the viewer slot are not shown).
 };
 
 export const REAM_SIZE = 500;
