@@ -114,7 +114,7 @@ export class Generations {
   }
   show({ up = 7, away = 0 }) {
     this.gens.forEach((g, i) => {
-      const on = THREE.MathUtils.smoothstep(up - i, 0, 1); if (on !== g.on) { g.on = on; g.sheet.set({ gain: (1.06 - 0.32 * i / 6) * (0.16 + 0.84 * on) }); }
+      const on = THREE.MathUtils.smoothstep(up - i, 0, 1); if (on !== g.on) { g.on = on; g.sheet.set({ gain: (1.06 - 0.32 * i / 6) * (0.22 + 0.80 * on) }); g.sheet.uniforms.uTint.value.setRGB(0.26 + 0.78 * on, 0.34 + 0.66 * on, 1.25 - 0.31 * on); }      // waiting in the blue of the stage, then in a warm lamp
       g.out = i === 1 || i === 5 ? away : 0; g.sheet.object.position.y = 0.1485 + 0.013 + 1.3 * g.out * g.out; g.sheet.object.rotation.z = 0.10 * Math.sin(9 * g.out) * (i - 3.5) / 2;
     });
   }
