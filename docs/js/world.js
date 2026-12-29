@@ -266,14 +266,14 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       else { r.compile(obj, stage.camera, stage.scene); lightsRestore(); await new Promise((res) => setTimeout(res, 30)); }
     } catch { /* compiles on first use */ }
   }
-  /** s09 (T19): the six standees (~0.7 MB of illustrations) are built when the visitor nears s08, not at boot */
+  /** s09 (T19): the six paper reviewers are built when the visitor nears s08, not at boot */
   function ensureReviews() {
     if (reviewsP || !W || !W.paper.raw || !W.paper.raw.createReviewSet) return reviewsP;
     const w = W;
     reviewsP = (async () => {
       const r = w.paper.raw.createReviewSet();
       r.object.visible = false; stage.scene.add(r.object);
-      await r.ready; await precompile(r.object); await upload(r.object);
+      await r.load(stage.renderer); await precompile(r.object); await upload(r.object);
       if (W === w) { w.choreo.setReviews(r); dirty = Math.max(dirty, 1); }
       return r;
     })().catch((e) => { console.warn('[aviva] reviews:', e && e.message); return null; });

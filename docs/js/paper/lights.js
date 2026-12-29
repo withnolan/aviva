@@ -66,7 +66,7 @@ export const LIGHT_PRESETS = {
   // s08 glow on ink: back-light dominant, soft front fill
   s08: P({ key: { intensity: 0.31, color: '#f2f4ff' }, back: { dir: D(0.05, 0.3, -1), intensity: 1.88, color: '#e9efff' }, fill: { intensity: 0.12 }, env: 0.29, contact: { contact: 0, mid: 0, soft: 0 } }),
   // s09 evening on ink: soft overhead key + low back-light
-  s09: P({ key: { dir: D(-0.15, 0.95, 0.25), dist: 1.6, intensity: 1.12, color: '#fff4e6', softness: 9 }, back: { dir: D(0, -0.15, -1), intensity: 0.62 }, fill: { intensity: 0.1 }, env: 0.35 }),
+  s09: P({ key: { dir: D(-0.74, 0.52, 0.42), dist: 1.6, intensity: 1.08, color: '#fff1de', softness: 7 }, fill: { dir: D(0.8, 0.2, 0.5), color: '#9fa8ff', intensity: 0.22 }, env: 0.24 }),
   // s10 the ring's lamps: warm, from over the visitor's head
   s10: P({ key: { dir: D(0, 0.80, 0.60), dist: 1.6, intensity: 1.42, angle: 0.95, softness: 8, color: '#ffe6c4' }, fill: { intensity: 0.16 }, env: 0.30 }),
   // s11 catalogue / s12 the print room: neutral, crisp

@@ -71,8 +71,6 @@ const STATES = {
   // the hero rest frame (brief 10.3) through system.createLetters()
   herorest: 'hero=1&light=letters',
   herorestturn: 'hero=1&hyaw=16&light=letters',
-  // s09 office after hours (T19): rfocus = the spotlit standee (-1 all), rlook = the point the standees turn to
-  reviews: 'reviews=1&rfocus=3&rlook=0.45,0.3,1.1&cam=0,6,1.9&target=0,0.28,-0.15&pos=0,0.36,0.08&rot=0,-14,0&light=s09&key=0.55&env=0.22&bg=#120F45&contact=0',
   // s14 flock (T38): ft = seconds flown since launch; favoid = the cursor's keep-out sphere x,y,z,r
   flock: 'flock=1&ft=1.9&favoid=0.25,1.2,-1.25,0.42&cam=-14,36,3.2&target=0.1,1.15,-1.2&aim=0.1,1.15,-1.2&light=s14&keydir=0.7,0.62,0.35&keycol=ffd9a6&key=1.8&ground=studio&contact=0',
   // s08 generations stage (T33): btilt = the balance (-1 the sheet's pan dips .. +1 the jar's), glit = a lit generation (1..7)
@@ -139,7 +137,7 @@ scene.add(sheet.object);
 await paper.loadFloorPrint('../assets/logo/wordmark-floor.png').then((ok) => ok && console.log('[lab] using wordmark-floor.png'));
 const genMs = performance.now() - t0;
 
-let reviewsObj = null, flockObj = null, gensObj = null, cleanupObj = null, printObj = null, objObj = null;
+let flockObj = null, gensObj = null, cleanupObj = null, printObj = null, objObj = null;
 let paint = null, pencilProp = null, stackObj = null, heroObj = null, heroStage = null; const letterSheets = [];
 async function ensurePaint() { if (!paint) { paint = await paper.createPaint(); sheet.attachPaint(paint); } return paint; }
 
@@ -272,12 +270,6 @@ async function apply(search) {
     for (let t = 0; t < num('ft', 2); t += 1 / 60) flockObj.update(1 / 60);
     sheet.set({ visible: false });
   } else if (flockObj) flockObj.object.visible = false;
-  if (num('reviews', 0) > 0) {
-    if (!reviewsObj) { reviewsObj = paper.createReviewSet(); scene.add(reviewsObj.object); await reviewsObj.ready; }
-    reviewsObj.object.visible = true; reviewsObj.focus(P.has('rfocus') ? num('rfocus') : -1);
-    if (P.has('rlook')) reviewsObj.lookAt(...vec('rlook')); else reviewsObj.lookAt(null);
-    for (let i = 0; i < 120; i++) reviewsObj.update(1 / 60);   // settle the springs and the lights for a still
-  } else if (reviewsObj) reviewsObj.object.visible = false;
   // the HB pencil prop: pencil=x,y,z,rx,ry,rz (the graphite point, world metres; degrees)
   const pz = str('pencil', '');
   if (pz) {

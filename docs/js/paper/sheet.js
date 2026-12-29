@@ -63,6 +63,7 @@ export class Sheet {
     this.state = DEFAULT_STATE();
     this.pieces = [];
     this._pieceMode = 0;     // 0 whole, 1 halves (T/B), 2 quarters
+    this._torn = createSheetGeometry(Math.min(24, seg[0]), Math.min(34, seg[1]), this.size);      // torn pieces: each is the whole sheet, cut by its shader, and hardly bent
     this._makePieces(0);
     this._folds = [];
     this._dirtyFolds = true;
@@ -75,14 +76,14 @@ export class Sheet {
   _newPiece(key, uniforms, center) {
     const object = new THREE.Group(); object.name = `paper.${this.name}.${key}`;
     object.position.set(center[0], center[1], 0);
-    const mesh = new THREE.Mesh(this.geometry, createPaperMaterial(uniforms, { variant: 'slab', shadowTaps: this.shadowTaps }));
+    const mesh = new THREE.Mesh(this._pieceMode ? this._torn : this.geometry, createPaperMaterial(uniforms, { variant: 'slab', shadowTaps: this.shadowTaps }));
     mesh.position.set(-center[0], -center[1], 0);
     mesh.frustumCulled = false; mesh.castShadow = this.castShadow; mesh.receiveShadow = true;
     mesh.customDepthMaterial = createPaperDepthMaterial(uniforms, 'slab');
     object.add(mesh);
     let caster = null;
     if (this.contact && this.sys.contact) {
-      caster = new THREE.Mesh(this.geometry, createCasterMaterial(uniforms, this.sys.contact.uniforms, 'slab'));
+      caster = new THREE.Mesh(mesh.geometry, createCasterMaterial(uniforms, this.sys.contact.uniforms, 'slab'));
       caster.frustumCulled = false; caster.layers.set(this.sys.contact.layer); mesh.add(caster);
     }
     return { key, object, mesh, caster, uniforms, center, pick: null };
@@ -313,7 +314,7 @@ export class Sheet {
     p.mesh.material.dispose(); p.mesh.customDepthMaterial.dispose(); if (p.caster) p.caster.material.dispose();
     if (this.crumpleMesh) { this.crumpleMesh.material.dispose(); }
     for (const m of [this.boatMesh, this.planeMesh]) if (m) { m.geometry.dispose(); m.material.dispose(); m.customDepthMaterial.dispose(); }
-    releaseSheetGeometry(this.geometry); this.object.removeFromParent();
+    releaseSheetGeometry(this.geometry); releaseSheetGeometry(this._torn); this.object.removeFromParent();
     this.sys._forget(this);
   }
 }

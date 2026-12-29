@@ -510,7 +510,7 @@ Reduced motion: the sheet's slow "breathing" bend loop is off.
 | `s09.scale` | 4/4: all corners intact. A dog-ear costs one. | the legend, above the first row |
 | `s09.rating.sr` | Rated {n} out of 4 corners. | visually hidden text for the corner glyph (four small crop-mark corners; a missing one = dog-eared) |
 | `s09.hint` | POINT AT A REVIEWER | **Part 11:** small. Without a pointer, the reviews play in order as you scroll (one per 0.6 vh) |
-| `s09.scene.sr` | Six reviewers stand as paper cut-outs, each under its own light: a printer, a cat, a novelist's manuscript, a shredder, a pencil and a recycling bin. | visually hidden. The standees and tent cards are decorative; the quotes are DOM text |
+| `s09.scene.sr` | Six reviewers, folded and glued from paper, stand on a stage, each under its own light: a printer, a cat, a novelist's manuscript, a shredder, a pencil and a recycling bin. | visually hidden. The standees and tent cards are decorative; the quotes are DOM text |
 
 **Rows** (two columns around the sheet, three rows each; the quote, then who in uppercase, then role):
 

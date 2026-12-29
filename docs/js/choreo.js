@@ -380,12 +380,12 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
     },
     s09(S, p) {
-      const M = ctx.M, mv = seg(p, 3.6, 4), top = Math.max(33, (E.layout.s09Top || 0) + 2), sz = clamp(72 - top, 26, 34);
+      const M = ctx.M, mv = seg(p, 3.6, 4), sz = 30, stand = 50 + sz * (0.36 / A4.h - 0.5);      // it stands on the stage's floor, 0.36 m under the eye, a little curved, as a sheet does that stands by itself
       const yM = kf(p, [[0, 52], [0.35, 52], [0.8, -30], [3.4, -30], [4, 46]]);
       const eA = !M && ring ? ring.pose('A', _eA, view()) : null;    // it lands on its stool in the ring (s10)
-      S.many('A.', { on: 1, op: 1, x: lerp(50, eA ? eA.x : M ? 28 : 35, mv), y: M ? yM : lerp(lerp(134, top + sz / 2, smooth(seg(p, 0, 0.6))), eA ? eA.y : 50, mv),   // up with the cast, below the quotes
+      S.many('A.', { on: 1, op: 1, x: lerp(50, eA ? eA.x : M ? 28 : 35, mv), y: M ? yM : lerp(lerp(134, stand, smooth(seg(p, 0, 0.6))), eA ? eA.y : 50, mv),   // up with the cast
         size: M ? kf(p, [[0, 18], [3.4, 18], [4, 24]]) : lerp(sz, eA ? eA.size : 40, mv),
-        ry: lerp(15 * Math.sin(p * 1.7), eA ? eA.ry : 0, mv), rx: eA ? eA.rx * mv : 0, rz: eA ? eA.rz * mv : 0, dot: 1, dogEar: (E.cues.dogEar || 0) * (1 - mv),
+        ry: lerp(15 * Math.sin(p * 1.7), eA ? eA.ry : 0, mv), bend: M ? 0 : 5.5 * (1 - mv), rx: eA ? eA.rx * mv : 0, rz: eA ? eA.rz * mv : 0, dot: 1, dogEar: (E.cues.dogEar || 0) * (1 - mv),
         creaseDog: E.cues.dogEarSeen && p > 3.7 ? 1 : 0 });
       S.setEnum('A.curlCorner', 'tr');
       // T19: the office after hours. The six standees rise into the room below the sheet (0-0.6 vh) and leave at the
@@ -1070,14 +1070,14 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (o.visible) {
         // the floor 0.36 m under the floating sheet's centre (the reference set), rising in and sinking out with the scroll
         stage.screenPlace(50, 50, 34, A4.h, 0, _rv);
-        o.position.set(_rv.x, _rv.y - 0.36 - 0.5 * (1 - Rv.enter) - 0.5 * Rv.exit, _rv.z - 0.08); o.quaternion.identity(); o.updateMatrixWorld(true);
+        o.position.set(_rv.x, _rv.y - 0.36 - 0.5 * (1 - Rv.enter) - 0.5 * Rv.exit, _rv.z - 0.08); o.quaternion.identity(); o.scale.setScalar(clamp(size.aspect / 2.05, 0.7, 1)); o.updateMatrixWorld(true);      // the whole cast fits between the curtains
         let hov = -1;
         if (E.pointer.on) {
           _rn.set((E.pointer.x / size.w) * 2 - 1, -(E.pointer.y / size.h) * 2 + 1); _ray.setFromCamera(_rn, camera);
           hov = reviews.hit(_ray);
-          if (Rv.moved && !ctx.reduce) {                                // the standees face the cursor on the floor
-            const d = _ray.ray.direction, o0 = _ray.ray.origin;
-            if (d.y < -1e-4) { _rl.copy(o0).addScaledVector(d, (o.position.y - o0.y) / d.y); o.worldToLocal(_rl); reviews.lookAt(_rl.x, 0, _rl.z); Rv.look = true; Rv.busy = Math.max(Rv.busy, 1.5); }
+          if (Rv.moved && !ctx.reduce) {                                // they face the cursor, which is in the air a good metre in front of them
+            const d = _ray.ray.direction, o0 = _ray.ray.origin; _rl.copy(o0).addScaledVector(d, (o.position.z + 0.7 - o0.z) / d.z); o.worldToLocal(_rl);
+            reviews.lookAt(_rl.x, 0, _rl.z); Rv.look = true; Rv.busy = Math.max(Rv.busy, 1.5);
           }
         } else if (Rv.look) { reviews.lookAt(null); Rv.look = false; Rv.busy = Math.max(Rv.busy, 1.5); }
         if (hov !== Rv.hover) { Rv.hover = hov; Rv.busy = Math.max(Rv.busy, 1.5); }
