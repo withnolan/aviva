@@ -129,7 +129,7 @@
   white-space: nowrap;
   text-align: right;
   min-width: 4.5em;
-  background: var(--canvas, var(--ground));   /* what is really behind it (grounds.js), never on a tick */
+  background: var(--ground);   /* with its own text colour, whatever is passing behind it; never on a tick */
   padding: 2px 6px;
 }
 .ruler__marker[data-ground] .ruler__readout { background: var(--ground); }   /* over the footer's own block */

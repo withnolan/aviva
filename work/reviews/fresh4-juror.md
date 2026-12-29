@@ -54,6 +54,8 @@ On ORYZO the product is always the most convincing thing on screen, and the word
 | Research | Print on the eight pages breaks into dashes: unreadable | p-61.00 |
 | Basket | Ruler tag dark on dark as the scene arrives | p-62.50 |
 
+Not confirmed, try it by hand: "Point at a fold to preview it" showed no change in two tries (o-s06b-0.64-m).
+
 ## 5. Too close to ORYZO?
 
 No; the nearest are the research block (same buttons and headings in almost the same order) and the "Pro / Pro Max" names, so reorder the first and keep the second.

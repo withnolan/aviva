@@ -12,7 +12,10 @@ OUT = sys.argv[1]; os.makedirs(OUT, exist_ok=True); TMP = arg('tmp', '/tmp/aviva
 if arg('pack', 0):      # no Blender needed: the finished pieces into three files
     import struct
     head, body = [], b''
-    for i in range(N): z = np.load(f'{OUT}/{i}.npz'); v, u, t = z['v'], z['u'], z['t']; u = np.stack([(u[:, 0] + i % 3) / 3, (u[:, 1] + 1 - i // 3) / 2], 1); head += [len(v), t.size]; body += np.round(v * 20000).astype('<i2').tobytes() + np.round(u.clip(0, 1) * 65535).astype('<u2').tobytes() + t.astype('<u2').tobytes()
+    for i in range(N):
+        z = np.load(f'{OUT}/{i}.npz'); v, u, t = z['v'], z['u'], z['t']
+        if i == 4: r = np.hypot(v[:, 0], v[:, 2]) < 0.04; v[r, 1] = np.maximum(0, v[r, 1] - 0.13)      # the pencil is half used up: its end goes through the floor
+        u = np.stack([(u[:, 0] + i % 3) / 3, (u[:, 1] + 1 - i // 3) / 2], 1); head += [len(v), t.size]; body += np.round(v * 20000).astype('<i2').tobytes() + np.round(u.clip(0, 1) * 65535).astype('<u2').tobytes() + t.astype('<u2').tobytes()
     open(OUT + '/cast.bin', 'wb').write(struct.pack('<12I', *head) + body); print('cast.bin', len(body) // 1024, 'KB', head)
     for k in ('lit', 'dim'):
         im = Image.new('RGB', (3 * T, 2 * T))
@@ -154,7 +157,7 @@ def bin_():
     for y0, y1, m_ in ((0.0, 0.016, INK), (H - 0.012, H + 0.006, INK)): skin(lambda u, v: ((r(y0) + 0.0042) * math.sin(6.2832 * u), y0 + (y1 - y0) * v, (r(y0) + 0.0042) * math.cos(6.2832 * u)), 36, 1, m_)
     loft([(0.002, 0.058, 0.058, 0, 0), (0.004, 0.058, 0.058, 0, 0)], 24, INK); skin(lambda u, v: ((r(0.115) + 0.0085) * math.sin(-0.42 + 0.84 * u), 0.092 + 0.040 * v, (r(0.115) + 0.0085) * math.cos(-0.42 + 0.84 * u)), 10, 1, lab)
     for i, (x, y, z, q) in enumerate(((-0.036, 0.196, 0.018, 0.038), (0.036, 0.192, 0.022, 0.036), (0.004, 0.226, 0.010, 0.038), (-0.010, 0.186, 0.044, 0.030), (0.040, 0.222, -0.024, 0.032), (-0.046, 0.222, -0.024, 0.031), (0.004, 0.150, 0.0, 0.050))): ball((x, y, z), q, 20 + i, [WHITE, WHITE, CREAM, WHITE, WHITE, CREAM, WHITE][i])
-    skin(lambda u, v: (0.030 + 0.011 * math.cos(7.6 * u) * (1 - 0.03 * u) + 0.030 * v, 0.180 + 0.142 * v, -0.018 + 0.011 * math.sin(7.6 * u) - 0.012 * v), 26, 3, WHITE, front=False); ball((0.108, 0.021, 0.052), 0.023, 40)
+    ball((0.108, 0.021, 0.052), 0.023, 40)
 CAST = [printer, biscuit, novelist, shredder, pencil_, bin_]
 
 # ------------------------------------------------------------------ the light on a stage: the house (blue, from the front and above) and the figure's own lamp

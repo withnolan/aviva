@@ -22,6 +22,16 @@ import { picture } from '../photo.js';
 
 const clean = (g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k); return n; };
 
+/** what each sheet was in its earlier life: recycling never quite gets the ink out */
+const PAST = ['', 'MENU', 'EXAM', 'LOST CAT', 'TAX RETURN', 'LOVE LETTER', 'NEWS'];
+function ghost(word, g) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 362; const x = c.getContext('2d'); x.translate(128, 181); x.rotate([0, 0.05, -0.04, 0.03, 0.02, -0.06, 0.04][g]); x.translate(-128, -181);
+  x.fillStyle = x.strokeStyle = '#3a3c46'; x.textAlign = 'center'; x.font = `700 ${Math.min(58, 380 / word.length)}px "Hanken Grotesk", Arial, sans-serif`; x.fillText(word, 128, 84); x.lineWidth = 3;
+  const boxed = word === 'LOST CAT', cols = word === 'NEWS' ? 3 : 1; if (boxed) x.strokeRect(62, 108, 132, 104); if (cols > 1) { x.fillRect(26, 98, 204, 4); x.fillRect(26, 40, 204, 2); }
+  for (let y = boxed ? 236 : 122; y < 330; y += 15) for (let k = 0; k < cols; k++) { const w = (204 - 12 * (cols - 1)) / cols, s = 0.62 + 0.38 * Math.abs(Math.sin(y * 7.3 + k * 2.1 + g)); x.fillRect(26 + k * (w + 12), y, w * s, 5); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
 // balance.py: the eye that saw the scales (metres, from the foot of their column), the pivot, where the pans hang on the beam and where their dishes are, as it
 // saw them in the plane of the column; and each part's rectangle of the picture (left, right, bottom, top; 0..1)
 const SCALES = { eye: [-0.8642, 0.36, 2.3], pivot: 0.276, sheet: { end: [-0.1661, 0.2770], dish: [-0.1661, 0.1486] }, jar: { end: [0.1703, 0.2749], dish: [0.1703, 0.1433] },
@@ -70,26 +80,26 @@ export class Generations {
   constructor(sys, { spacing = 0.26, curve = 0.12, balanceAt = [1.0, 0, 0.2] } = {}) {
     this.sys = sys; this.object = new THREE.Group(); this.object.name = 'paper.generations';
     this.gens = [];
-    const stands = [], poolTex = (() => {
+    const stands = [], shades = [], radial = (...stops) => {
       const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
-      g.addColorStop(0, 'rgba(255,240,215,0.8)'); g.addColorStop(0.4, 'rgba(255,232,200,0.35)'); g.addColorStop(1, 'rgba(255,225,190,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
-      return new THREE.CanvasTexture(c);
-    })();
+      stops.forEach((s, i) => g.addColorStop([0, 0.4, 1][i], s)); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+    }, poolTex = radial('rgba(255,240,215,0.8)', 'rgba(255,232,200,0.35)', 'rgba(255,225,190,0)');
     for (let g = 0; g < 7; g++) {
       const x = (g - 3) * spacing, z = -curve * ((g - 3) / 3) ** 2, k = g / 6;
       const sheet = sys.createSheet({ name: 'gen' + (g + 1), seed: 300 + g, segments: [14, 20] });      // all but flat
       sheet.object.position.set(x, 0.1485 + 0.013, z); sheet.object.rotation.y = -x * 0.12;
-      sheet.set({ gain: 1.06 - 0.32 * k, translucency: 0.32 - 0.22 * k, cockle: 0.00045 * (1 + 3 * k), shadowRecv: 0.6 });
+      sheet.set({ gain: 1.06 - 0.32 * k, translucency: 0.32 - 0.22 * k, cockle: 0.00045 * (1 + 3 * k), shadowRecv: 0.6, bend: [1.8, 3, -2.4, 3.4, -3, 3.8, -3.4][g], overlay: g ? { texture: ghost(PAST[g], g), opacity: 0.05 + 0.026 * g } : null });
       sheet.uniforms.uFormP.value.z = 0.12 + 0.68 * k;                       // a cloudier formation: shorter, coarser fibres
       sheet.uniforms.uEdgeP.value.set(1.4 + 2.2 * k, 0.18 + 0.2 * k, 0.1 + 0.18 * k, 0.85);   // softer, fluffier cut edges
       this.object.add(sheet.object);
-      stands.push(clean(new THREE.BoxGeometry(0.09, 0.013, 0.036).translate(x, 0.0065, z)));
+      stands.push(clean(new THREE.BoxGeometry(0.09, 0.013, 0.036).translate(x, 0.0065, z))); shades.push(new THREE.PlaneGeometry(0.34, 0.12).rotateX(-Math.PI / 2).translate(x, 0.0008, z + 0.004));
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.3 }));
       pool.position.set(x, 0.0012, z + 0.05); pool.renderOrder = 4; this.object.add(pool);
       this.gens.push({ n: g + 1, sheet, label: new THREE.Vector3(x, -0.01, z + 0.04), pool, on: 1, out: 0, setLit(v) { pool.material.opacity = (0.3 + 0.35 * THREE.MathUtils.clamp(v, 0, 1)) * this.on * (1 - this.out); } });
     }
     this.stands = new THREE.Mesh(mergeGeometries(stands), new THREE.MeshPhysicalMaterial({ color: '#dfe9ef', transparent: true, opacity: 0.4, roughness: 0.05, clearcoat: 1 }));
     this.stands.name = 'generations.stands'; this.object.add(this.stands);
+    const shade = new THREE.Mesh(mergeGeometries(shades), new THREE.MeshBasicMaterial({ map: radial('rgba(6,4,18,0.9)', 'rgba(6,4,18,0.42)', 'rgba(6,4,18,0)'), transparent: true, depthWrite: false, toneMapped: false })); shade.renderOrder = 3; this.object.add(shade);      // each stands in its own shadow
     this.balance = new Balance(); this.balance.object.position.set(...balanceAt); this.object.add(this.balance.object);
   }
   show({ up = 7, away = 0 }) {

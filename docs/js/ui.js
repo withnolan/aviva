@@ -335,7 +335,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       const k = grounds.keyUnder(Y, (pr * rulerH + ruler.offsetTop) / S.vh);
       if (k !== marker.__g) { marker.__g = k; if (k) marker.setAttribute('data-ground', k); else marker.removeAttribute('data-ground'); }
     }
-    ruler && ruler.classList.toggle('is-quiet', cur.key === 's10' || cur.key === 's11');      // the cranes and the cards pass under it
+    ruler && ruler.classList.toggle('is-quiet', cur.key === 's10' || cur.key === 's11' || (cur.key === 's04' && cur.p > 2.9));      // the cranes, the cards and the washing line pass under it
     // hint: hidden in s13–s15, dimmed while moving fast or during a hand-over
     const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || cur.key === 's07b' || cur.key === 's10' || (cur.key === 's11' && cur.raw < 0) || (cur.key === 's12' && cur.p > 2.2) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
