@@ -260,10 +260,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     s05(S, p) {
       const M = ctx.M, T = E.tear;
       // the dropped output becomes the hero sheet; it settles, folds in half, unfolds; then the tears
-      const fresh = p >= 4.75;
-      S.many('A.', { on: 1, op: 1, x: !fresh ? 50 : (M ? 50 : 70),
-        y: !fresh ? kf(p, [[0, 60], [0.4, 49], [1.6, 49], [1.9, 52]]) : kf(p, [[4.75, -32], [5, 50, ease.out]]),
-        size: !fresh ? kf(p, [[0, 40], [0.4, M ? 40 : 46]]) : (M ? 34 : 40), ry: !fresh ? 0 : -18, rx: 0, rz: 0,
+      const fresh = p >= 4.4, d = seg(p, 4.4, 5, (x) => 1 - (1 - x) ** 1.5), L = leaf(ctx.reduce ? 1 : d, 1.25), air = 1 - (ctx.reduce ? 1 : d);      // the next one comes down as paper does
+      S.many('A.', { on: 1, op: 1, x: !fresh ? 50 : (M ? 50 : 70) + 9 * L.side * air,
+        y: !fresh ? kf(p, [[0, 60], [0.4, 49], [1.6, 49], [1.9, 52]]) : lerp(-34, M ? 17 : 45, d) - 5 * L.rise * air,
+        size: !fresh ? kf(p, [[0, 40], [0.4, M ? 40 : 46]]) : (M ? 19 : 38), ry: !fresh ? 0 : -18 + 26 * L.side * air, rx: !fresh ? 0 : 42 * L.tilt * air, rz: !fresh ? 0 : 14 * L.tilt * air,
         halving: kf(p, [[0.6, 0], [1.05, 1, ease.inOut], [1.2, 1], [1.6, 0, ease.inOut]]),
         creaseMid: !fresh && p > 1.25 ? 1 : 0 });
       S.set('O.on', 0); S.set('F.on', 0);
@@ -273,8 +273,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const p2 = s1 > 0.98 ? Math.max(T.p2, seg(p, 2.95, 3.4, ease.linear)) : 0;
       const s2 = p2 >= 1 ? Math.max(T.split2, seg(p, 3.4, 3.75)) : 0;
       const live = !fresh && p > 1.6;
-      Object.assign(ctx.tear, { p1: live ? p1 : 0, s1: live ? s1 : 0, p2: live ? p2 : 0, s2: live ? s2 : 0, live, fall: seg(p, 4.4, 4.75) });
-      S.many('T.', { on: live && p1 > 0 ? 1 : 0, p1: live ? p1 : 0, p2: live ? p2 : 0, split1: live ? s1 : 0, split2: live ? s2 : 0, fall: seg(p, 4.4, 4.75) });
+      Object.assign(ctx.tear, { p1: live ? p1 : 0, s1: live ? s1 : 0, p2: live ? p2 : 0, s2: live ? s2 : 0, live, fall: seg(p, 4.05, 4.4) });
+      S.many('T.', { on: live && p1 > 0 ? 1 : 0, p1: live ? p1 : 0, p2: live ? p2 : 0, split1: live ? s1 : 0, split2: live ? s2 : 0, fall: seg(p, 4.05, 4.4) });
       S.setEnum('T.line', !live ? 0 : p1 < 1 ? 1 : (p2 < 1 && s1 > 0.98) ? 2 : (s2 > 0.98 ? 3 : 0));
       S.setEnum('D.mode', p < 0.15 || p > 1.6 ? 'none' : (p > 0.75 && p < 1.3 ? 'fold' : 'a4'));
       ctx.wall.want = p >= 0.12 && p < 4.35 && S.w > 0.5 ? 1 : 0; ctx.conf.on = true;
@@ -327,6 +327,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       K.on = !!ink && ink.ready && (R ? p > 2.4 && p < 4.6 : K.S.on);
       if (K.on && !R && p > 2.06) ctx.loop = true;
       ctx.s07 = p < 0.6 ? 0 : p < 2.4 ? 1 : p < 3.3 ? 2 : p < 4.6 ? 3 : 4;      // the reduced-motion cross-dissolve steps
+      if (p < 1) S.many('W.', { on: 1, d: LINE_D + 0.035, relief: 0.55 });      // the wall stays behind the sheet until it fills the window
       if (p < 4.6) S.many('A.', { on: K.on && K.S.alpha > 0.999 ? 0 : 1, op: 1, x: 50 - (E.loupe.x - 0.5) * 8 * seg(p, 1.2, 1.4), y: 50, size: lerp(60, 420, dolly), rx: 0, ry: 0, rz: 0, macro: seg(p, 0.6, 1.2), dot: 0, trans: 0.24 });
       else S.many('A.', { on: back > 0 ? 1 : 0, op: 1, x: 50, y: lerp(128, ctx.M ? 26 : far ? 32 : 50, back), size: ctx.M ? 22 : far ? 30 : 62, rx: lerp(40, 5, back), ry: far ? 0 : lerp(-44, 1, back), rz: lerp(-14, 1.5, back), macro: 0, dot: 1, bend: 4, trans: 0.3 });      // and out of the ink rises a white sheet, in a light low on the left
       S.set('cam.fov', R ? (p < 0.6 || p > 4.6 ? 30 : 22) : kf(p, [[0, 30], [1.2, 22], [2.1, 22], [2.3, 30]]));

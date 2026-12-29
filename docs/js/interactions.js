@@ -625,10 +625,10 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       // scrolled back: the confetti returns to its quarters, and further up the sheet is whole and can be torn again
       if (s05.w > 0.5 && T.refused && stage !== 3 && s05.p < 4.4) { T.refused = false; E.tear.refuse = 0; if (tear) tear.classList.remove('is-refusing', 'is-grey'); }
       if (s05.w > 0.5 && s05.p < 1.5 && E.tear.p1) Object.assign(E.tear, { p1: 0, p2: 0, split1: 0, split2: 0 });
-      setWallSize(!(s05.w > 0.5) ? '' : s05.p >= 4.75 ? 'a4' : t.s2 > 0.9 ? 'a6' : (t.s1 > 0.9 || (s05.p > 0.85 && s05.p < 1.4)) ? 'a5' : 'a4');
+      setWallSize(!(s05.w > 0.5) ? '' : s05.p >= 4.4 ? 'a4' : t.s2 > 0.9 ? 'a6' : (t.s1 > 0.9 || (s05.p > 0.85 && s05.p < 1.4)) ? 'a5' : 'a4');
       setHidden(r2, !(inBeat && t.s2 > 0.9 && !T.refused));
       setHidden(refuse, !(inBeat && T.refused));
-      if (s05.p >= 4.75 && s05.w > 0.5 && t.p1 > 0 && !E.tear.counted) {
+      if (s05.p >= 4.4 && s05.w > 0.5 && t.p1 > 0 && !E.tear.counted) {
         E.tear.counted = true;
         ui.consume(world.heroAnchor(), T.refused && FEATURES.confetti && !reduce ? ['scraps'] : t.s2 > 0.9 ? ['quarter', 'quarter', 'quarter', 'quarter'] : ['quarter', 'quarter']);   // T37: its pieces
       }
