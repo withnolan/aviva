@@ -144,7 +144,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   // Notebook Pro's binding (0..1), and whether it still needs frames
   // s08 (T34): the generations stage: on, its screen y (%), the cursor parallax (damped), each generation's light, the
   // balance's tilt, the labels' screen points, and whether it still needs frames
-  ctx.gens = { on: false, was: false, y: 134, size: 130, px: 0, py: 0, px0: 0, py0: 0, lit: [0, 0, 0, 0, 0, 0, 0], tilt: 0, settle: 0, busy: false,
+  ctx.gens = { on: false, was: false, y: 134, size: 130, px: 0, py: 0, px0: 0, py0: 0, lit: [0, 0, 0, 0, 0, 0, 0], tilt: 0, busy: false, up: 7, away: 0, load: 1, near: 0,
     dom: Array.from({ length: 7 }, () => ({ x: 0, y: 0 })), bal: { x: 0, y: 0 }, pans: { sheet: { x: 0, y: 0 }, jar: { x: 0, y: 0 } } };
   const _gp = new THREE.Vector3(), _gq = new THREE.Quaternion(), _gv = new THREE.Vector3(), _gw = new THREE.Vector3(), _gsc = {};
   ctx.lineup = { on: false, model: 'base', count: 1, from: 1, to: 1, t: 1, dur: 0.9, bind: 0, wrap: 0, busy: false };
@@ -357,6 +357,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         // the row stands on the boards, 0.36 m below the eye (theatre.py), as close as the window is wide
         G.size = Math.min(158, 76 * size.aspect); const foot = 50 + 0.36 / (2.1 / (G.size / 100)) * 100;
         G.y = p > 2 ? foot - 100 * (p - 2) : curtain ? foot : lerp(134, foot, ease.out(seg(p, 0.05, 0.65)));
+        // the figures act: the seven are lit one by one; a quarter of them leaves; then a closer look at the scales, where a sheet comes down
+        const R = ctx.reduce; Object.assign(G, { up: R ? 7 : 7 * seg(p, 0.6, 1.08, ease.linear), away: seg(p, 1.2, 1.5, ease.linear), load: R ? 1 : seg(p, 1.7, 1.83, ease.linear), near: R ? 0 : smooth(seg(p, 1.55, 1.72, ease.linear)) * (1 - smooth(seg(p, 1.91, 2, ease.linear))) });
         if (curtain) Object.assign(ctx.cur, { on: true, open: ctx.reduce ? 1 : seg(p, 0.2, 0.86, ease.linear), up: seg(p, 0, ctx.reduce ? 0.45 : 0.16), spot: ctx.reduce ? 0 : seg(p, 0.04, 0.2) * (1 - seg(p, 0.34, 0.62)) });
         Object.assign(ctx.hall, { on: true, fade: seg(p, 0, curtain && !ctx.reduce ? 0.16 : 0.45), wash: seg(p, 0.3, 0.8) * (1 - seg(p, 2.5, 3)) });
         if (G.on && (G.busy || E.pointer.x !== G.px0 || E.pointer.y !== G.py0)) ctx.loop = true;
@@ -784,6 +786,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       rig.dist = lerp(rig.dist, g('shot.dist'), sw); rig.pitch = lerp(rig.pitch, g('shot.pitch'), sw); rig.yaw = g('shot.yaw') * sw;
     }
     stage.applyRig();
+    ctx.lens = stage.lens(1 + 1.35 * (ctx.gens.on ? ctx.gens.near : 0), 0.975, 0.64);        // s08: in on the scales, right of the row
 
     /* ground colour (the studio, the ink world) */
     // the page ground (grounds.js: the section map, cross-faded with the scroll), else the studio / ink fallback
@@ -1009,12 +1012,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
           }
         }
         const k8 = 1 - Math.exp(-8 * kd);
-        let moving = false;
+        let moving = false; gens.show(G);
         gens.gens.forEach((g, i) => { const t = i === hov ? 1 : 0, v = G.lit[i] + (t - G.lit[i]) * k8; if (Math.abs(v - G.lit[i]) > 0.002) moving = true; G.lit[i] = v; g.setLit(v); });
-        if (tilt !== G.tilt) { G.tilt = tilt; G.settle = 1.6; }
-        G.settle = Math.max(0, G.settle - kd);
-        gens.balance.tilt(ctx.reduce ? 0 : tilt); gens.update(dt);
-        G.busy = moving || G.settle > 0;
+        G.tilt = tilt; gens.balance.load(G.load).tilt(ctx.reduce ? 0 : tilt); gens.update(dt);
+        G.busy = moving || gens.balance.busy;
         gens.gens.forEach((g, i) => { stage.toScreen(o.localToWorld(_gv.copy(g.label)), _gsc); G.dom[i].x = _gsc.x; G.dom[i].y = _gsc.y; });
         stage.toScreen(gens.balance.object.getWorldPosition(_gw), _gsc); G.bal.x = _gsc.x; G.bal.y = _gsc.y;
         for (const key of ['sheet', 'jar']) { gens.balance.pans[key].getWorldPosition(_gw); stage.toScreen(_gw, _gsc); G.pans[key].x = _gsc.x; G.pans[key].y = _gsc.y; }
@@ -1131,14 +1132,14 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         if (who) { stage.toScreen(who.object.getWorldPosition(_rv), _sc); const x = (_sc.x / size.w * 2 - 1) * t * size.aspect; H.x = H.k < 0.02 ? x : H.x + (x - H.x) * k; }
         H.k += ((who ? 1 : 0) - H.k) * k;
         if (H.k > 0.02 && H.k < 0.98) ctx.revs.busy = Math.max(ctx.revs.busy, 0.2);
-        const w = H.wash; hall.set({ aspect: size.aspect, tan: t, x: H.x * (1 - w), width: lerp(0.085, 0.62, w), spot: Math.max(H.k, 0.55 * w), px: E.pointer.on ? E.pointer.nx : 0, fade: H.fade, ground: bg });
+        const w = H.wash; hall.set({ aspect: size.aspect, tan: t, x: H.x * (1 - w), width: lerp(0.085, 0.62, w), spot: Math.max(H.k, 0.55 * w), px: E.pointer.on ? E.pointer.nx : 0, fade: H.fade, ground: bg, lens: ctx.lens });
       }
     }
     if (curtain) {
       const Cu = ctx.cur, P = E.pointer, t = Math.tan(camera.fov * DEG / 2), live = P.on && !ctx.reduce;
       if (curtain.object.visible = Cu.on && Cu.up > 0.002) {
-        curtain.step(dt, { open: Cu.open, at: live ? [P.nx * t * size.aspect, -P.ny * t] : null });
-        curtain.set({ open: Cu.open, up: Cu.up, spot: Cu.spot, aspect: size.aspect, tan: t, time: ctx.reduce ? 0 : E.time, ground: bg });
+        curtain.step(dt, { open: Cu.open, at: live ? [(P.nx * ctx.lens[0] + ctx.lens[1]) * t * size.aspect, (-P.ny * ctx.lens[0] + ctx.lens[2]) * t] : null });
+        curtain.set({ open: Cu.open, up: Cu.up, spot: Cu.spot, aspect: size.aspect, tan: t, time: ctx.reduce ? 0 : E.time, ground: bg, lens: ctx.lens });
         if (!ctx.reduce && (curtain.busy || Cu.open < 0.98)) ctx.loop = true;
       }
     }

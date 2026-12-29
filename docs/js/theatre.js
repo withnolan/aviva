@@ -9,10 +9,10 @@ import { picture } from './photo.js';
 const FRAME = { x: 0.62, y: 0.29 }, HEM = -0.109;             // theatre.py: the picture's frame, and where the curtain meets the boards (tangents)
 
 export function createTheatre() {
-  const U = { tDim: { value: null }, tLit: { value: null }, uView: { value: new THREE.Vector3() }, uSpot: { value: new THREE.Vector3() }, uFade: { value: 0 }, uGroundS: { value: new THREE.Color() } };
+  const U = { tDim: { value: null }, tLit: { value: null }, uView: { value: new THREE.Vector3() }, uLens: { value: new THREE.Vector3(1, 0, 0) }, uSpot: { value: new THREE.Vector3() }, uFade: { value: 0 }, uGroundS: { value: new THREE.Color() } };
   const object = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, toneMapped: false, uniforms: U,
-    vertexShader: 'uniform vec3 uView; varying vec2 t; void main() { t = position.xy * uView.xy; gl_Position = vec4(position.xy, 0.9999, 1.0); }',
+    vertexShader: 'uniform vec3 uView, uLens; varying vec2 t; void main() { t = (position.xy * uLens.x + uLens.yz) * uView.xy; gl_Position = vec4(position.xy, 0.9999, 1.0); }',
     fragmentShader: /* glsl */`
 uniform sampler2D tDim, tLit; uniform vec3 uView, uSpot, uGroundS; uniform float uFade; varying vec2 t;
 float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z) - 0.5; }
@@ -34,7 +34,7 @@ void main() {
       for (const t of T) { renderer.initTexture(t); await new Promise((res) => requestAnimationFrame(res)); }
       [U.tDim.value, U.tLit.value] = T; api.ready = true;
     },
-    set({ aspect, tan, x, width, spot, px, fade, ground }) { U.uView.value.set(tan * aspect, tan, 0.004 * px); U.uSpot.value.set(x, width, spot); U.uFade.value = fade; U.uGroundS.value.copy(ground).convertLinearToSRGB(); },
+    set({ aspect, tan, x, width, spot, px, fade, ground, lens = [1, 0, 0] }) { U.uLens.value.fromArray(lens); U.uView.value.set(tan * aspect, tan, 0.004 * px); U.uSpot.value.set(x, width, spot); U.uFade.value = fade; U.uGroundS.value.copy(ground).convertLinearToSRGB(); },
   };
   return api;
 }

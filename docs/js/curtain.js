@@ -109,16 +109,16 @@ void main() {
 
 export function createCurtain() {
   const sway = new Float32Array(N), vel = new Float32Array(N), data = new Float32Array(N * 4), tex = new THREE.DataTexture(data, N, 1, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
-  const U = { uC: { value: new THREE.Vector4() }, uPtr: { value: new THREE.Vector4() }, uGroundS: { value: new THREE.Color() }, uW: { value: 0.56 }, tSway: { value: tex }, uView: { value: new THREE.Vector2() } };
+  const U = { uC: { value: new THREE.Vector4() }, uPtr: { value: new THREE.Vector4() }, uGroundS: { value: new THREE.Color() }, uW: { value: 0.56 }, tSway: { value: tex }, uView: { value: new THREE.Vector2() }, uLens: { value: new THREE.Vector3(1, 0, 0) } };
   const object = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false, toneMapped: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: U,
-    vertexShader: 'uniform vec2 uView; varying vec2 t; void main() { t = position.xy * uView; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FRAG,
+    vertexShader: 'uniform vec2 uView; uniform vec3 uLens; varying vec2 t; void main() { t = (position.xy * uLens.x + uLens.yz) * uView; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: FRAG,
   }));
   object.name = 'curtain'; object.visible = false; object.frustumCulled = false; object.renderOrder = 60;
   let was = 0, last = null, hand = 0;
   const api = {
     object, busy: false,
-    set({ open, up, spot, aspect, tan, time, ground }) { U.uC.value.set(open, up, spot, time); U.uView.value.set(tan * aspect, tan); U.uW.value = clamp(tan * aspect, 0.36, 0.60); U.uGroundS.value.copy(ground).convertLinearToSRGB(); },
+    set({ open, up, spot, aspect, tan, time, ground, lens = [1, 0, 0] }) { U.uLens.value.fromArray(lens); U.uC.value.set(open, up, spot, time); U.uView.value.set(tan * aspect, tan); U.uW.value = clamp(tan * aspect, 0.36, 0.60); U.uGroundS.value.copy(ground).convertLinearToSRGB(); },
     step(dt, { open, at }) {
       dt = Math.min(dt, 1 / 20); const pull = open - was; was = open;
       const v = at && last && dt > 0 ? clamp((at[0] - last[0]) / dt, -1.6, 1.6) : 0; last = at;

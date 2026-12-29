@@ -62,10 +62,10 @@
 .hero__spec { color: var(--text); }
 
 /* ======================= s02 · 0.1 mm. ======================= */
-.s02__h2 { top: 41%; left: var(--gutter); transform: translateY(-50%); font-size: clamp(4rem, 9.4vw, 11rem); line-height: 0.95; letter-spacing: -0.05em; font-weight: 200; }
+.s02__h2 { top: 21%; left: var(--gutter); transform: translateY(-50%); font-size: clamp(4rem, 9.4vw, 11rem); line-height: 0.95; letter-spacing: -0.05em; font-weight: 200; }
 .s02__verso { top: 50%; left: calc(50% + var(--vh100) * 0.19 + 28px); transform: translateY(-50%); color: var(--text-muted); }
 .s02__body, .s02__note { margin: 0; }
-.s02__body { top: calc(41% + clamp(2.4rem, 5.6vw, 6.6rem)); left: calc(var(--gutter) + 6px); width: min(340px, 26vw); }
+.s02__body { top: calc(21% + clamp(2.4rem, 5.4vw, 6.4rem)); left: calc(var(--gutter) + 6px); width: min(340px, 26vw); }
 .s02__note { top: 79.5%; left: 50%; width: min(560px, calc(100% - 2 * var(--gutter))); transform: translateX(-50%); text-align: center; }
 .s02__note { color: var(--text-muted); }
 
@@ -449,6 +449,10 @@
 .call__l { color: var(--text-muted); margin: 0; }
 .call__b { margin: 0; color: var(--text); }
 .call__cite { color: var(--text-muted); margin: 4px 0 0; }
+.s08__call .call__v { font-size: clamp(3.5rem, calc(var(--vh100) * 0.125), 7.5rem); line-height: 0.95; }
+.s08__call .call__b { max-width: 17.5em; }      /* clear of the sheets that leave on either side */
+/* the scales, close by on the right */
+@media (min-width: 768px) { html.js:not(.no-webgl):not(.reduce-motion) .s08__call--r { top: 34%; left: var(--gutter); width: min(320px, 20vw); transform: none; justify-items: start; text-align: left; } }
 .s08__note { bottom: calc(var(--hint-h) + 3%); left: 50%; transform: translateX(-50%); width: min(640px, calc(100% - 2 * var(--gutter))); text-align: center; color: var(--text-muted); }
 
 /* ======================= s09 · Rated in corners. (ink) ======================= */
@@ -1077,4 +1081,4 @@
 .s05__results:has(> .result:not([hidden])) { background: var(--canvas, var(--color-studio)); }   /* T32: no empty strip over the wall */
 
 /* s02 (T8): during the micrometer beat the spec line sits top-left, clear of the bench */
-.s02__note { top: calc(var(--nav-h) + 9%); left: var(--gutter); width: min(340px, 30vw); transform: none; text-align: left; }
+.s02__note { top: auto; bottom: calc(var(--hint-h) + 2%); left: auto; right: calc(var(--gutter) + 64px); width: min(340px, 26vw); transform: none; text-align: right; }

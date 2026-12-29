@@ -7,7 +7,8 @@
 //   const gens = system.createGenerations();     // { object, gens, balance, update(dt), dispose() }
 //   scene.add(gens.object);                       // origin: the floor at the row's centre; +z toward the camera
 //   gens.gens[i] = { n, sheet, label, setLit(k) } // label: a Vector3 under the sheet (for the DOM "GEN n"); setLit: 0..1 pool
-//   gens.balance.tilt(k);                         // -1: the sheet's pan dips; +1: the jar's; 0: rest (a hair toward the sheet)
+//   gens.show({ up, away });                      // up 0..7: lit one after another; away 0..1: the two that do not come back leave upwards
+//   gens.balance.tilt(k); .load(k)                // -1: the sheet's pan dips; +1: the jar's; 0: rest (a hair toward the sheet) | 0..1: the folded sheet comes down on to its pan
 //   gens.balance.object, .pans.sheet, .pans.jar   // (move the balance with .object; pans for hit-testing hover)
 //   gens.update(dt);                              // every frame: the beam's ease and the pans hanging from it
 //
@@ -54,8 +55,8 @@ class Balance {
     };
     this.pans = { sheet: pan(), jar: pan() };
     // on the sheet's pan: one A4 sheet folded into a small packet; on the other: the sealed jar of its footprint
-    const packet = new THREE.Mesh(clean(new THREE.BoxGeometry(0.074, 0.0045, 0.052).translate(0, 0.0045, 0)), new THREE.MeshStandardMaterial({ color: '#f3f1eb', roughness: 0.85 }));
-    packet.rotation.y = 0.35; this.pans.sheet.add(packet);
+    const packet = this.packet = new THREE.Mesh(mergeGeometries([0, 1, 2, 3].map((i) => clean(new THREE.BoxGeometry(0.084, 0.0007, 0.0594).rotateZ(0.02 * i).rotateY(0.012 * i).translate(0.0006 * i, 0.0032 + 0.0021 * i, 0)))), new THREE.MeshStandardMaterial({ color: '#f3f1eb', roughness: 0.85 }));
+    this.pans.sheet.add(packet);
     const glass = new THREE.MeshPhysicalMaterial({ color: '#e9f1f3', transparent: true, opacity: 0.24, roughness: 0.04, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false });
     const jar = new THREE.Group(), R = 0.029, JH = 0.074;
     jar.add(new THREE.Mesh(mergeGeometries([clean(new THREE.CylinderGeometry(R, R, JH, 48, 1, true).translate(0, 0.002 + JH / 2, 0)), clean(new THREE.CircleGeometry(R, 48).rotateX(-Math.PI / 2).translate(0, 0.003, 0))]), glass));
@@ -64,17 +65,25 @@ class Balance {
     jar.position.y = 0.006; jar.rotation.y = Math.PI + 0.22; this.pans.jar.add(jar);   // the label's text toward the viewer
     this.object.add(stand, pillar, this.beam, this.pans.sheet, this.pans.jar);
     this.object.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    this.rest = 0.03; this.angle = this.rest; this.want = this.rest;     // a hair toward the sheet (4.99 g > 4.64 g)
-    this._place();
+    this.rest = 0.03; this.angle = this.rest; this.vel = 0; this.dip = 0;     // a hair toward the sheet (4.99 g > 4.64 g)
+    this.load(1); this._place();
+  }
+  /** the folded sheet on its way down to the empty pan (0) until it lies on it (1); until then the jar has its side down */
+  load(k) {
+    this.k = k; const up = 1 - k, p = this.packet; p.visible = k > 0.001;
+    p.position.set(0.030 * Math.sin(9 * k) * up, 0.42 * up ** 1.3, 0.012 * Math.sin(7 * k) * up); p.rotation.set(0.5 * Math.sin(8 * k) * up, 0.35 + 2.4 * up, 0.6 * Math.cos(9 * k) * up); return this;
   }
   /** -1: the sheet's pan dips; +1: the jar's pan dips; 0: rest (a hair toward the sheet) */
-  tilt(k = 0) { this.want = this.rest - THREE.MathUtils.clamp(k, -1, 1) * 0.055; return this; }
+  tilt(k = 0) { this.dip = THREE.MathUtils.clamp(k, -1, 1) * 0.055; return this; }
+  /** still swinging? */
+  get busy() { return Math.abs(this.vel) > 0.002 || Math.abs(this.want - this.angle) > 0.002; }
+  get want() { return (this.k > 0.985 ? this.rest : -0.20) - this.dip; }
   _place() {
     this.beam.rotation.z = this.angle;
     const c = Math.cos(this.angle), s = Math.sin(this.angle), y = this.beam.position.y;
     this.pans.sheet.position.set(-this.A * c, y - this.A * s - 0.13, 0); this.pans.jar.position.set(this.A * c, y + this.A * s - 0.13, 0);
   }
-  update(dt) { this.angle += (this.want - this.angle) * (1 - Math.exp(-dt * 4)); this._place(); }
+  update(dt) { dt = Math.min(dt, 1 / 30); this.vel += ((this.want - this.angle) * 42 - 3.4 * this.vel) * dt; this.angle += this.vel * dt; this._place(); }
 }
 
 export class Generations {
@@ -97,11 +106,17 @@ export class Generations {
       stands.push(clean(new THREE.BoxGeometry(0.09, 0.013, 0.036).translate(x, 0.0065, z)));
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.3 }));
       pool.position.set(x, 0.0012, z + 0.05); pool.renderOrder = 4; this.object.add(pool);
-      this.gens.push({ n: g + 1, sheet, label: new THREE.Vector3(x, -0.01, z + 0.04), pool, setLit(v) { pool.material.opacity = 0.3 + 0.35 * THREE.MathUtils.clamp(v, 0, 1); } });
+      this.gens.push({ n: g + 1, sheet, label: new THREE.Vector3(x, -0.01, z + 0.04), pool, on: 1, out: 0, setLit(v) { pool.material.opacity = (0.3 + 0.35 * THREE.MathUtils.clamp(v, 0, 1)) * this.on * (1 - this.out); } });
     }
     this.stands = new THREE.Mesh(mergeGeometries(stands), new THREE.MeshPhysicalMaterial({ color: '#dfe9ef', transparent: true, opacity: 0.4, roughness: 0.05, clearcoat: 1 }));
     this.stands.name = 'generations.stands'; this.object.add(this.stands);
     this.balance = new Balance(); this.balance.object.position.set(...balanceAt); this.balance.object.rotation.y = -0.18; this.object.add(this.balance.object);   // the beam nearly square to the view, so its tilt reads
+  }
+  show({ up = 7, away = 0 }) {
+    this.gens.forEach((g, i) => {
+      const on = THREE.MathUtils.smoothstep(up - i, 0, 1); if (on !== g.on) { g.on = on; g.sheet.set({ gain: (1.06 - 0.32 * i / 6) * (0.16 + 0.84 * on) }); }
+      g.out = i === 1 || i === 5 ? away : 0; g.sheet.object.position.y = 0.1485 + 0.013 + 1.3 * g.out * g.out; g.sheet.object.rotation.z = 0.10 * Math.sin(9 * g.out) * (i - 3.5) / 2;
+    });
   }
   update(dt = 1 / 60) { this.balance.update(dt); return this; }
   dispose() {
