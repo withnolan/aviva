@@ -393,15 +393,15 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (!s05P && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -2.5) ensureS05(); }
     if (scroll.changed) scrolledAt = performance.now();
     if (warmed && scroll.byKey) for (const n in SETS) if (setOf(n) && !setOf(n).loading) { const s = scroll.byKey(SETS[n]); if (s && s.raw > -1.5 && s.raw < s.len + 1) load(n); }
-    const T = scroll.turn, start = T !== turning; if (T && start) face(T, scroll);
-    choreo.claim(scroll.secs, { reduce: reduced }); if (start && (T || scroll.byKey(turning.at).u < turning.from)) springs.snap();      // a new scene, already standing; and the old one, as it is on the page
+    const T = scroll.turn, cut = T !== turning && (!!T || scroll.byKey(turning.at).u < turning.from); if (T && cut) face(T, scroll);
+    choreo.claim(scroll.secs, { reduce: reduced }); if (cut) springs.snap();      // a new scene, already standing; and the old one, as it is on the page
     turning = T; before = scroll.Y;
     const moving = springs.step(dt);
     if (reduced && choreo.ctx.s07 !== lastS07) { if (lastS07 >= 0) veil(); lastS07 = choreo.ctx.s07; }
     const need = dirty > 0 || moving || isAnimating() || choreo.ctx.loop || scroll.changed;
     if (!need || lost) return false;
     const ta = performance.now();
-    choreo.apply(T && start ? 0.25 : dt);
+    choreo.apply(cut ? 0.25 : dt);
     const tb = performance.now();
     W.paper.update(stage.scene, stage.camera, dt);
     const tc = performance.now();
