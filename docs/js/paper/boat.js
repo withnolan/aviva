@@ -75,17 +75,24 @@ const cells = (nx, ny, flip = () => false) => Array.from({ length: nx * ny }, (_
   return flip() ? [a, c, b, b, c, d] : [a, c, d, a, d, b];
 });
 
-/** crumpled into a ball and smoothed out again: a dozen sets of parallel creases, each kinked where it crosses the ones before it */
+/** crumpled into a ball and smoothed out again: uneven facets, and each of them broken twice more, finer */
 export function crumpledGeometry() {
-  const r = random(3), nx = 84, ny = 118, pts = [];
-  const folds = Array.from({ length: 12 }, () => { const a = r() * Math.PI, L = 0.04 + 0.12 * r(); return [Math.cos(a), Math.sin(a), L, r() * L, (r() < 0.5 ? -1 : 1) * (0.06 + 0.11 * r()), 1.3 * (r() - 0.5)]; });
+  const r = random(11), nx = 7, ny = 10, pts = [], tris = [];
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-    const x = 0.206 * (i / nx - 0.5), y = -0.292 * j / ny; let u = x, v = y, z = 0;
-    for (const [c, s, L, at, slope, kink] of folds) { const d = (c * u + s * v + at) / L, t = Math.abs(d - Math.floor(d) - 0.5) * L; z += slope * t; u -= s * kink * t; v += c * kink * t; }
-    pts.push([x + 0.05 * (u - x) * Math.abs(x) / 0.1, y + 0.05 * (v - y) * (j / ny), z]);
+    const rx = i % nx ? 0.85 * (r() - 0.5) : 0, ry = j % ny ? 0.85 * (r() - 0.5) : 0;
+    pts.push([0.207 * ((i + rx) / nx - 0.5), -0.293 * (j + ry) / ny, ((i + j) % 2 ? 1 : -1) * 0.0062 * (0.15 + 0.85 * r())]);
   }
-  const held = pts[nx / 2][2]; for (const p of pts) p[2] -= held;                                             // the peg's bite is on the line
-  return form(pts, cells(nx, ny));
+  for (const c of cells(nx, ny, () => r() < 0.5)) tris.push(c.slice(0, 3), c.slice(3));
+  let T = tris;
+  for (const deep of [0.0021, 0.0007]) {
+    const mid = new Map(), at = (a, b) => {
+      const k = a < b ? a * 1e5 + b : b * 1e5 + a; if (mid.has(k)) return mid.get(k);
+      const [A, B] = a < b ? [pts[a], pts[b]] : [pts[b], pts[a]], s = 0.5 + 0.4 * (r() - 0.5), rim = 1 - 0.006 * r();
+      pts.push([(A[0] + (B[0] - A[0]) * s) * rim, A[1] + (B[1] - A[1]) * s, A[2] + (B[2] - A[2]) * s + deep * 2 * (r() - 0.5)]); mid.set(k, pts.length - 1); return pts.length - 1;
+    };
+    T = T.flatMap(([a, b, c]) => { const d = at(a, b), e = at(b, c), f = at(c, a); return [[a, d, f], [d, b, e], [f, e, c], [d, e, f]]; });
+  }
+  return form(pts, T);
 }
 
 /** the top of a sheet, torn off across it */

@@ -189,8 +189,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       });
       pr.setContent({ entries, spacing: 0.07 });
       pr.object.visible = false; stage.scene.add(pr.object);
-      await precompile(pr.object);
-      try { stage.renderer.initTexture(pr.texture); } catch { /* uploads on first use */ }
+      await pr.load(stage.renderer); await precompile(pr.object);
       if (W === w) { w.choreo.setPrinter(pr, entries.length); dirty = Math.max(dirty, 1); }
       return pr;
     })().catch((e) => { console.warn('[aviva] printer:', e && e.message); return null; });

@@ -28,11 +28,11 @@ const toEntry = (i, frac = 0) => page.evaluate(([i, frac]) => {           // ent
 }, [i, frac]);
 const state = () => page.evaluate(() => {
   const C = window.__aviva.world.ctx, s = window.__aviva.scroll.byKey('s06');
-  return { p: +(s.p ?? NaN).toFixed(2), f: +window.__aviva.E.print.f.toFixed(2), print: { on: C.print.on, live: C.print.live, rise: +(C.print.rise ?? 0).toFixed(2), head: [Math.round(C.print.head.x), Math.round(C.print.head.y)] },
+  return { p: +(s.p ?? NaN).toFixed(2), f: +window.__aviva.E.print.f.toFixed(2), print: { on: C.print.on, live: C.print.live, rise: +(C.print.rise ?? 0).toFixed(2) },
     torch: { want: C.torch.want, k: +C.torch.k.toFixed(2), at: C.torch.at.map((v) => +v.toFixed(3)) },
-    label: document.getElementById('s06-print-v').textContent, labelIn: document.getElementById('s06-print').classList.contains('is-in'), lamp: document.getElementById('s06-lamp').classList.contains('is-in') };
+    display: document.getElementById('s06-release-notes').__said, lamp: document.getElementById('s06-lamp').classList.contains('is-in') };
 });
-const shot = async (name) => { await page.screenshot({ path: `${out}/${name}.jpg`, quality: 80 }); console.log(name, JSON.stringify(await state())); };
+const shot = async (name) => { await page.screenshot({ path: `${out}/${name}.jpg`, quality: 80 }); const s = await state(); console.log(name, JSON.stringify(s)); if (s.print.live && s.print.rise < 0.5 && s.display !== Math.round(s.f)) errors.push(name + ': the display shows entry ' + s.display); };
 
 await go(page, 's06', 0.1); await page.waitForTimeout(2500); await shot('s06-1-open');
 await toEntry(3); await page.waitForTimeout(3000); await shot('s06-2-print');

@@ -73,8 +73,6 @@ const STATES = {
   herorestturn: 'hero=1&hyaw=16&light=letters',
   // s09 office after hours (T19): rfocus = the spotlit standee (-1 all), rlook = the point the standees turn to
   reviews: 'reviews=1&rfocus=3&rlook=0.45,0.3,1.1&cam=0,6,1.9&target=0,0.28,-0.15&pos=0,0.36,0.08&rot=0,-14,0&light=s09&key=0.55&env=0.22&bg=#120F45&contact=0',
-  // s06 machine room (T27): the dot-matrix printer; pfeed = feed 0..1 (demo lines: the brief's entry titles, two stand-in doodles)
-  printer: 'printer=1&pfeed=0.55&cam=-30,16,1.35&target=0.02,0.2,-0.1&light=s06&ground=grey&contact=1',
   // s14 flock (T38): ft = seconds flown since launch; favoid = the cursor's keep-out sphere x,y,z,r
   flock: 'flock=1&ft=1.9&favoid=0.25,1.2,-1.25,0.42&cam=-14,36,3.2&target=0.1,1.15,-1.2&aim=0.1,1.15,-1.2&light=s14&keydir=0.7,0.62,0.35&keycol=ffd9a6&key=1.8&ground=studio&contact=0',
   // s08 generations stage (T33): btilt = the balance (-1 the sheet's pan dips .. +1 the jar's), glit = a lit generation (1..7)
@@ -141,7 +139,7 @@ scene.add(sheet.object);
 await paper.loadFloorPrint('../assets/logo/wordmark-floor.png').then((ok) => ok && console.log('[lab] using wordmark-floor.png'));
 const genMs = performance.now() - t0;
 
-let reviewsObj = null, printerObj = null, flockObj = null, gensObj = null, cleanupObj = null, printObj = null, objObj = null;
+let reviewsObj = null, flockObj = null, gensObj = null, cleanupObj = null, printObj = null, objObj = null;
 let paint = null, pencilProp = null, stackObj = null, heroObj = null, heroStage = null; const letterSheets = [];
 async function ensurePaint() { if (!paint) { paint = await paper.createPaint(); sheet.attachPaint(paint); } return paint; }
 
@@ -274,19 +272,6 @@ async function apply(search) {
     for (let t = 0; t < num('ft', 2); t += 1 / 60) flockObj.update(1 / 60);
     sheet.set({ visible: false });
   } else if (flockObj) flockObj.object.visible = false;
-  if (num('printer', 0) > 0) {
-    if (!printerObj) {
-      printerObj = paper.createPrinter(); scene.add(printerObj.object);
-      const img = (n) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = '../assets/illustrations/' + n + '.svg'; });
-      const [lamp, pen] = await Promise.all([img('lamp'), img('pencil')]);
-      const T = ['v0.1  179-141 BCE  Initial release. Ships with a map.', 'v1.0  105 CE  Reported to the emperor.', 'v1.1  by 751  Expands to Samarkand.',
-        'v1.4  868  Oldest surviving dated printed book.', 'v2.0  c. 1282  Watermarks.', 'v2.1  c. 1455  Gutenberg Bible.', 'v2.2  1719  Wasps propose wood.',
-        'v2.3  1786  Aspect ratio documented.', 'v3.0  1799  Continuous production.'];
-      try { await document.fonts.load('bold 9px "DM Mono"'); } catch { /* fallback mono */ }
-      printerObj.setContent({ entries: T.map((text, i) => ({ text, image: i === 3 ? lamp : i === 5 ? pen : null })), spacing: 0.07 });
-    }
-    printerObj.object.visible = true; printerObj.feed(num('pfeed', 0.5)); sheet.set({ visible: false });
-  } else if (printerObj) printerObj.object.visible = false;
   if (num('reviews', 0) > 0) {
     if (!reviewsObj) { reviewsObj = paper.createReviewSet(); scene.add(reviewsObj.object); await reviewsObj.ready; }
     reviewsObj.object.visible = true; reviewsObj.focus(P.has('rfocus') ? num('rfocus') : -1);
