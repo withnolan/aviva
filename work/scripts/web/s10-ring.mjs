@@ -25,7 +25,7 @@ await Promise.all(sizes.map(async (wh) => {
       return Object.assign(r, { width: r.right - r.left, height: r.bottom - r.top });
     }, hit = [], R = [...document.querySelector('.board__housing').children].map((e) => e.getBoundingClientRect());      // the flaps' letters are ::before: their rows count as blocks
     const rows = { left: R[0].left, right: R[0].right, top: R[0].top, bottom: R[R.length - 1].bottom, width: R[0].width, height: R[R.length - 1].bottom - R[0].top };
-    const o = Object.fromEntries(Object.entries({ heading: '.s10__head .h2', subtitle: '.s10__head .body', A: '.s10__label--a', B: '.s10__label--b', board: '.board__housing', note: '.board__note', result: '.s10__out:not([hidden])', vote: '#s10-votes' }).map(([k, s]) => [k, k === 'board' ? rows : box(s)])), k = Object.keys(o);
+    const o = Object.fromEntries(Object.entries({ heading: '.s10__head .h2', subtitle: '.s10__head .body', A: '.s10__label--a', B: '.s10__label--b', board: '.board__housing', result: '.s10__out:not([hidden])', vote: '#s10-votes' }).map(([k, s]) => [k, k === 'board' ? rows : box(s)])), k = Object.keys(o);
     k.forEach((a, i) => k.slice(i + 1).forEach((c) => { const P = o[a], Q = o[c]; if (P.left < Q.right && Q.left < P.right && P.top < Q.bottom && Q.top < P.bottom) hit.push(`${a} runs into ${c}`); }));
     const w = window.__aviva.world.ctx.arena; if (o.result.width > w.card.w || o.result.height > w.card.h) hit.push('the result does not fit its card'); if (o.board.width > w.win.w || o.board.height > w.win.h) hit.push('the scoreboard does not fit its window'); return hit;
   }), ...errors);

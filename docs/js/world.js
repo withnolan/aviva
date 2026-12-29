@@ -22,6 +22,7 @@ import { createInkBackdrop } from './props.js';
 import { createInk } from './ink.js';
 import { createRing } from './ring.js';
 import { createShred } from './shred.js';
+import { createLoupe } from './loupe.js';
 import { createPortrait, createLineup } from './portrait.js';
 import { E, isAnimating } from './events.js';
 import { FEATURES, FLAGS } from './config.js';
@@ -98,7 +99,8 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const wood = createWood(), hall = createTheatre(), curtain = createCurtain(), eve = createEvening(); stage.scene.add(wood.object, hall.object, curtain.object, eve.object);   // s14: the birch wood; s08, s09: the stage and its curtain; s13b: the evening room
     const ink = createInk({ fibre: paper.raw ? paper.raw.shared.uMacro : { value: null }, tooth: paper.raw ? paper.raw.shared.uTooth : { value: null } });               // s07: the drop of ink
     const shred = createShred();                                      // s07b: the shredder and its fall of strips
-    stage.scene.add(wall.object, wall.line.group, ink.object, shred.object);
+    const loupe = createLoupe();                                      // s07: what the magnifying glass shows
+    stage.scene.add(wall.object, wall.line.group, ink.object, shred.object, loupe.object);
     const paint = await paper.createPaint();
     A.attachPaint(paint);
     if (FEATURES.floorPrint) await paper.loadFloorPrint('assets/logo/wordmark-floor.png');
@@ -112,7 +114,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const props = { wall, line: wall.line, inkBack };
     const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
-    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, curtain, eve, ink, ring, shred, props, paint, state, springs, choreo };
+    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, curtain, eve, ink, ring, shred, loupe, portrait, props, paint, state, springs, choreo };
   }
 
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
@@ -166,7 +168,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       await precompile(pr.object);                      // the curled variant (page 1) and the flat one (pages 2-8)
       try { p0.sheet.set({ curl: null }); } catch { /* */ }
       if (okV) await precompile(ov.object);
-      const r = stage.renderer, tick = () => new Promise((res) => requestAnimationFrame(() => res()));
+      const r = stage.renderer;
       for (const p of pr.pages) if (p.texture) { try { r.initTexture(p.texture); } catch { /* uploads on first use */ } await tick(); }
       if (W === w) { w.choreo.setPrintout(pr, okV ? ov : null); printoutRef = { pr, ov: okV ? ov : null }; dirty = Math.max(dirty, 1); }
       return pr;
@@ -240,6 +242,22 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     })().catch((e) => { console.warn('[aviva] s05:', e && e.message); return null; });
     return s05P;
   }
+  /** the photographed sets and where they are first seen. warm() brings them in scroll order; one that is wanted sooner (a jump from the menu)
+   *  comes at once */
+  const SETS = { bench: 's02', desk: 's03', wall: 's04', ink: 's07', loupe: 's07', shred: 's07b', hall: 's08', ring: 's10', portrait: 's12', eve: 's13b', wood: 's14' }, setOf = (n) => (n === 'wall' ? W.props.wall : W[n]);
+  function load(n) {
+    const s = W && !lost && setOf(n); if (!s) return null;
+    return s.loading || (s.loading = s.load(stage.renderer).then(() => { dirty = Math.max(dirty, 1); }, (e) => console.warn('[aviva] set:', n, e && e.message)));
+  }
+  const tick = () => new Promise((res) => requestAnimationFrame(() => res()));
+  let scrolledAt = 0;
+  /** the next pause in the scrolling (at the latest after 4 s) */
+  async function calm() { const t = performance.now(); while (performance.now() - scrolledAt < 200 && performance.now() - t < 4000) await new Promise((res) => setTimeout(res, 40)); }
+  /** an object's pictures go to the graphics card one a frame, before they are first seen */
+  async function upload(obj) {
+    const T = new Set(); obj.traverse((o) => { for (const k of ['map', 'alphaMap']) if (o.material && o.material[k] && o.material[k].image) T.add(o.material[k]); });
+    for (const t of T) { try { stage.renderer.initTexture(t); } catch { /* uploads on first use */ } await tick(); }
+  }
   /** compile an object's materials before its first frame (in parallel where the browser can; else three warns) */
   async function precompile(obj) {
     try {
@@ -256,7 +274,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     reviewsP = (async () => {
       const r = w.paper.raw.createReviewSet();
       r.object.visible = false; stage.scene.add(r.object);
-      await r.ready; await precompile(r.object);
+      await r.ready; await precompile(r.object); await upload(r.object);
       if (W === w) { w.choreo.setReviews(r); dirty = Math.max(dirty, 1); }
       return r;
     })().catch((e) => { console.warn('[aviva] reviews:', e && e.message); return null; });
@@ -270,12 +288,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
       c.object.visible = false;
       stage.scene.add(c.object);
       await c.ready;
-      try {                                            // compileAsync only where it can run in parallel (else three warns)
-        const r = stage.renderer;
-        lightsOn();
-        if (r.compileAsync && r.extensions.has('KHR_parallel_shader_compile')) { const p = r.compileAsync(c.object, stage.camera, stage.scene); lightsRestore(); await p; }
-        else { r.compile(c.object, stage.camera, stage.scene); lightsRestore(); }
-      } catch { /* compiles on first use */ }
+      await precompile(c.object); await upload(c.object);
       if (W === w) { w.choreo.setCleanup(c); dirty = Math.max(dirty, 1); }
       return c;
     })().catch((e) => { console.warn('[aviva] cleanup:', e && e.message); return null; });
@@ -297,11 +310,15 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     };
     await each(w.bench.object); await each(w.desk.object);
     await landed();
-    // the photographed sets, in scroll order; without its pictures a section plays on the plain dark ground
-    for (const set of [w.bench, w.desk, p.wall, w.ink, w.shred, w.hall, w.ring, w.eve, w.wood].filter(Boolean)) try { await set.load(r); dirty = Math.max(dirty, 1); } catch (e) { console.warn('[aviva] set:', e && e.message); }
-    try { w.paper.ensureMacro(); } catch { /* optional: s07's fibres */ }
+    // the photographed sets, in scroll order (without its pictures a section plays on the plain dark ground), and with them what used to be
+    // built as the visitor came near it. That holds the page up for a moment, so it waits for a pause in the scrolling
+    const built = async (f) => { await calm(); if (!gone()) await f(); };
+    for (const n of ['bench', 'desk', 'wall']) await load(n);
     await each(p.wall.object); await each(p.line.group);
-    try { await r.compileAsync(lensScene, stage.camera); } catch { /* built on first use */ }
+    await built(ensureS05); await built(ensurePrinter);
+    try { await calm(); w.paper.ensureMacro(); } catch { /* optional: s07's fibres */ }
+    for (const n of ['ink', 'loupe', 'shred', 'hall']) await load(n);
+    await built(ensureReviews); await load('ring'); await load('portrait'); await built(ensurePrintout); await load('eve'); await built(ensureCleanup); await load('wood');
     await each(stage.scene);
     if (gone()) return false;
     try { lightsOn(); const t = w.paper.prepare(r, w.A.object, stage.camera, stage.scene); lightsRestore(); await t; } catch (e) { console.warn('[aviva] precompile:', e && e.message); }
@@ -356,30 +373,13 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   }
   function lightsRestore() { for (const P of pinned) P.L.intensity = P.k; }
 
-  /** s07: in the magnifying glass the same paper again, 5 times closer: a second look through the same camera at the small
-   *  patch under its centre. The scissor keeps it to the glass's square, so it costs that many pixels; the mask fills the
-   *  square's corners with the nearest depth, so the paper is drawn in the circle only */
-  const lens = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ colorWrite: false, depthFunc: THREE.AlwaysDepth,
-    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = vec4(position.xy, -1.0, 1.0); }',
-    fragmentShader: 'varying vec2 vP; void main() { if (dot(vP, vP) < 1.0) discard; gl_FragColor = vec4(1.0); }' }));
-  lens.frustumCulled = false; const lensScene = new THREE.Scene(); lensScene.add(lens);
-  function loupePass(r, b) {
-    const { w, h } = stage.size, c = stage.camera, k = 5, bw = b.width / k, bh = b.height / k, macro = W.A.raw && W.A.raw.uniforms && W.A.raw.uniforms.uMacroP.value, y0 = macro && macro.y, sh = r.shadowMap.autoUpdate, bg = stage.scene.background;
-    stage.scene.background = null;                      // a background colour clears the depth again, and the mask with it
-    c.setViewOffset(w, h, b.left + (b.width - bw) / 2, b.top + (b.height - bh) / 2, bw, bh);
-    r.setViewport(b.left, h - b.bottom, b.width, b.height); r.setScissor(b.left, h - b.bottom, b.width, b.height); r.setScissorTest(true);
-    if (macro) macro.y = y0 * 2.4;                      // up close the fibres stand out more
-    r.shadowMap.autoUpdate = false; r.clearDepth(); r.render(lensScene, c); r.render(stage.scene, c); r.shadowMap.autoUpdate = sh; stage.scene.background = bg;
-    if (macro) macro.y = y0;
-    r.setScissorTest(false); r.setViewport(0, 0, w, h); c.clearViewOffset();
-  }
   function render() {
     const r = stage.renderer;
     lightsOn();
+    W.loupe.set(E.loupe.box, E.loupe.print, stage.size);
     r.setRenderTarget(null);
     r.clear();
     r.render(stage.scene, stage.camera);
-    if (E.loupe.box) loupePass(r, E.loupe.box);
     lightsRestore();
   }
   const veilEl = canvas.parentElement && canvas.parentElement.classList.contains('gl') ? canvas.parentElement : null;
@@ -405,6 +405,8 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (!reliefP && scroll.byKey) { const s6b = scroll.byKey('s06b'); if (s6b && s6b.raw > -2.5) { ensureRelief(); W.paper.ensureMacro(); } }   // the fibres too: s07 is next, and a menu jump can beat warm()
     if (!s05P && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -2.5) ensureS05(); }
     if (!printoutP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -2.5) ensurePrintout(); }
+    if (scroll.changed) scrolledAt = performance.now();
+    if (warmed && scroll.byKey) for (const n in SETS) if (setOf(n) && !setOf(n).loading) { const s = scroll.byKey(SETS[n]); if (s && s.raw > -1.5 && s.raw < s.len + 1) load(n); }
     choreo.claim(scroll.secs, { reduce: reduced });
     const moving = springs.step(dt);
     if (reduced && choreo.ctx.s07 !== lastS07) { if (lastS07 >= 0) veil(); lastS07 = choreo.ctx.s07; }

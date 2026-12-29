@@ -243,7 +243,7 @@ The folded letters and the "4" are part of the 3D scene, decorative (`aria-hidde
 
 | id | Copy | Notes |
 |---|---|---|
-| `s02.h2` | 0.1 mm. | appears at the edge-on hold (1.6 vh); above the sheet |
+| `s02.h2` | 0.1 mm. | arrives when the micrometer reads it, and stays beside it (decision #89) |
 | `s02.body` | From the side, it is barely here. That was the hard part. | below the sheet |
 | `s02.note` | Caliper of 80 g/m² copy paper: about 95–110 µm, depending on how tightly its fibres are packed. | small, under the body (R§1.3 med) |
 | `s02.verso` | VERSO: ALSO BLANK. | micro-label as the back turns into view (2.2–3 vh) |
@@ -454,7 +454,8 @@ Reduced motion: the lines appear in one step, and a preview highlights its line 
 | `s07.eyebrow` | MATERIALS | |
 | `s07.h2` | No glue. Just attraction. | centred over the macro |
 | `s07.body` | Up close, AVIVA is a mat of cellulose fibres, held together by hydrogen bonds. Nobody taught it that. | 18 words (R§1.7 med · R§13.10 #11: real copy paper also has fillers and sizing, so we never say "nothing else") |
-| `s07.loupe.label` | MOVE THE MAGNIFIER | above the magnifying glass |
+| `s07.loupe.label` | FIND THE FINE PRINT | above the magnifying glass (decision #91) |
+| `s07.fine` | By reading this / you accept the terms. / There are no terms. | on the sheet, right of where the glass comes to rest; five times too small to read without it |
 | `s07.loupe.readout` | Fibres: millimetres long, a fraction of a hair wide. | under the heading (R§1.7 med, safe wording; no numbers) |
 | `s07.loupe.aria` | Magnifier position | `role="slider"`. `aria-valuetext`: "{n} mm across the sheet". ←/→ move 10 mm, Shift+←/→ move 50 mm |
 | `s07.drop` | ONE DROP OF INK | micro-label as the drop falls |
@@ -547,7 +548,7 @@ All characters are objects, an animal, or an unnamed role; none is a real person
 | `s10.lb.head` | RANK · MODEL · WIN RATE | table header |
 | `s10.lb.r1` | 1 · AVIVA A4 · 50.0 % | |
 | `s10.lb.r2` | 1 · AVIVA A4 · 50.0 % | |
-| `s10.lb.note` | Statistically indistinguishable from itself. | |
+| `s10.lb.note` | Statistically indistinguishable from itself. | takes the heading's place once the board has been read (decision #89) |
 | `s10.board.sr` | Scoreboard: AVIVA A4, 50.0 %. AVIVA A4, 50.0 %. | **Part 11:** the split-flap board shows the two leaderboard rows; this is its hidden text |
 | `s10.crowd.sr` | The audience of paper cranes applauds. | announced after each vote |
 | `s10.coda` | In a blind test, AVIVA beat AVIVA. Then AVIVA beat AVIVA back. | last line before the white ground rises |

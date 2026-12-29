@@ -50,7 +50,7 @@
   <!-- the opening's rendered room (js/gallery.js): fetched early, before the scripts ask for it -->
   <link rel="preload" as="image" href="assets/sets/hero-dusk.webp" fetchpriority="high">
   <link rel="preload" as="image" href="assets/sets/hero-full.webp" crossorigin="anonymous">
-  <link rel="preload" as="image" href="assets/sets/hero-empty.webp" crossorigin="anonymous">
+  <link rel="preload" as="fetch" href="assets/sets/hero-empty.webp" crossorigin="anonymous">
   <link rel="preload" as="image" href="assets/sets/hero-letters.webp" crossorigin="anonymous">
 
   <link rel="stylesheet" href="css/tokens.css">
@@ -206,13 +206,13 @@
     </section>
 
     <!-- s02 · 0.1 mm. -->
-    <section class="sec sec--pin sec--hold" id="s02-thin" data-sec="s02" data-ground="night" data-pace="0:0 0.2:0.2 0.7:1 1.7:2 2.6:2.55 3.4:3.35" style="--len:3.35" aria-labelledby="s02-h2">
+    <section class="sec sec--pin sec--hold" id="s02-thin" data-sec="s02" data-ground="night" data-pace="0:0 0.7:0.55 1.2:1 1.75:1.55 2.1:2 2.6:2.6 3.4:3.35" style="--len:3.35" aria-labelledby="s02-h2">
       <div class="stage">
-        <h2 class="s02__h2 display-s" id="s02-h2" data-copy="s02.h2" data-at="0.35" data-until="0.85" data-split>0.1&nbsp;mm.</h2>
+        <h2 class="s02__h2 display-s" id="s02-h2" data-copy="s02.h2" data-at="1.32" data-until="2.55" data-split>0.1&nbsp;mm.</h2>
         <p class="sr-only" data-copy="s02.mic.sr">A micrometer closes on the edge of the sheet and reads 0.10 millimetres.</p>
         <p class="s02__verso micro" data-copy="s02.verso" data-at="2.85" data-until="3.32">VERSO: ALSO BLANK.</p>
-        <p class="s02__body lead" data-copy="s02.body" data-at="0.35" data-until="0.85" data-split>From the side, it is barely here. That was the hard part.</p>
-        <p class="s02__note small" data-copy="s02.note" data-at="1.65" data-until="2.55">Caliper of 80 g/m² copy paper: about 95–110 µm, depending on how tightly its fibres are packed.</p>
+        <p class="s02__body lead" data-copy="s02.body" data-at="1.5" data-until="2.55" data-split>From the side, it is barely here. That was the hard part.</p>
+        <p class="s02__note small" data-copy="s02.note" data-at="2.05" data-until="2.55">Caliper of 80 g/m² copy paper: about 95–110 µm, depending on how tightly its fibres are packed.</p>
       </div>
     </section>
 
@@ -564,12 +564,13 @@
           <p class="s07__note micro" data-at="1.2" data-until="2.0" data-copy="s07.loupe.readout">Fibres: millimetres long, a fraction of a hair wide.</p>
         </div>
 
-        <div class="loupe" id="loupe" data-at="1.2" data-until="1.96">
+        <div class="loupe" id="loupe" data-at="1.08" data-until="2.04">
+          <p class="loupe__fine" id="s07-fine" data-copy="s07.fine">By reading this <br>you accept the terms. <br>There are no terms.</p>
           <div class="loupe__bar" id="loupe-bar" role="slider" tabindex="0" aria-label="Magnifier position" data-copy="s07.loupe.aria"
                aria-valuemin="0" aria-valuemax="210" aria-valuenow="105" aria-valuetext="105 mm across the sheet">
-            <span class="loupe__handle" aria-hidden="true"></span><span class="loupe__glass" aria-hidden="true"></span>
+            <img class="loupe__glass" src="assets/sets/loupe.webp" width="1092" height="1212" loading="lazy" decoding="async" alt="">
           </div>
-          <p class="loupe__label micro" aria-hidden="true" data-copy="s07.loupe.label">MOVE THE MAGNIFIER</p>
+          <p class="loupe__label micro" aria-hidden="true" data-copy="s07.loupe.label">FIND THE FINE PRINT</p>
         </div>
 
         <p class="s07__drop micro" data-copy="s07.drop" data-at="2.3" data-until="2.56">ONE DROP OF INK</p>
@@ -590,30 +591,30 @@
     </section>
 
     <!-- s07b · Machine unlearning: the shredder (shred.js). The strips part around the cursor; what they hide is drawn in the scene -->
-    <section class="sec sec--pin sec--hold" id="s07b-unlearning" data-sec="s07b" data-ground="ink" style="--len:2.6" aria-labelledby="s07b-h2">
+    <section class="sec sec--pin sec--hold" id="s07b-unlearning" data-sec="s07b" data-ground="ink" style="--len:3.3" aria-labelledby="s07b-h2">
       <div class="stage s07b" id="s07b-stage">
-        <div class="s07b__copy" data-at="0.3" data-until="2.3">
+        <div class="s07b__copy" data-at="0.6" data-until="3">
           <p class="eyebrow" data-copy="s07b.eyebrow">PRIVACY</p>
           <h2 class="h2" id="s07b-h2" data-copy="s07b.h2" data-split>It can also forget.</h2>
-          <p class="body" data-copy="s07b.body">Machine unlearning is an open research problem. Ours has a slot.</p>
-          <p class="s07b__spec micro" data-copy="s07b.spec">35 strips per sheet. What it knew is confidential.</p>
+          <p class="lead" data-copy="s07b.body">Machine unlearning is an open research problem. Ours has a slot.</p>
+          <p class="s07b__spec small" data-copy="s07b.spec">35 strips per sheet. What it knew is confidential.</p>
         </div>
-        <p class="s07b__hint micro" data-at="0.95" data-until="1.95" aria-hidden="true" data-copy="s07b.hint">PART THE STRIPS TO READ IT</p>
-        <p class="sr-only" data-copy="s07b.sr">Blank sheets go into a shredder and come out as an endless fall of paper strips. Behind the strips it says: Nothing. It was blank.</p>
-        <p class="fallback-line" data-copy="s07b.fallback">In 3D, a shredder would let paper strips fall here, and your cursor would part them. Behind them it says: Nothing. It was blank.</p>
+        <p class="s07b__hint micro" data-at="1.75" data-until="2.65" aria-hidden="true" data-copy="s07b.hint">PART THE STRIPS TO READ IT</p>
+        <p class="sr-only" data-copy="s07b.sr">The page that says so goes into a shredder, and more after it; they come out as an endless fall of paper strips. Behind the strips it says: Forget what?</p>
+        <p class="fallback-line" data-copy="s07b.fallback">In 3D, the page that says so would go through a shredder here, and your cursor would part the strips. Behind them it says: Forget what?</p>
       </div>
     </section>
 
     <!-- s08 · It comes back. (ink-blue) · T34: the generations stage (paper/generations.js), pinned -->
-    <section class="sec sec--pin" id="s08-afterlife" data-sec="s08" data-ground="ink" data-pace="0:0 0.6:1.1 1.6:2 2:2.3 3:3.3" style="--len:3.3" aria-labelledby="s08-h2">
+    <section class="sec sec--pin" id="s08-afterlife" data-sec="s08" data-ground="ink" data-pace="0:0 0.6:1.1 1.15:1.75 1.6:2.3 2:3.2 3:4.2" style="--len:4.2" aria-labelledby="s08-h2">
       <div class="stage s08" id="s08-stage">
-        <header class="s08__head" data-at="0.5" data-until="2.9">
+        <header class="s08__head" data-at="0.5" data-until="2.12">
           <p class="eyebrow" data-copy="s08.eyebrow">AFTERLIFE</p>
           <h2 class="h2" id="s08-h2" data-copy="s08.h2" data-split>It comes back.</h2>
           <p class="sr-only" data-copy="s08.body">Its fibres can be made into paper again, and again. Then they retire.</p>
         </header>
         <!-- the seven generations' labels, at their sheets (3D); hover or focus one to light it -->
-        <ol class="s08__gens" id="s08-gens" data-at="0.78" data-until="2.9">
+        <ol class="s08__gens" id="s08-gens" data-at="0.78" data-until="2.12">
           <li><button class="gen-l micro" type="button" data-gen="0">GEN 1</button></li>
           <li><button class="gen-l micro" type="button" data-gen="1">GEN 2</button></li>
           <li><button class="gen-l micro" type="button" data-gen="2">GEN 3</button></li>
@@ -633,13 +634,13 @@
           <p class="call__l micro">RECYCLING RATE, EUROPE</p>
           <p class="call__b small">About three-quarters of Europe’s paper and board comes back.</p>
         </div>
-        <div class="s08__call s08__call--r" data-copy="s08.c3" data-at="1.6" data-until="2.9">
+        <div class="s08__call s08__call--r" data-copy="s08.c3" data-at="1.69" data-until="1.93">
           <p class="call__v">4.64 g</p>
           <p class="call__l micro">CO₂e PER SHEET (ISO METHOD)</p>
           <p class="call__b small">Its footprint is about its own weight.</p>
           <p class="call__cite micro" data-copy="s08.c3.cite">Dias &amp; Arroja, <cite>Journal of Cleaner Production</cite>, 2012 · European Paper Recycling Council, 2025.</p>
         </div>
-        <p class="s08__note small" data-copy="s08.note" data-at="0.6" data-until="2.9">AVIVA is fictional and holds no certifications. These figures describe ordinary office paper.</p>
+        <p class="s08__note small" data-copy="s08.note" data-at="0.6" data-until="2.12">AVIVA is fictional and holds no certifications. These figures describe ordinary office paper.</p>
       </div>
     </section>
 
@@ -705,9 +706,9 @@
     </section>
 
     <!-- s10 · The Arena. (ink-blue → white) -->
-    <section class="sec sec--pin sec--hold" id="s10-arena" data-sec="s10" data-ground="ink" data-pace="0:0 0.5:0.75 0.7:0.95 1.4:1.4 1.9:1.75 3:2.85" style="--len:2.85" aria-labelledby="s10-h2">
+    <section class="sec sec--pin sec--hold" id="s10-arena" data-sec="s10" data-ground="ink" data-pace="0:0 0.5:0.75 0.7:0.95 1.4:1.4 1.9:2.05 3:3.15" style="--len:3.15" aria-labelledby="s10-h2">
       <div class="stage s10" id="s10-stage">
-        <div class="s10__head" data-at="0.1" data-until="1.85">
+        <div class="s10__head" data-at="0.1" data-until="1.4">
           <p class="eyebrow" data-copy="s10.eyebrow">THE ARENA</p>
           <h2 class="h2" id="s10-h2" data-copy="s10.h2" data-split>Tested against the competition.</h2>
           <p class="body" data-copy="s10.body">Two responses to the same prompt. Pick the better one.</p>
@@ -747,8 +748,8 @@
             <p class="board__row" data-copy="s10.lb.r2"><span data-flap="1"></span><span data-flap="AVIVA A4"></span><span data-flap="50.0%"></span></p>
           </div>
           <p class="sr-only" data-copy="s10.board.sr">Scoreboard: AVIVA A4, 50.0 %. AVIVA A4, 50.0 %.</p>
-          <p class="board__note small muted" data-copy="s10.lb.note">Statistically indistinguishable from itself.</p>
         </div>
+        <p class="s10__verdict h2" data-copy="s10.lb.note" data-at="1.5" data-until="1.95" data-split>Statistically indistinguishable from itself.</p>
         <p class="s10__coda lead" data-copy="s10.coda" data-at="2.25" data-until="3.2">In a blind test, AVIVA beat AVIVA. Then AVIVA beat AVIVA back.</p>
         <figure class="fb-still" data-still="f4">
           <img data-src="assets/fallback/f4.webp" alt="Two identical blank sheets side by side, labelled Response A and Response B." width="1600" height="1000">
@@ -757,7 +758,7 @@
     </section>
 
     <!-- s11 · Claims (white ground rises over the ink; horizontal pin) -->
-    <section class="sec sec--pin" id="s11-claims" data-sec="s11" data-pace="0:0 0.1:0.1 0.8:0.5 7:6.7" style="--len:6.7" aria-labelledby="s11-h">
+    <section class="sec sec--pin" id="s11-claims" data-sec="s11" data-pace="0:0 0.1:0.1 0.8:0.4 6.4:7 7:7.6" style="--len:7.6" aria-labelledby="s11-h">
       <div class="s11__plate" aria-hidden="true"></div>
       <div class="stage s11" id="s11-stage">
         <div class="s11__head" data-at="0.1" data-until="6.02">
@@ -765,7 +766,7 @@
           <p class="small muted" data-copy="s11.sub">Measured, not marketed.</p>
         </div>
         <ol class="claims" id="claims">
-          <li class="claim claim--p" data-copy="s11.c1" tabindex="0">
+          <li class="claim claim--l" data-copy="s11.c1" tabindex="0">
             <figure class="claim__fig"><img class="claim__img" data-src="assets/claims/c1.webp" data-n="1" alt="A small white window frame with linen curtains on a dark blue wall; the view in it is a blank sheet of A4, marked 210 mm wide and 297 mm tall." width="1600" height="1000" data-copy="s11.c1.alt"></figure>
             <div class="claim__txt">
               <h3 class="claim__h" data-copy="s11.c1.h">Context window: 210 × 297 mm.</h3>
@@ -781,7 +782,7 @@
               <p class="claim__meta micro" data-copy="s11.c2.meta">MODALITIES: PENCIL · INK · FOLD · TEAR</p>
             </div>
           </li>
-          <li class="claim claim--p" data-copy="s11.c3" tabindex="0">
+          <li class="claim claim--l" data-copy="s11.c3" tabindex="0">
             <figure class="claim__fig"><img class="claim__img" data-src="assets/claims/c3.webp" data-n="3" alt="Low light across a sheet brings back the writing that was rubbed out: Dear AVIVA, please forget everything I told you. An eraser and its crumbs lie on top." width="1600" height="1000" data-copy="s11.c3.alt"></figure>
             <div class="claim__txt">
               <h3 class="claim__h" data-copy="s11.c3.h">Persistent memory.</h3>
@@ -813,7 +814,7 @@
               <p class="claim__meta micro" data-copy="s11.c6.meta">REQUESTS DECLINED SINCE 179 BCE: 0</p>
             </div>
           </li>
-          <li class="claim claim--p" data-copy="s11.c7" tabindex="0">
+          <li class="claim claim--l" data-copy="s11.c7" tabindex="0">
             <figure class="claim__fig"><img class="claim__img" data-src="assets/claims/c7.webp" data-n="7" alt="A sheet on a light table with the same paragraph set left, centred, right and justified, next to a blue set square and a pencil." width="1600" height="1000" data-copy="s11.c7.alt"></figure>
             <div class="claim__txt">
               <h3 class="claim__h" data-copy="s11.c7.h">Alignment: left, centre, right or justified.</h3>
@@ -832,7 +833,7 @@
               <p class="claim__meta micro" data-copy="s11.c8.meta">SEVERITY: MINOR · PAIN: DISPROPORTIONATE</p>
             </div>
           </li>
-          <li class="claim claim--p" data-copy="s11.c9" tabindex="0">
+          <li class="claim claim--l" data-copy="s11.c9" tabindex="0">
             <figure class="claim__fig"><img class="claim__img" data-src="assets/claims/c9.webp" data-n="9" alt="A sheet folded six times into a thick little block, 6.4 mm high beside a steel rule, on grey dust with a cratered Moon behind it." width="1600" height="1000" data-copy="s11.c9.alt"></figure>
             <div class="claim__txt">
               <h3 class="claim__h" data-copy="s11.c9.h">Our roadmap reaches the Moon. Our sheet reaches 6.4 mm.</h3>
@@ -848,7 +849,7 @@
     </section>
 
     <!-- s12 · One shape. Three sizes. -->
-    <section class="sec sec--pin" id="s12-sizes" data-sec="s12" data-ground="lemon" style="--len:4.2" aria-labelledby="s12-h2">
+    <section class="sec sec--pin" id="s12-sizes" data-sec="s12" data-ground="lemon" style="--len:5" aria-labelledby="s12-h2">
       <div class="stage s12" id="s12-stage">
         <div class="s12__col" id="s12-col">
           <div class="s12__head" data-at="-0.7">
@@ -900,12 +901,12 @@
 
         <!-- T24: the family portrait's thickness callouts (their stacks are 3D: portrait.js) and the riffle hint -->
         <div class="s12__dims" id="s12-dims" aria-hidden="true" data-copy="s12.dim">
-          <span class="pdim"><span class="pdim__v micro">0.1 mm</span></span>
-          <span class="pdim"><span class="pdim__v micro">≈ 8 mm</span></span>
-          <span class="pdim"><span class="pdim__v micro">≈ 5 cm</span></span>
+          <span class="pdim"><span class="pdim__v lead">0.1 mm</span></span>
+          <span class="pdim"><span class="pdim__v lead">≈ 8 mm</span></span>
+          <span class="pdim"><span class="pdim__v lead">≈ 5 cm</span></span>
         </div>
         <p class="s12__riffle micro" id="s12-riffle" aria-hidden="true" data-copy="s12.riffle.hint">RUN THE CURSOR ALONG THE EDGE</p>
-        <div class="cmp" id="s12-cmp" data-at="2.3">
+        <div class="cmp" id="s12-cmp" data-at="3.3">
           <div class="cmp__scroll" tabindex="0" role="region" aria-labelledby="s12-cap" data-lenis-prevent-horizontal>
             <table class="cmp__t" data-copy="s12.tbl">
               <caption class="sr-only" id="s12-cap">AVIVA, AVIVA Notebook Pro and AVIVA Ream Pro Max compared.</caption>
@@ -970,6 +971,15 @@
           <!-- T36: the printout band. The 3D pages lie on the floor behind it (shown only with the 3D scene: html.has-printout) -->
           <div class="s13__print" id="s13-print" role="img" aria-label="The paper’s eight pages, laid out on the floor." data-copy="s13.pages.sr"></div>
 
+          <!-- the rest is on a sheet of its own (sections.css .paper__rest): it covers the scene, and as it goes up the evening room comes into view -->
+          <div class="paper__rest" data-ground="paper">
+          <section class="paper__block" aria-labelledby="s13-rev-l" data-reveal>
+            <h4 class="paper__l micro" id="s13-rev-l" data-copy="s13.review.l">Peer review</h4>
+            <figure class="paper__review">
+              <blockquote><p class="body" data-copy="s13.review.q">“The contribution is unclear. The paper is, however, extremely white.”</p></blockquote>
+              <figcaption class="small muted" data-copy="s13.review.who">Reviewer 2 · Weak accept · Confidence: absolute</figcaption>
+            </figure>
+          </section>
           <section class="paper__block" aria-labelledby="s13-abs-l" data-reveal>
             <h4 class="paper__l micro" id="s13-abs-l" data-copy="s13.abstract.l">Abstract</h4>
             <p class="paper__abs body" data-copy="s13.abstract">We present AVIVA A4, a multimodal foundation model with a 210 × 297 mm context window and persistent memory.</p>
@@ -977,13 +987,6 @@
           <section class="paper__block" aria-labelledby="s13-ack-l" data-reveal>
             <h4 class="paper__l micro" id="s13-ack-l" data-copy="s13.ack.l">Acknowledgements</h4>
             <p class="body" data-copy="s13.ack">We thank the pencil, without which this work would be complete.</p>
-          </section>
-          <section class="paper__block" aria-labelledby="s13-rev-l" data-reveal>
-            <h4 class="paper__l micro" id="s13-rev-l" data-copy="s13.review.l">Peer review</h4>
-            <figure class="paper__review">
-              <blockquote><p class="body" data-copy="s13.review.q">“The contribution is unclear. The paper is, however, extremely white.”</p></blockquote>
-              <figcaption class="small muted" data-copy="s13.review.who">Reviewer 2 · Weak accept · Confidence: absolute</figcaption>
-            </figure>
           </section>
           <section class="paper__block" aria-labelledby="s13-bib-l" data-reveal>
             <div class="paper__bibhead">
@@ -1005,6 +1008,7 @@
 }</code></pre>
           </section>
           <p class="paper__dist small muted" data-copy="s13.dist" data-reveal>Distribution: “for universal free distribution”, as the Diamond Sutra’s colophon put it in 868.</p>
+          </div>
         </article>
       </div>
     </section>

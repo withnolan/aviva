@@ -342,7 +342,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || cur.key === 's07b' || cur.key === 's10' || (cur.key === 's11' && cur.raw < 0) || (cur.key === 's12' && cur.p > 2.2) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
     // page content that scrolls under the nav: the s11 cards lifting away, the s12 table
-    navEl && navEl.classList.toggle('is-backed', (s11.raw > 6 && s11.raw < 7.1) || (s12.raw > 3 && s12.raw < s12.len + 0.1));
+    navEl && navEl.classList.toggle('is-backed', (s11.raw > 6 && s11.raw < 7.1) || (s12.raw > s12.len - 1 && s12.raw < s12.len + 0.1));
     setHint(late || root.classList.contains('is-loading') ? 'off' : moving ? 'dim' : 'on');
     hero();
     sections();
@@ -492,18 +492,19 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       const p = s12.p;
       setVar(s12col, '--colY', (-seg(p, 2.3, 2.9) * vh * 0.22).toFixed(1));
       setVar(s12col, '--colO', (1 - seg(p, 2.3, 2.75)).toFixed(3));
-      setVar(s12cmp, '--cmpY', (-seg(p, 2.3, 3.0) * vh * 0.52).toFixed(1));   // T24: it stops below the family portrait
+      const h = s12cmp ? s12cmp.offsetHeight : 0, nav = 64;                     // all of the table, between the menu and the foot of the window
+      setVar(s12cmp, '--cmpY', (-seg(p, vw <= 600 ? 2.3 : 3.35, 3.9) * (vh - Math.max(nav, (vh + nav - h) / 2))).toFixed(1));
       // T24: the thickness callouts follow their stacks; the chosen model's reads darker; the riffle hint by the ream
-      const P = world && world.ctx && world.ctx.port, on = !!(P && P.on && p > 2.62 && p < 3.5), gone = Math.max(0, p - 3) * vh;
+      const P = world && world.ctx && world.ctx.port, on = !!(P && P.on && p > 2.75 && p < 3.45);
       const selI = { base: 0, pro: 1, max: 2 }[E.size.model] ?? 0;
       pdims.forEach((el, i) => {
-        if (on) { setVar(el, '--x', P.dom[i].x.toFixed(1)); setVar(el, '--y', (P.dom[i].y + gone).toFixed(1)); }
+        if (on) { setVar(el, '--x', P.dom[i].x.toFixed(1)); setVar(el, '--y', P.dom[i].y.toFixed(1)); }
         if (on !== el.__on) { el.__on = on; el.classList.toggle('is-in', on); }
         const sel = i === selI; if (sel !== el.__sel) { el.__sel = sel; el.classList.toggle('is-sel', sel); }
       });
       if (riffleHint) {
         const hon = on && !reduce && E.pointer.on && !E.cues.riffled;
-        if (hon) { setVar(riffleHint, '--x', P.hint.x.toFixed(1)); setVar(riffleHint, '--y', (P.hint.y + gone).toFixed(1)); }
+        if (hon) { setVar(riffleHint, '--x', P.hint.x.toFixed(1)); setVar(riffleHint, '--y', P.hint.y.toFixed(1)); }
         if (hon !== riffleHint.__on) { riffleHint.__on = hon; riffleHint.classList.toggle('is-in', hon); }
         if (P && P.rk > 0.6) E.cues.riffled = true;          // once riffled, the hint has done its job
       }

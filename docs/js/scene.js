@@ -89,11 +89,21 @@ export function createStage(canvas, { tier = 2, onLost, onRestored } = {}) {
     return true;
   }
 
+  /** a closer look: the picture z times larger, about the point (x, y) of the window (0..1). Returns [1/z, ox, oy] for what is drawn straight
+   *  to the screen (theatre.js, curtain.js): a point there shows what is at (point / z + o) in the whole picture */
+  const WHOLE = [1, 0, 0];
+  function lens(z, x, y) {
+    if (z < 1.0005) { if (camera.view && camera.view.enabled) camera.clearViewOffset(); return WHOLE; }
+    const k = 1 / z, l = x * (1 - k), t = y * (1 - k);
+    camera.setViewOffset(size.w, size.h, l * size.w, t * size.h, k * size.w, k * size.h);
+    return [k, 2 * l + k - 1, 1 - k - 2 * t];
+  }
+
   const canvasEl = renderer.domElement;
   canvasEl.addEventListener('webglcontextlost', (e) => { e.preventDefault(); onLost && onLost(); }, false);
   canvasEl.addEventListener('webglcontextrestored', () => { onRestored && onRestored(); }, false);
 
-  return { renderer, scene, camera, rig, size, applyRig, screenPlace, screenToWorld, screenQuat, toScreen, resize, lowerDpr, maxDpr };
+  return { renderer, scene, camera, rig, size, applyRig, screenPlace, screenToWorld, screenQuat, toScreen, lens, resize, lowerDpr, maxDpr };
 }
 
 /** Hero framing (s01): the floor print spans `frac` of the viewport width; the sheet lands at (50 %, 55 %).

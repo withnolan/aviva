@@ -1,7 +1,8 @@
-"""s03, the desk: seen from the writer's chair, at night, one lamp on. desk.py <out.png> [--light=lamp|shade|uv] [--w= --spp= --beauty=1]
+"""s03, the desk: seen from the writer's chair, at night, one lamp on. desk.py <out.png> [--light=lamp|shade|uv] [--w= --spp= --beauty=1 --under=<the picture>]
 Desk space (docs/js/desk.js): the live sheet's own frame: origin = its centre on the desk, x right, y up the page, z up from the desk.
 Lights: lamp (the evening) | shade (the same without the lamp: shown where live things cast shadows) | uv (the blacklight; the writing
-on the desk appears), taken from the coda's eye."""
+on the desk appears), taken from the coda's eye.
+--under: only the wood where the sheet lies, without the sheet, set into the finished picture: it is seen when the sheet leaves."""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 import numpy as np
@@ -258,5 +259,13 @@ X, B, T = (0.62, -0.29, 0.29); hh = T - B; H = round(W * hh / (2 * X))
 sheet = mesh('sheet', [P_(-0.105, -0.1485, 0.0004), P_(0.105, -0.1485, 0.0004), P_(0.105, 0.1485, 0.0004), P_(-0.105, 0.1485, 0.0004)], [(0, 1, 2, 3)], paper_); sheet.visible_camera = False     # unseen, but its glow lies on the desk
 if arg('beauty', 0): X, B, T = math.tan(math.radians(15)) * 1536 / 730, -math.tan(math.radians(15)), math.tan(math.radians(15)); hh = T - B; H = round(W * 730 / 1536); sheet.visible_camera = True
 cam = camera(E, E + f, 2 * math.degrees(math.atan(hh / 2)), 2 * X / hh, dof=d, fstop=arg('f', 5.0)); cam.data.shift_y = (T + B) / 2 / hh
+under = arg('under', '')
+if under:
+    from bpy_extras.object_utils import world_to_camera_view
+    bpy.context.view_layer.update(); q = [world_to_camera_view(s, cam, v.co) for v in sheet.data.vertices]; sheet.hide_render = True; r = s.render; r.use_border = True; m = 12 / W
+    r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = min(c.x for c in q) - m, max(c.x for c in q) + m, min(c.y for c in q) - m, max(c.y for c in q) + m
 render(out, W, H, SPP, exposure=arg('ev', 0.0))
+if under:
+    a, b = Image.open(under).convert('RGB'), Image.open(out).convert('RGB'); assert a.size == b.size; k = Image.new('L', a.size); ImageDraw.Draw(k).polygon([(c.x * W, (1 - c.y) * H) for c in q], fill=255)
+    a.paste(b, mask=k.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.5))); a.save(out)
 print('size', W, H, 'eye', tuple(round(v, 5) for v in E))

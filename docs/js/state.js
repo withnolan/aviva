@@ -58,6 +58,8 @@ const ENUMS = [
   ['A.curlCorner', 'tr'], ['A.paintFace', -1], ['T.line', 0], ['D.mode', 'none'], ['ground', 'paper'], ['scene', 'stage'],
   // generation of the sheet on screen: a new value means "a different sheet", so its springs snap (no flight)
   ['A.gen', ''], ['B.gen', ''],
+  // a cut: a new value means that the picture behind changes at once, out of sight (s13's page covers it): camera and lights snap
+  ['cut', ''],
 ];
 
 // Presence channels: a section that does not claim one implicitly claims its default, so a sheet owned by one
@@ -150,6 +152,8 @@ export class Springs {
       if (this.gens[X] !== undefined && this.gens[X] !== gv) this.snap(X + '.');
       this.gens[X] = gv;
     }
+    const cv = s.enum('cut'), cut = this.cut !== undefined && this.cut !== cv; this.cut = cv;
+    if (cut) { this.snap('shot.'); this.snap('pr.'); this.lights.clear(); for (const [n, w] of s.lightW) this.lights.set(n, w); }
     const h = Math.min(dt, 0.5);                  // slow frames still advance in real time (sub-stepped below)
     const sub = Math.max(1, Math.ceil(h / (1 / 120)));
     const k = h / sub;

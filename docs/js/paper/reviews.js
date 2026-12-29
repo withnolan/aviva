@@ -17,6 +17,7 @@
 // Options: { spread: 0.75 (m, the outer standees' x), depth: -0.5 (z of the inner ones), curve: 0.15, scale: 1, base }
 // Cost: 30 draw calls (per standee: print, white card + foot, cone, pool, tent card), no scene lights, 6 textures (~0.7 MB).
 import * as THREE from 'three';
+import { fileTexture } from './textures.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const REVIEWERS = [
@@ -50,7 +51,8 @@ function tentTexture(name, dogEar) {
     x.beginPath(); x.moveTo(cx, cy + sy * k); x.lineTo(cx, cy); x.lineTo(cx + sx * k, cy); x.stroke();
   }
   x.fillStyle = '#2a2926'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.font = `500 ${name.length > 14 ? 30 : 36}px "Hanken Grotesk", "DM Mono", Arial, sans-serif`; x.fillText(name.split('').join(String.fromCharCode(8202)), W / 2, H / 2);
+  const say = name.split('').join(String.fromCharCode(8202)), at = (px) => { x.font = `500 ${px}px "Hanken Grotesk", "DM Mono", Arial, sans-serif`; return x.measureText(say).width; };
+  at(Math.min(76, 76 * (W - 2 * m - 40) / at(76))); x.fillText(say, W / 2, H / 2 + 4);                          // as large as the card is wide
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
@@ -58,13 +60,13 @@ export class ReviewSet {
   constructor(sys, { spread = 0.75, depth = -0.5, curve = 0.15, scale = 1, base = new URL('../../assets/illustrations/standees/', import.meta.url).href } = {}) {
     this.sys = sys; this.object = new THREE.Group(); this.object.name = 'paper.reviews';
     this.standees = []; this._look = null; this._focus = -1;
-    const loader = new THREE.TextureLoader(), loads = [];
+    const loads = [];
     const xs = [-spread, -spread * 0.66, -spread * 0.33, spread * 0.33, spread * 0.66, spread];
     const pool = radial([[0, 'rgba(255,236,205,0.85)'], [0.35, 'rgba(255,226,190,0.42)'], [0.75, 'rgba(255,215,175,0.08)'], [1, 'rgba(255,210,170,0)']]);
     REVIEWERS.forEach((R, i) => {
       const x = xs[i], z = depth + curve * (x / spread) ** 2, h = R.h * scale;
-      const tex = loader.load(base + R.key + '.webp'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-      loads.push(new Promise((res) => { const t0 = tex; const chk = () => (t0.image && t0.image.width ? res() : setTimeout(chk, 50)); chk(); }));
+      const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      loads.push(fileTexture(base + R.key + '.webp', tex).catch(() => {}));
       const g = new THREE.Group(); g.position.set(x, 0, z);
       const yaw0 = Math.atan2(-x, 1.6 - z);                    // face the room's front, a little inward
       g.rotation.y = yaw0;
@@ -74,7 +76,7 @@ export class ReviewSet {
       const spot = (sh) => {
         sh.uniforms.uLit = lit;
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLit;')
-          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.93, 0.82) * uLit * 0.75 * (0.55 + 0.45 * vMapUv.y);');
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.93, 0.82) * uLit * 0.44 * (0.55 + 0.45 * vMapUv.y);');
       };
       const front = new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 0.82 }));
       front.material.onBeforeCompile = spot; front.material.customProgramCacheKey = () => 'aviva-standee-front';
@@ -98,15 +100,15 @@ export class ReviewSet {
       const poolM = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.42).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pool, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.3 }));
       poolM.position.set(x, 0.0012, z + 0.06); poolM.renderOrder = 4;
       // the tent card on the floor in front: two leaning faces (an A-frame), the name on the front
-      const tw = 0.085, th = 0.05, lean = 0.32;
+      const tw = 0.150, th = 0.088, lean = 0.32;
       const e = th * Math.sin(lean), face = () => new THREE.PlaneGeometry(tw, th).translate(0, th / 2, 0).rotateX(-lean).translate(0, 0, e);
       const tentGeo = mergeGeometries([face(), face().rotateY(Math.PI)]);   // an A-frame: front and back faces meet at the top
       const tent = new THREE.Mesh(tentGeo, new THREE.MeshStandardMaterial({ map: tentTexture(R.name, R.dogEar), roughness: 0.85, side: THREE.DoubleSide }));
       tent.material.onBeforeCompile = (sh) => { sh.uniforms.uLit = lit; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLit;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.93, 0.82) * uLit * 0.5;'); };
       tent.material.customProgramCacheKey = () => 'aviva-tent';
-      tent.position.set(x * 0.92, 0, z + 0.17); tent.rotation.y = yaw0;
+      tent.position.set(x * 0.92, 0, z + 0.20); tent.rotation.y = yaw0;
       if (R.dogEar) {   // the dog-eared corner: a small triangle folded over the face's top right
-        const d = 0.016, tri = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(tw / 2, th, 0.0006), new THREE.Vector3(tw / 2 - d, th, 0.0006), new THREE.Vector3(tw / 2, th - d, 0.0006)]);
+        const d = 0.028, tri = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(tw / 2, th, 0.0006), new THREE.Vector3(tw / 2 - d, th, 0.0006), new THREE.Vector3(tw / 2, th - d, 0.0006)]);
         tri.computeVertexNormals(); const ear = new THREE.Mesh(tri.rotateX(-lean).translate(0, 0, e), new THREE.MeshStandardMaterial({ color: '#e4e1d9', roughness: 0.9, side: THREE.DoubleSide }));
         tent.add(ear);
       }
@@ -119,8 +121,8 @@ export class ReviewSet {
   _apply() {
     for (const s of this.standees) {
       s.lit.value = 0.08 + 0.92 * s.light;
-      s.cone.material.uniforms.uK.value = 0.55 * s.light * s.light; s.cone.visible = s.light > 0.05;   // dimmed cones all but vanish
-      s.pool.material.opacity = 0.42 * s.light;
+      s.cone.material.uniforms.uK.value = 0.38 * s.light * s.light; s.cone.visible = s.light > 0.05;   // dimmed cones all but vanish
+      s.pool.material.opacity = 0.24 * s.light;
     }
   }
   /** the standees turn to face this point (arena-style springs, clamped to +-0.6 rad from their rest pose); null: rest */

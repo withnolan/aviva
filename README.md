@@ -14,7 +14,7 @@ The whole project was planned, written, designed and built by a team of AI agent
 
 ## Status
 
-Finished, and made for a desktop browser. How it was made, step by step, is in [`work/PROGRESS.md`](work/PROGRESS.md) and [`work/decisions.md`](work/decisions.md). Outside reviews by a fresh AI juror scored it 6.5 and then 7 out of 10, against 8.8 and 9 for ORYZO; the fixes from the second review were made afterwards and have not been scored.
+Finished, and made for a desktop browser. How it was made, step by step, is in [`work/PROGRESS.md`](work/PROGRESS.md) and [`work/decisions.md`](work/decisions.md). Outside reviews by a fresh AI juror scored it 6.5, 7 and then 7.5 out of 10, against 8.8, 9 and 9 for ORYZO; the fixes from the third review were made afterwards and have not been scored.
 
 ## What's on the page
 
@@ -27,8 +27,9 @@ One sheet of paper, rendered live in WebGL, scrolled through about 60 screens:
 - **Outputs:** 4.99 g painted on a sunny wall, then a washing line of finished outputs, from noon to dusk: a plane, a boat, a fan, five paper people and a museum frame.
 - **Distillation:** folded in half on a blueprint, then torn into A5 and A6. Below A6, it is confetti.
 - **Release notes:** printed on a dot-matrix printer in an office with the blinds down; your cursor becomes a lamp that reveals the watermark.
+- **Materials:** a magnifying glass over real paper fibres, and some fine print to find with it.
 - **The Bleed:** one drop of ink falls and throws up a crown that stands still in the air when you stop scrolling, so your cursor can walk round it. It soaks away along the fibres, and then the camera dives into the drop.
-- **Machine unlearning:** blank sheets go into a shredder and come out as an endless fall of paper strips that your cursor parts.
+- **Machine unlearning:** the page that says "It can also forget." goes into a shredder, and comes out as an endless fall of paper strips that your cursor parts.
 - **Afterlife, reviews and the arena:** a velvet curtain opens on the recycling generations, then paper reviewers, and a boxing ring where AVIVA meets AVIVA in front of a hall full of origami cranes.
 - **Claims, lineup and paper:** nine staged photographs that develop as they arrive, the AVIVA / Notebook Pro / Ream Pro Max lineup, each on its own colour, with a PRINT button that prints the product (one blank page), and the research paper.
 - **Ending:** a wire bin in the last sunlight, in the room of the opening, where the sheet you tore comes down as confetti; then a birch wood at sunrise, where the sheet folds itself into a plane, circles past you and leaves with a flock.

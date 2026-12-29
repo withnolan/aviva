@@ -3,8 +3,9 @@
 // camera can move around it. Used by gallery.js (s01), bench.js (s02) and desk.js (s03).
 import * as THREE from 'three';
 import { paperShadowChunk } from './paper/material.js';
+import { fileTexture } from './paper/textures.js';
 
-const DEG = Math.PI / 180, loader = new THREE.TextureLoader();
+const DEG = Math.PI / 180;
 const GRAIN = 'float photoGrain(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }\n';   // hides the bands in dark gradients
 
 /** the matrix of the camera that took a picture: eye (m), pitch (deg), its frame as tangents (left/right x, bottom, top) */
@@ -14,7 +15,7 @@ export function plateView({ eye, pitch = 0, x, bottom, top }) {
 }
 
 /** a picture from assets/sets/; its display values go straight to the canvas */
-export const picture = (name) => loader.loadAsync('assets/sets/' + name + '.webp').then((t) => {
+export const picture = (name) => fileTexture('assets/sets/' + name + '.webp').then((t) => {
   t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4;
   return t;
 });

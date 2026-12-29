@@ -14,5 +14,7 @@ async function run(name, { q = '?tier=2', opt = {}, block = false, wheel = false
   const had = s.seen.some((c) => /has-pages/.test(c)), drawn = s.seen.some((c) => /is-on/.test(c)); console.log(name, { ms, had, drawn, on: s.on, l1: s.l1, errors: e });
   assert(!e.length && !s.on && s.l1 && had === want.had && drawn === want.drawn, name); await p.close(); return ms;
 }
-const [full, quick] = await Promise.all([run('pages', {}, { had: true, drawn: true }), run('a wheel turn', { wheel: true }, { had: true, drawn: true }), run('no worker', { block: true, q: '?tier=1' }, { had: true, drawn: false }), run('calm', { opt: { reducedMotion: 'reduce' }, q: '?tier=1' }, { had: false, drawn: false })]);
+// one after another: with several pages sharing a processor the site is ready before the first sheet is drawn
+const full = await run('pages', {}, { had: true, drawn: true }), quick = await run('a wheel turn', { wheel: true }, { had: true, drawn: true });
+await run('no worker', { block: true, q: '?tier=1' }, { had: true, drawn: false }); await run('calm', { opt: { reducedMotion: 'reduce' }, q: '?tier=1' }, { had: false, drawn: false });
 console.log('ok', { full, quick }); await b.close();

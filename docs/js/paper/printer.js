@@ -137,14 +137,14 @@ export class Printer {
     // the printed lines: u_i = lead + i * spacing (only those already past the head are inked: u <= F + a hair)
     this.entries.forEach((en, i) => {
       const u = this.lead + i * this.spacing; if (u < bottom - 0.03 || u > top + 0.03) return;
-      this._pins(x, en.text || '', (MARGIN + 0.012) * k, Y(u) - (en.title ? 0.0105 * k : 0));
+      this._pins(x, en.text || '', (MARGIN + 0.012) * k, Y(u) - (en.title ? 0.0112 * k : 0), 12);
       if (en.title) this._pins(x, en.title, (MARGIN + 0.012) * k, Y(u), 13);
       if (en.image && en.image.width) this._dither(x, en.image, (W - MARGIN - 0.055) * k, Y(u) - 0.026 * k, 0.045 * k, 0.04 * k);
     });
     this.texture.needsUpdate = true;
   }
-  _pins(x, text, px, py, size = 9) {
-    // rasterise the line at 9 px (a 9-pin head; 13 for a title, printed in two passes), threshold it to 1 bit, and stamp each pin as a round dot, twice, half a pin
+  _pins(x, text, px, py, size) {
+    // rasterise the line at 12 px (13 for a title: a 9-pin head prints either in two passes), threshold it to 1 bit, and stamp each pin as a round dot, twice, half a pin
     // apart (the head's emphasized mode: a fresh ribbon, double strikes), so the strokes stay dark at the camera's distance
     const c = this._rc || (this._rc = document.createElement('canvas')); c.width = 640; const hh = c.height = Math.round(size * 1.34);
     const r = c.getContext('2d', { willReadFrequently: true }); r.clearRect(0, 0, 640, hh); r.fillStyle = '#000'; r.font = 'bold ' + size + 'px "DM Mono", ui-monospace, monospace'; r.textBaseline = 'top'; r.fillText(text, 0, 1);
