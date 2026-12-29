@@ -35,6 +35,7 @@
 }
 .nav > * { pointer-events: auto; }
 .nav > * { text-shadow: 0 0 5px var(--ground), 0 0 14px var(--ground), 0 0 14px var(--ground); }      /* legible over whatever passes behind it */
+.nav.is-paged > :first-child { --ground: var(--color-paper); }
 /* the ground fades in behind the nav while page content scrolls under it (ui.js .is-backed) */
 .nav::before {
   content: ""; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none;

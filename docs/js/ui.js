@@ -209,7 +209,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   const claims = $('#claims'), plate = $('.s11__plate');
   const claimsCtl = createClaims({ scroll: S, reduce: () => reduce });     // T23: the darkroom develop, 2.5D, captions, focus
   createDeckle(document.getElementById('s15-footer'), { reduce });   // T39: the page ends on a paper edge
-  const s12col = $('#s12-col'), s12cmp = $('#s12-cmp'), pdims = [...document.querySelectorAll('#s12-dims .pdim')], riffleHint = $('#s12-riffle');
+  const s12col = $('#s12-col'), s12cmp = $('#s12-cmp'), stage12 = $('#s12-stage'), s12tier = $('#s12-tier'), stage11 = $('#s11-stage'), pdims = [...document.querySelectorAll('#s12-dims .pdim')], riffleHint = $('#s12-riffle'), blank = copy('s12.leaf.what').split('|');
   const cues = $$('#changelog [data-cue]').map((el) => ({ el, cue: el.dataset.cue, y: 0 }));
   // T27/T28: the entries' centres (the one at the viewport's centre is the one at the print head), the head's label, the
   // lamp hint; with the printer live, the strip carries the list (the DOM list stays for screen readers)
@@ -255,7 +255,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
   const NS = 'http://www.w3.org/2000/svg';
   const pathMain = svg ? document.createElementNS(NS, 'path') : null, pathExt = svg ? document.createElementNS(NS, 'path') : null;
   if (svg) { pathExt.setAttribute('class', 'is-faint'); svg.append(pathExt, pathMain); }
-  const DIMS = { A5: ['148 mm', '210 mm'], A4: ['210 mm', '297 mm'], A3: ['297 mm', '420 mm'] };
+  const DIMS = ['210 mm', '297 mm'];
   function placeLab(el, x, y, on, rot = 0) {
     if (!el) return;
     if (on) el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)${rot ? ` rotate(${rot}deg)` : ''}`;
@@ -288,7 +288,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       const big = Math.abs(P[1].x - P[0].x) > 60;
       if (big) {
         w = dimLine(P[0], P[1], c, 26, parts, ext);              // top edge: the width
-        h = dimLine(P[1], P[2], c, 26, parts, ext);              // right edge: the height
+        h = mode === 'size' ? dimLine(P[3], P[0], c, 26, parts, ext) : dimLine(P[1], P[2], c, 26, parts, ext);              // the height: on the right, or where the line-up's text is not
         const bot = { x: (P[2].x + P[3].x) / 2, y: Math.max(P[2].y, P[3].y) };
         if (mode === 'a4') ratio = { x: bot.x, y: bot.y + 30 };
         if (mode === 'fold') { fold = h; foldLab = { x: bot.x, y: bot.y + 30 }; h = null; }
@@ -296,10 +296,8 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     }
     pathMain.setAttribute('d', parts.join(''));
     pathExt.setAttribute('d', ext.join(''));
-    const size = world.sizeChoice ? world.sizeChoice() : 'A4';
-    const dset = mode === 'size' ? DIMS[size] || DIMS.A4 : DIMS.A4;
-    if (labs.w && labs.w.__t !== dset[0]) { labs.w.textContent = dset[0]; labs.w.__t = dset[0]; }
-    if (labs.h && labs.h.__t !== dset[1]) { labs.h.textContent = dset[1]; labs.h.__t = dset[1]; }
+    if (labs.w && !labs.w.__t) labs.w.textContent = labs.w.__t = DIMS[0];
+    if (labs.h && !labs.h.__t) labs.h.textContent = labs.h.__t = DIMS[1];
     placeLab(labs.w, w && w.x, w && w.y, !!w);
     placeLab(labs.h, h && h.x, h && h.y, !!h, 90);
     placeLab(labs.ratio, ratio && ratio.x, ratio && ratio.y, !!ratio);
@@ -335,12 +333,13 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       const k = grounds.keyUnder(Y, (pr * rulerH + ruler.offsetTop) / S.vh);
       if (k !== marker.__g) { marker.__g = k; if (k) marker.setAttribute('data-ground', k); else marker.removeAttribute('data-ground'); }
     }
-    ruler && ruler.classList.toggle('is-quiet', cur.key === 's10' || cur.key === 's11' || (cur.key === 's04' && cur.p > 2.9));      // the cranes, the cards and the washing line pass under it
+    ruler && ruler.classList.toggle('is-quiet', cur.key === 's10' || cur.key === 's11' || cur.key === 's12' || (cur.key === 's13' && cur.raw < 0.02) || (cur.key === 's04' && cur.p > 2.9));      // the cranes, the cards, the line-up and the washing line pass under it
     // hint: hidden in s13–s15, dimmed while moving fast or during a hand-over
-    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || cur.key === 's07b' || cur.key === 's10' || (cur.key === 's11' && cur.raw < 0) || (cur.key === 's12' && cur.p > 2.2) || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
+    const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || cur.key === 's07b' || cur.key === 's10' || (cur.key === 's11' && (cur.raw < 0 || cur.raw > 5.9)) || cur.key === 's12' || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
     // page content that scrolls under the nav: the s11 cards lifting away, the s12 table
     navEl && navEl.classList.toggle('is-backed', (s11.raw > 6 && s11.raw < 7.1) || (s12.raw > s12.len - 1 && s12.raw < s12.len + 0.1));
+    navEl && navEl.classList.toggle('is-paged', s12.raw > -0.06 && s12.raw < 2.6);        // the logo is over the dialog's white page
     setHint(late || root.classList.contains('is-loading') ? 'off' : moving ? 'dim' : 'on');
     hero();
     sections();
@@ -472,6 +471,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       });
     }
     if (near(s11) && claims) {
+      stage11.classList.toggle('is-page', s11.raw > 5.9);                          // from here it is a page of its own, and slides off the studio behind it
       const track = seg(s11.p, 0.8, 6.4, ease.linear) * claimsMax;
       setVar(claims, '--track', track.toFixed(1));
       claimsCtl.frame(track);
@@ -482,24 +482,24 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     if (near(s14) && stage14) { setVar(stage14, '--lift', (Math.max(0, s14.raw - (s14.len - 1)) * vh).toFixed(1)); stage14.classList.toggle('is-day', !!(world && world.ctx && world.ctx.wood.day)); }
     if (near(s13b)) session13b();
     if (near(s12)) {
-      const p = s12.p;
-      setVar(s12col, '--colY', (-seg(p, 2.3, 2.9) * vh * 0.22).toFixed(1));
-      setVar(s12col, '--colO', (1 - seg(p, 2.3, 2.75)).toFixed(3));
+      const p = s12.p, P = world && world.ctx && world.ctx.port, live = !!(P && P.on), sel = { base: 0, pro: 1, max: 2 }[E.size.model] ?? 0;
+      setVar(s12col, '--colX', (-104 * seg(p, 2.3, 2.85, ease.in)).toFixed(2));       // the dialog's page goes off to the left, and the studio is all yours
+      setVar(stage12, '--page', seg(p, 3.5, 3.9).toFixed(3));                            // from there the section leaves as a page of its own
       const h = s12cmp ? s12cmp.offsetHeight : 0, nav = 64;                     // all of the table, between the menu and the foot of the window
       setVar(s12cmp, '--cmpY', (-seg(p, vw <= 600 ? 2.3 : 3.35, 3.9) * (vh - Math.max(nav, (vh + nav - h) / 2))).toFixed(1));
-      // T24: the thickness callouts follow their stacks; the chosen model's reads darker; the riffle hint by the ream
-      const P = world && world.ctx && world.ctx.port, on = !!(P && P.on && p > 2.75 && p < 3.45);
-      const selI = { base: 0, pro: 1, max: 2 }[E.size.model] ?? 0;
+      if (live) setVar(s12tier, '--tx', P.side[sel].x.toFixed(1));               // the text stands beside its model, wherever the camera has it
+      // the family's thicknesses hang from their plinths; the chosen model's reads darker
+      const on = live && p > 2.8 && p < 3.45;
       pdims.forEach((el, i) => {
         if (on) { setVar(el, '--x', P.dom[i].x.toFixed(1)); setVar(el, '--y', P.dom[i].y.toFixed(1)); }
         if (on !== el.__on) { el.__on = on; el.classList.toggle('is-in', on); }
-        const sel = i === selI; if (sel !== el.__sel) { el.__sel = sel; el.classList.toggle('is-sel', sel); }
+        const s = i === sel; if (s !== el.__sel) { el.__sel = s; el.classList.toggle('is-sel', s); }
       });
-      if (riffleHint) {
-        const hon = on && !reduce && E.pointer.on && !E.cues.riffled;
-        if (hon) { setVar(riffleHint, '--x', P.hint.x.toFixed(1)); setVar(riffleHint, '--y', P.hint.y.toFixed(1)); }
+      if (riffleHint) {                                                         // over the notebook: what to do, then which leaf it is open at; over the ream: what to do, until it is done
+        const hon = live && !reduce && p < 2.3 && Math.abs(P.sel - sel) < 0.12 && (sel === 1 ? P.turned || E.pointer.on : sel === 2 && E.pointer.on && !P.riffled);
+        const say = sel === 2 ? copy('s12.riffle.hint') : !P || !P.turned ? copy('s12.leaf.hint') : copy('s12.leaf.n', { n: P.leaf, what: P.leaf === 80 ? copy('s12.leaf.end') : blank[P.leaf % blank.length] });
+        if (hon) { if (say !== riffleHint.__t) riffleHint.textContent = riffleHint.__t = say; setVar(riffleHint, '--x', P.top[sel].x.toFixed(1)); setVar(riffleHint, '--y', P.top[sel].y.toFixed(1)); }
         if (hon !== riffleHint.__on) { riffleHint.__on = hon; riffleHint.classList.toggle('is-in', hon); }
-        if (P && P.rk > 0.6) E.cues.riffled = true;          // once riffled, the hint has done its job
       }
     }
   }

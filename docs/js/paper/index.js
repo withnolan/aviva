@@ -17,7 +17,6 @@ import { buildEnvironment, createBackdrop } from './studio.js';
 import { LightRig, LIGHT_PRESETS, blendPresets } from './lights.js';
 import { ContactShadows } from './contact.js';
 import { Sheet } from './sheet.js';
-import { Stack } from './stack.js';
 import { Letters, LETTER_LAYOUT } from './letters.js';
 import { CraneCrowd } from './crowd.js';
 import { ReviewSet } from './reviews.js';
@@ -30,7 +29,7 @@ import { CreaseRelief } from './relief.js';
 import { sheetSegments } from './geometry.js';
 import * as folds from './folds.js';
 
-export { LIGHT_PRESETS, blendPresets, folds, Sheet, Stack };
+export { LIGHT_PRESETS, blendPresets, folds, Sheet };
 export { createPencil } from './pencil.js';
 export { Letters, LETTER_LAYOUT } from './letters.js';
 export { CraneCrowd } from './crowd.js';
@@ -157,8 +156,6 @@ export async function createPaperSystem(renderer, opts = {}) {
     },
     /** new sheet; options { width, height, segments:[w,h], castShadow, contact, name } */
     createSheet(o = {}) { const s = new Sheet(sys, o); sheets.add(s); return s; },
-    /** a stack that grows (s12 tiers): { max, fly, width, height, sheetThickness, seed }. See stack.js */
-    createStack(o = {}) { return new Stack(sys, o); },
     /** the hero: AVIVA in five folded sheets + the graphite "4" (letters.js; brief 10.3) */
     createLetters(o = {}) { return new Letters(sys, o); },
     /** the cranes on s10's ropes (crowd.js): applaud(), lookAt(), startle(i), land(), update(dt) */

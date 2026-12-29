@@ -143,7 +143,9 @@ html.is-drawing .stage, html.is-drawing .gl { touch-action: none; }
 .no-webgl .s13b__copy { position: static; }
 .no-webgl .s13b .fallback-line { position: static; transform: none; margin-top: var(--space-4); text-align: left; }
 .no-webgl .s10 .fb-still, .no-webgl .s12 .fb-still { display: none; }
-.no-webgl .s12 { background: url(../assets/sets/plinths.webp) 50% 12% / min(74vw, 130vh) auto no-repeat; }
+.no-webgl .s12 { background: url(../assets/sets/lineup-still.webp) 100% 74% / 67vw auto no-repeat; }
+.no-webgl .s12__tier { translate: none; left: auto; right: var(--gutter); top: 12vh; width: 58vw; }
+.no-webgl .s12__tier [data-tier] { width: auto; }
 @media (max-width: 600px), (max-aspect-ratio: 4/5) {
   .no-webgl .fb-still { width: 84vw; top: 50%; }
 }

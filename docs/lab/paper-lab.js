@@ -90,11 +90,6 @@ const STATES = {
   boathat: 'cam=-20,12,0.9&target=0,0.5,0&pos=0,0.5,0&rot=0,0,0&boat=0.4&light=card4&ground=grey',
   // s07-s09 the persistent 3 mm dot
   dotkept: 'cam=0,0,1.3&target=0,0.5,0&pos=0,0.5,0&rot=0,-12,0&dot=1&light=s08&ground=ink',
-  // decision #28: the stack that grows (s12 tiers)
-  ream: 'cam=-32,26,0.72&target=0,0.03,0&pos=0,0.5,0&stack=500,500&light=grey&ground=grey&aim=0,0.03,0',
-  notebook: 'cam=-32,26,0.72&target=0,0.01,0&pos=0,0.5,0&stack=80,80&light=grey&ground=grey&aim=0,0.01,0',
-  stackfan: 'cam=-32,26,0.8&target=0,0.06,0&pos=0,0.5,0&stack=80,500&sfan=0.55&light=grey&ground=grey&aim=0,0.04,0',
-  reamedge: 'cam=-8,6,0.16&target=0.0,0.025,0.1485&pos=0,0.5,0&stack=500,500&light=grey&ground=grey&aim=0,0.025,0.1',
   // decision #24 grounds
   edgecharcoal: 'cam=0,0,1.1&pos=0,0.5,0&rot=0,88,0&light=s02&ground=charcoal',
   turncharcoal: 'cam=0,0,1.1&pos=0,0.5,0&rot=0,-28,0&light=s02&ground=charcoal',
@@ -138,7 +133,7 @@ await paper.loadFloorPrint('../assets/logo/wordmark-floor.png').then((ok) => ok 
 const genMs = performance.now() - t0;
 
 let flockObj = null, gensObj = null, cleanupObj = null, printObj = null, objObj = null;
-let paint = null, pencilProp = null, stackObj = null, heroObj = null, heroStage = null; const letterSheets = [];
+let paint = null, pencilProp = null, heroObj = null, heroStage = null; const letterSheets = [];
 async function ensurePaint() { if (!paint) { paint = await paper.createPaint(); sheet.attachPaint(paint); } return paint; }
 
 /* ------------------------------------------------------------------ apply */
@@ -213,13 +208,6 @@ async function apply(search) {
     s.object.position.set((i - (lw.length - 1) / 2) * sp * (1 - num('lslide', 0)), P.lift, num('lz', 0));
   });
   if (lw) sheet.set({ visible: false });
-  // the stack (s12 tiers, decision #28): stack=from,to  sfan=0..1  sspread=1  sflutter=1
-  if (P.has('stack')) {
-    if (!stackObj) { stackObj = paper.createStack({ max: 500, fly: 24 }); scene.add(stackObj.object); }
-    const [from, to] = vec('stack'); stackObj.object.visible = true; stackObj.object.position.set(...vec('spos', [0, 0, 0]));
-    stackObj.set({ from, to: to ?? from, fan: num('sfan', 1), spread: num('sspread', 1), flutter: num('sflutter', 1) });
-    sheet.set({ visible: false });
-  } else if (stackObj) stackObj.object.visible = false;
   paper.contact.uniforms.uCS.value.z = lw ? 0.8 : 0.45;
   paper.lights.shadowExtent = lw ? 1.25 : 0.6;
   // the hero rest frame through the API (brief 10.3): hero=1 [hfold=0..1 for every letter, hyaw=deg turn of A/V]

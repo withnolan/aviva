@@ -607,7 +607,10 @@ Reduced motion: the horizontal translation stays (it's scroll-driven), with no h
 | `s12.sr.change` | {model} selected: {n} sheets. | visually hidden, announced on change, for 80 and 500 sheets. **Settled (Part 11):** one sheet uses `s12.sr.change.one` |
 | `s12.sr.change.one` | AVIVA selected: 1 sheet. | singular; announced when AVIVA is chosen |
 | `s12.dim` | 0.1 mm / ≈ 8 mm / ≈ 5 cm | **Part 11:** dimension callouts on the three stacks of the family portrait (R§1.3 med · derived · R§13.2) |
-| `s12.riffle.hint` | RUN THE CURSOR ALONG THE EDGE | small, beside the stack: the riffle (11.1) |
+| `turn.s04`, `turn.s06`, `turn.s14` | THIS SIDE INTENTIONALLY LEFT BLANK. / THIS SIDE AS WELL. / AND THIS ONE. IT IS A FEATURE. | small print on the back of the three pages that turn between scenes (#100) |
+| `s12.riffle.hint` | RUN THE CURSOR ALONG THE EDGE | small, over the ream: the riffle (11.1) |
+| `s12.leaf.hint` | MOVE THE CURSOR ACROSS THE PAGES | small, over the notebook, until someone turns one (#98) |
+| `s12.leaf.n` | SHEET {n} OF 80 · {what} | the same place, from then on. {what} in turn: BLANK / ALSO BLANK / STILL BLANK / BLANK, AS PROMISED; at 80 `s12.leaf.end`: THAT WAS ALL OF THEM |
 
 **Tier text** (under the dialog; it changes with the selection)
 

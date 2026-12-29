@@ -23,8 +23,10 @@ import { createInk } from './ink.js';
 import { createRing } from './ring.js';
 import { createShred } from './shred.js';
 import { createLoupe } from './loupe.js';
-import { createPortrait, createLineup } from './portrait.js';
+import { createTurn } from './turn.js';
+import { createPortrait } from './portrait.js';
 import { E, isAnimating } from './events.js';
+import { copy } from './copy.js';
 import { FEATURES, FLAGS } from './config.js';
 
 const PROFILE = FLAGS.debug;
@@ -71,12 +73,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const bench = createBench(); bench.object.position.copy(BENCH_AT); stage.scene.add(bench.object);     // s02: its pictures load in warm()
     await breathe();
     const desk = createDesk(); stage.scene.add(desk.object);                                              // s03: so do its
-    let portrait = null;                                   // s12 (T24): the family portrait, three plinths and stacks
-    try { portrait = createPortrait({ sys: paper.raw }); } catch (e) { console.warn('[aviva] portrait:', e && e.message); }
-    if (portrait) stage.scene.add(portrait.object);
-    let lineup = null;                                     // s12: the lineup's growing stack behind the hero sheet
-    try { lineup = createLineup({ sys: paper.raw }); } catch (e) { console.warn('[aviva] lineup:', e && e.message); }
-    if (lineup) stage.scene.add(lineup.object);
+    const portrait = createPortrait(); stage.scene.add(portrait.object);                                  // s12: the line-up
     await breathe();
     let gens = null;                                       // s08 (T34): the generations stage, on a lit ink floor
     try { gens = paper.raw && paper.raw.createGenerations ? paper.raw.createGenerations({ spacing: 0.26, curve: 0.12, balanceAt: [1.06, 0, 0.18] }) : null; } catch (e) { console.warn('[aviva] generations:', e && e.message); }
@@ -112,7 +109,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const springs = new Springs(state);
     springs.direct = reduced;
     const props = { wall, line: wall.line, inkBack };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, lineup, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred } });
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
     return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, curtain, eve, ink, ring, shred, loupe, portrait, gens, props, paint, state, springs, choreo };
   }
@@ -124,7 +121,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (W) stage.scene.clear();
     pinned.length = 0; pinCount = -1;
     cleanupP = null; reviewsP = null; printerP = null; s05P = null; reliefP = null; reliefRef = null; printoutP = null; printoutRef = null;
-    W = await build();
+    W = await build(); turning = null;
     await prepare();
   }
 
@@ -318,7 +315,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     try { await calm(); w.paper.ensureMacro(); } catch { /* optional: s07's fibres */ }
     for (const n of ['ink', 'loupe', 'shred', 'hall', 'gens']) await load(n);
     await built(ensureReviews); await load('ring'); await load('portrait'); await built(ensurePrintout); await load('eve'); await built(ensureCleanup); await load('wood');
-    await each(stage.scene);
+    await each(stage.scene); try { await r.compileAsync(page.scene, page.camera); } catch { /* compiles on first use */ }
     if (gone()) return false;
     try { lightsOn(); const t = w.paper.prepare(r, w.A.object, stage.camera, stage.scene); lightsRestore(); await t; } catch (e) { console.warn('[aviva] precompile:', e && e.message); }
     if (reduced || !FEATURES.paperCrumple || gone()) return false;
@@ -372,14 +369,28 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   }
   function lightsRestore() { for (const P of pinned) P.L.intensity = P.k; }
 
-  function render() {
+  const page = createTurn(); let turning = null, before = -1;                 // the page being turned (config.js TURNS); where the page was at the last frame
+  function render(t = -1) {
     const r = stage.renderer;
     lightsOn();
     W.loupe.set(E.loupe.box, E.loupe.print, stage.size);
     r.setRenderTarget(null);
     r.clear();
     r.render(stage.scene, stage.camera);
+    if (t >= 0) page.draw(r, t, stage.size.aspect, copy('turn.' + turning.b));
     lightsRestore();
+  }
+  /** a page starts to turn: its picture is the scene as it stood on screen; for a visitor who comes from below, as it will be when it lies flat again */
+  function face(T, scroll) {
+    const s = scroll.byKey(T.at), start = scroll.yOf(s, T.from) / scroll.vh, C = W.choreo;
+    if (before > start - 0.6 && before < start) render();
+    else {
+      const uv = E.uv.k; if (T.a === 's03') E.uv.k = 1;
+      scroll.place(start - 0.004); const c = scroll.byKey(T.a).gset.canvas; C.ctx.ground.setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
+      C.claim(scroll.secs, { reduce: reduced }); W.springs.snap(); C.apply(0.25); W.paper.update(stage.scene, stage.camera, 0); render();
+      E.uv.k = uv; scroll.place(scroll.Y); lastGround = ''; C.ctx.ground.copy(_gc);
+    }
+    page.take(stage.renderer);
   }
   const veilEl = canvas.parentElement && canvas.parentElement.classList.contains('gl') ? canvas.parentElement : null;
   function veil() {
@@ -406,17 +417,19 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (!printoutP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -2.5) ensurePrintout(); }
     if (scroll.changed) scrolledAt = performance.now();
     if (warmed && scroll.byKey) for (const n in SETS) if (setOf(n) && !setOf(n).loading) { const s = scroll.byKey(SETS[n]); if (s && s.raw > -1.5 && s.raw < s.len + 1) load(n); }
-    choreo.claim(scroll.secs, { reduce: reduced });
+    const T = scroll.turn, start = T !== turning; if (T && start) face(T, scroll);
+    choreo.claim(scroll.secs, { reduce: reduced }); if (start && (T || scroll.byKey(turning.at).u < turning.from)) springs.snap();      // a new scene, already standing; and the old one, as it is on the page
+    turning = T; before = scroll.Y;
     const moving = springs.step(dt);
     if (reduced && choreo.ctx.s07 !== lastS07) { if (lastS07 >= 0) veil(); lastS07 = choreo.ctx.s07; }
     const need = dirty > 0 || moving || isAnimating() || choreo.ctx.loop || scroll.changed;
     if (!need || lost) return false;
     const ta = performance.now();
-    choreo.apply(dt);
+    choreo.apply(T && start ? 0.25 : dt);
     const tb = performance.now();
     W.paper.update(stage.scene, stage.camera, dt);
     const tc = performance.now();
-    render();
+    render(T ? scroll.turnT : -1);
     const td = performance.now();
     govern(dt);
     if (PROFILE && td - ta > 150) console.log(`[aviva] slow frame: apply ${Math.round(tb - ta)} · paper.update ${Math.round(tc - tb)} · render ${Math.round(td - tc)} ms · programs ${stage.renderer.info.programs ? stage.renderer.info.programs.length : '?'}`);
@@ -515,7 +528,6 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     sheetAnchor: (k, at) => anchorOf(k === 'B' ? W.B : W.A, at),
     dimsMode: () => (W.choreo.ctx.heroOn ? W.state.enum('D.mode') : 'none'),
     dotLabel, showDotLabel(ms = 2600) { dotLabel.until = performance.now() + ms; },
-    sizeChoice: () => W.choreo.ctx.sizeChoice,
     outputs: () => W.choreo.ctx.out,
     paintFace: () => W.state.enum('A.paintFace'),
     markDirty() { dirty = Math.max(dirty, 2); },

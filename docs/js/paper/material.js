@@ -361,7 +361,6 @@ export function createPaperMaterial(uniforms, { variant = 'slab', roughness = 0.
   });
   if (variant === 'crumple') mat.defines = { PAPER_CRUMPLE: '' };
   if (variant === 'static') mat.defines = { PAPER_STATIC: '' };
-  if (instanced) mat.defines = { ...(mat.defines || {}), PAPER_INSTANCED: '' };
   mat.defines = { ...(mat.defines || {}), PAPER_COOKIE: 'paperCookie( vPaperWorld )' };
   // the PCF kernel: 16 taps by default; a hero object whose soft self-shadows fill the screen (the letters) takes more
   const taps = Math.max(4, Math.min(64, Math.round(shadowTaps)));
@@ -382,10 +381,9 @@ const DEPTH_FRAG_DISCARD = /* glsl */`
   float pxm_ = max(length(fwidth(vRest)) * 0.7071, 1e-7); float band_ = 0.0;
   if ((uTear0.w != 0.0 || uTear1.w != 0.0) && tearKeep(vRest, pxm_, band_) < 0.0) discard;
 `;
-export function createPaperDepthMaterial(uniforms, variant = 'slab', { instanced = false } = {}) {
+export function createPaperDepthMaterial(uniforms, variant = 'slab') {
   // slope-scaled offset: no self-shadow acne on a sheet lit at a raking angle
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.BasicDepthPacking, side: variant === 'slab' ? THREE.FrontSide : THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2.0, polygonOffsetUnits: 3.0 });
-  if (instanced) m.defines = { PAPER_INSTANCED: '' };
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     if (variant === 'slab') {
@@ -402,7 +400,7 @@ export function createPaperDepthMaterial(uniforms, variant = 'slab', { instanced
       .replace('#include <common>', '#include <common>\nvarying vec2 vRest;\n' + TEAR_PARS)
       .replace('void main() {', 'void main() {\n' + DEPTH_FRAG_DISCARD);
   };
-  m.customProgramCacheKey = () => 'aviva-paper-depth-' + variant + (instanced ? '-inst' : '') + '-v3';
+  m.customProgramCacheKey = () => 'aviva-paper-depth-' + variant + '-v3';
   return m;
 }
 
@@ -439,16 +437,12 @@ void main() {
   gl_FragColor = vec4(c * uContactK, m * uContactK, s, 1.0);
 }`;
 
-export function createCasterMaterial(uniforms, csUniforms, variant = 'slab', { instanced = false } = {}) {
+export function createCasterMaterial(uniforms, csUniforms, variant = 'slab') {
   const vs = variant === 'slab'
-    ? /* glsl */`${instanced ? '#define PAPER_INSTANCED\n' : ''}${VERTEX_VARYINGS}${DEFORM_PARS}${CASTER_VERT_COMMON}
+    ? /* glsl */`${VERTEX_VARYINGS}${DEFORM_PARS}${CASTER_VERT_COMMON}
 void main() {
   ${DEFORM_VERTEX}
-  #ifdef USE_INSTANCING
-  gl_Position = casterClip((modelMatrix * instanceMatrix * vec4(paperPos, 1.0)).xyz);
-  #else
   gl_Position = casterClip((modelMatrix * vec4(paperPos, 1.0)).xyz);
-  #endif
 }`
     : /* glsl */`#include <common>
 #include <morphtarget_pars_vertex>
@@ -470,17 +464,13 @@ void main() {
   return m;
 }
 
-/** contact-shadow caster for a rigid mesh (no deformation, no tear): the stack's block, props */
+/** contact-shadow caster for a rigid mesh (no deformation, no tear): props */
 export function createStaticCasterMaterial(csUniforms) {
   const m = new THREE.ShaderMaterial({
     uniforms: { ...csUniforms },
     vertexShader: /* glsl */`${CASTER_VERT_COMMON}
 void main() {
-  #ifdef USE_INSTANCING
-  gl_Position = casterClip((modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz);
-  #else
   gl_Position = casterClip((modelMatrix * vec4(position, 1.0)).xyz);
-  #endif
 }`,
     fragmentShader: /* glsl */`
 precision highp float;

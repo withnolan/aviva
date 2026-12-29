@@ -401,7 +401,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   /** show a model everywhere (dialog, tier text, table, the 3D stack via E.size.model); announce only a visitor's choice */
   function showModel(value, announce) {
     const m = MODELS[value]; if (!m || value === E.size.model) return;
-    E.size.model = value; E.size.choice = 'A4';          // the sheet stays A4: the Pro models only add sheets (the stack)
+    E.size.model = value;
     if (s12) { s12.ground0 = m.ground; s12.el.dataset.ground = m.ground; }      // each model has its own studio paper (grounds.js, wall.js)
     for (const r of radios12) r.checked = r.value === value;
     for (const t of $$('#s12-tier [data-tier]')) t.hidden = t.dataset.tier !== value;
@@ -412,12 +412,11 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     world && world.markDirty();
   }
   for (const r of radios12) r.addEventListener('change', () => { if (r.checked) { E.size.user = true; showModel(r.value, true); } });
-  // the passive preview (brief 2B s12): until the visitor picks one, scroll shows Notebook Pro at 0.8 vh, Ream Pro Max
-  // at 1.4 vh and AVIVA again at 2.0 vh; once they click, scroll never overrides their choice
+  // the passive preview: until the visitor picks one, the scroll goes along the line-up; once they click, it never overrides their choice
   E.size.preview = () => {
     if (E.size.user || !s12 || s12.w < 0.5) return;
     const p = s12.p;
-    if (p < 2.3) showModel(p < 0.8 ? 'base' : p < 1.4 ? 'pro' : p < 2.0 ? 'max' : 'base', false);
+    if (p < 2.3) showModel(p < 0.6 ? 'base' : p < 1.5 ? 'pro' : 'max', false);
   };
 
   // PRINT: a blank sheet feeds out of the dialog, then the browser's own print dialog opens with one blank A4 page (print.css)
@@ -437,7 +436,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   /* s03 coda (T10): the DARK MODE switch. Scroll turns it on at 5.4 vh; the visitor can flip it either way; it goes off
      as the coda ends (6.6 vh). The blacklight crossfades over 0.6 s (world: system.setUV) */
   const dm = $('#s03-dm'), dmV = $('#s03-dm-v'), dmSr = $('#s03-dm-sr');
-  let dmTween = null;
+  let dmTween = null, dmPage = false;
   function setDark(on, announce = true) {
     if (on === E.uv.on) return;
     E.uv.on = on;
@@ -452,9 +451,11 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   }
   if (dm) dm.addEventListener('click', () => { E.uv.user = !E.uv.on; setDark(E.uv.user); });
   E.uvFrame = () => {                                    // called each frame (frame() below)
-    const inCoda = s03 && s03.w > 0.5 && s03.p >= 5.4 && s03.p < 6.6;
+    const inCoda = s03 && s03.w > 0.5 && s03.p >= 5.4, page = !!S.turn && S.turn.a === 's03';      // then the page with it is turned: what lies under it is not in this light, and when it comes back it still is
     if (!inCoda) E.uv.user = null;
-    setDark(inCoda ? (E.uv.user ?? true) : false, inCoda);
+    setDark(inCoda ? (E.uv.user ?? true) : false, inCoda && !dmPage);
+    if (page !== dmPage && (page || inCoda)) { if (dmTween) dmTween.kill(); E.uv.k = page ? 0 : 1; }
+    dmPage = page;
   };
   magnetize(document);                                    // [data-magnetic]: the s10 votes, the s12 options
   // the mouse anywhere (the hero letters lean toward it, T6)
@@ -635,7 +636,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
       setWallSize(!(s05.w > 0.5) ? '' : s05.p >= 4.4 ? 'a4' : t.s2 > 0.9 ? 'a6' : (t.s1 > 0.9 || (s05.p > 0.85 && s05.p < 1.4)) ? 'a5' : 'a4');
       setHidden(r2, !(inBeat && t.s2 > 0.9 && !T.refused));
       setHidden(refuse, !(inBeat && T.refused));
-      if (s05.p >= 4.4 && s05.w > 0.5 && t.p1 > 0 && !E.tear.counted) {
+      if (s05.p >= (reduce ? 4.4 : 5) && s05.w > 0.5 && (t.p1 > 0 || E.tear.p1 > 0 || !reduce) && !E.tear.counted) {
         E.tear.counted = true;
         ui.consume(world.heroAnchor(), T.refused && FEATURES.confetti && !reduce ? ['scraps'] : t.s2 > 0.9 ? ['quarter', 'quarter', 'quarter', 'quarter'] : ['quarter', 'quarter']);   // T37: its pieces
       }
