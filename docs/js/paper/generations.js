@@ -13,7 +13,7 @@
 //   gens.update(dt);                              // every frame: the beam's ease and the pans hanging from it
 //
 // Ageing per generation g = 0..6: gain 1.06 -> 0.74, formation mottle 0.12 -> 0.8, translucency 0.32 -> 0.1, cockle x1 -> x4,
-// a softer, brighter cut edge. Cost: 7 light sheets (48 x 68 segments, the paper shader: 7 draws + shadows), stands 1,
+// a softer, brighter cut edge. Cost: 7 light sheets (14 x 20 segments, the paper shader: 7 draws + shadows), stands 1,
 // pools 7, balance ~6. The rig's back-light needs a wide cone to reach the whole row evenly (angle ~1.2 rad).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -97,7 +97,7 @@ export class Generations {
     })();
     for (let g = 0; g < 7; g++) {
       const x = (g - 3) * spacing, z = -curve * ((g - 3) / 3) ** 2, k = g / 6;
-      const sheet = sys.createSheet({ name: 'gen' + (g + 1), seed: 300 + g, segments: [48, 68] });
+      const sheet = sys.createSheet({ name: 'gen' + (g + 1), seed: 300 + g, segments: [14, 20] });      // all but flat
       sheet.object.position.set(x, 0.1485 + 0.013, z); sheet.object.rotation.y = -x * 0.12;
       sheet.set({ gain: 1.06 - 0.32 * k, translucency: 0.32 - 0.22 * k, cockle: 0.00045 * (1 + 3 * k), shadowRecv: 0.6 });
       sheet.uniforms.uFormP.value.z = 0.12 + 0.68 * k;                       // a cloudier formation: shorter, coarser fibres

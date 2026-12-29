@@ -164,7 +164,7 @@ export async function createPaperSystem(renderer, opts = {}) {
     /** the cranes on s10's ropes (crowd.js): applaud(), lookAt(), startle(i), land(), update(dt) */
     createCraneCrowd(perches, o = {}) { return new CraneCrowd(sys, perches, o); },
     /** the s09 office after hours (reviews.js; T19): six card standees with feet, downlights, tent cards; lookAt(), focus(i), hit() */
-    createReviewSet(o = {}) { return new ReviewSet(sys, o); },
+    createReviewSet() { return new ReviewSet(); },
     /** the s06 dot-matrix printer (printer.js; T27): fanfold strip, zig-zag pile; feed(p), setContent({ entries, spacing }) */
     createPrinter(o = {}) { return new Printer(sys, o); },
     /** the s14 flock (flock.js; T38): 24 instanced dart planes as boids; launch(from, to), avoid(x, y, z, r), update(dt) */
