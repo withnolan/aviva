@@ -369,6 +369,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     b.addEventListener('pointerenter', on); b.addEventListener('pointerleave', off); b.addEventListener('focus', on); b.addEventListener('blur', off);
   });
   const near = (s) => s && s.raw > -1.05 && s.raw < s.h + 0.05;
+  const gal04 = $('.s04__gal');
   const s14 = S.byKey('s14'), stage14 = $('#s14-stage');
   const revItems = [...document.querySelectorAll('.reviews .review')];   // T19
   let revShown = -2;
@@ -398,6 +399,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       const p = s04.p, w = vw;
       const off = o ? o.off : 7 * seg(p, 3.2, 7.6, ease.linear);
       const lineY = o ? o.lineY : 18 - 56 * seg(p, 7.6, 8);
+      if (o) setVar(gal04, '--gx', (-off * o.spacing * 0.923).toFixed(2));             // its title is painted on the wall, a little further away than the line (wall.js)
       const spacing = o ? o.spacing : (w <= 600 ? 74 : w <= 1024 ? 40 : 26);
       outputs.forEach((el, i) => {
         const x = (i - off) * spacing;

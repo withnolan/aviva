@@ -24,6 +24,7 @@ import { createRing } from './ring.js';
 import { createShred } from './shred.js';
 import { createLoupe } from './loupe.js';
 import { createTurn } from './turn.js';
+import { createHand } from './hand.js';
 import { createPortrait } from './portrait.js';
 import { E, isAnimating } from './events.js';
 import { copy } from './copy.js';
@@ -92,6 +93,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // s02: the point light the cursor slides along the 0.1 mm edge (always in the scene at intensity 0 elsewhere: the light
     // count is part of every material's program, so it never recompiles)
     const rim = new THREE.PointLight('#eef3ff', 0, 0.3, 2); rim.name = 's02.rim'; stage.scene.add(rim);
+    const hand = createHand(); stage.scene.add(hand.object);                                              // s04: whoever holds the sheet: a shadow
     const wall = createWall();                                                                           // s04: and its
     const wood = createWood(), hall = createTheatre(), curtain = createCurtain(), eve = createEvening({ paper: paper.raw, lone: A.raw }); stage.scene.add(wood.object, hall.object, curtain.object, eve.object);   // s14: the birch wood; s08, s09: the stage and its curtain; s13b: the evening room
     const ink = createInk({ fibre: paper.raw ? paper.raw.shared.uMacro : { value: null }, tooth: paper.raw ? paper.raw.shared.uTooth : { value: null } });               // s07: the drop of ink
@@ -109,7 +111,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const springs = new Springs(state);
     springs.direct = reduced;
     const props = { wall, line: wall.line, inkBack };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred } });
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred, hand } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
     return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, curtain, eve, ink, ring, shred, loupe, portrait, gens, props, paint, state, springs, choreo };
   }

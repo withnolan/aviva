@@ -48,7 +48,7 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 const PAGE_OFF = 5.96;                                      // s11: its page starts to slide off the window at 6 (ui.js gives it a ground of its own by then)
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, curtain = null, eve = null, ink = null, shred = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, curtain = null, eve = null, ink = null, shred = null, hand = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
@@ -134,6 +134,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   ctx.rimOn = 0;
   ctx.eve = { on: false, fade: 0, px: 0, py: 0 };                            // s13b's evening room (evening.js); px, py: the cursor, a little behind
   ctx.hall = { on: false, fade: 0, wash: 0, x: 0, k: 0 };                   // s08 and s09's stage (theatre.js): wash = the whole row lit (s08); x, k = the follow spot, eased
+  ctx.hand = { on: false, k: 0, open: 1, wave: 0 };                          // s04's hand (hand.js), a shadow: how near it is to the sheet, its fingers open or pinched, goodbye
   ctx.cur = { on: false, open: 0, up: 0, spot: 0, off: 0 };                  // the curtain in front of it (curtain.js): drawn aside, out of the ground, the lamp on it; off: past both sides of the window
   const CLOSED = 3.8, behind = () => !!curtain && !!ring && !ctx.M && !ctx.reduce;      // s09: the curtain has closed on the reviewers; it opens on the ring (s10)
   ctx.wood = { on: false, fade: 0, dawn: 0, px: 0, py: 0 };                  // s14's birch wood (wood.js)
@@ -232,17 +233,20 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const pan = seg(p, 2.5, 3.2), off = 7 * seg(p, 3.2, 7.6, ease.linear);
       // the sun goes down along the line; then the plaster turns into s05's blueprint with the ground
       S.many('W.', { on: ctx.reduce ? seg(p, 0, 0.12) : 1, d: LINE_D + WALL_GAP + 0.18 * seg(p, 7.6, 8), sun: off / 7 + seg(p, 7.3, 8), relief: 1 - 0.75 * seg(p, 7.3, 8), leaf: 1 - seg(p, 7.1, 7.7), grid: seg(p, 7.4, 8), text: p < 3.6 ? 1 : 0, burn: (ctx.reduce ? 0.8 : 0.3) * (1 - seg(p, 0.1, 0.7)) });
-      S.set('N.y', 50 - 100 * pan);
-      // the falling sheet (it becomes output 1 when the first peg catches it), always clear of the wall behind it
+      S.set('N.y', 50 - 100 * pan); ctx.title = p > 2.3 && p < 7.2;
+      // the falling sheet, always clear of the wall behind it. "You can hold them in one hand": from 1.3 somebody does (hand.js, a shadow), and
+      // carries it to the line, where it becomes output 1 (3.2)
+      const held = ctx.reduce || M ? 0 : seg(p, 1.28, 1.5) * (1 - seg(p, 2.9, 3.1));
       S.many('F.', {
         on: 1, size: LINE_H,
-        x: kf(p, [[0, M ? 58 : 70], [0.8, M ? 70 : 80], [1.6, M ? 42 : 53], [2.5, 46], [3.2, 50]]),   // on the right: clear of the heading
-        y: ctx.reduce ? kf(p, [[0, 37], [3.2, 37]]) : kf(p, [[0, -30], [0.8, 40], [1.6, 52], [2.5, 70], [3.05, 45], [3.2, 44]]),
-        dz: kf(p, [[0, 0.16], [0.8, 0.18], [1.6, 0.12], [2.3, 0.08], [3.05, 0.06], [3.2, 0]]),      // the line rises behind it, up to its top edge
-        rx: ctx.reduce ? 0 : kf(p, [[0, -25], [0.8, 18], [1.6, -20], [2.5, 12], [3.2, 0]]),
-        ry: ctx.reduce ? 0 : kf(p, [[0, -30], [0.8, 24], [1.6, -26], [2.5, 10], [3.2, 0]]),
-        rz: ctx.reduce ? 0 : kf(p, [[0, 14], [0.8, -12], [1.6, 10], [2.5, -6], [3.2, 0]]),
+        x: kf(p, [[0, M ? 58 : 70], [0.8, M ? 70 : 78], [1.34, M ? 42 : 50], [2.4, 48], [3.2, 50]]),   // on the right: clear of the heading
+        y: ctx.reduce ? kf(p, [[0, 37], [3.2, 37]]) : kf(p, [[0, -30], [0.8, 36], [1.34, 47], [2.4, 46], [3.05, 45], [3.2, 44]]),
+        dz: kf(p, [[0, 0.16], [0.8, 0.18], [1.34, 0.12], [2.3, 0.10], [3.05, 0.06], [3.2, 0]]),      // the line rises behind it, up to its top edge
+        rx: ctx.reduce ? 0 : kf(p, [[0, -25], [0.8, 18], [1.34, -4], [3.2, 0]]),
+        ry: ctx.reduce ? 0 : kf(p, [[0, -30], [0.8, 24], [1.34, -14], [2.2, 8], [3.2, 0]]),
+        rz: ctx.reduce ? 0 : kf(p, [[0, 14], [0.8, -12], [1.34, 5], [1.6, -3], [2.4, 2], [3.2, 0]]) + 1.5 * held * Math.sin(E.time * 1.15),
       });
+      Object.assign(ctx.hand, { on: !ctx.reduce && !M && p > 0.9 && p < 3.7, k: seg(p, 0.92, 1.32, ease.out) * (1 - seg(p, 3.2, 3.66, ease.in)), open: 1 - seg(p, 1.26, 1.36) + seg(p, 3.13, 3.22), wave: seg(p, 3.2, 3.32) });
       if (ctx.reduce) S.set('F.on', p > 2.4 ? 1 : 0);
       S.set('O.catch', ctx.reduce ? 1 : seg(p, 2.95, 3.2));
       S.many('O.', { on: p > 2.35 ? 1 : 0, line: seg(p, 2.4, 2.8), lineY: 18 + 100 * (1 - pan) - 56 * seg(p, 7.6, 8),   // out of the frame by the hand-over
@@ -541,7 +545,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
-    ctx.wall.want = 0; ctx.conf.on = false; ctx.relief.on = false; ctx.wood.on = false; ctx.hall.on = false; ctx.cur.on = false; ctx.cur.off = 0; ctx.eve.on = false;
+    ctx.wall.want = 0; ctx.conf.on = false; ctx.relief.on = false; ctx.wood.on = false; ctx.hall.on = false; ctx.cur.on = false; ctx.cur.off = 0; ctx.hand.on = false; ctx.title = false; ctx.eve.on = false;
     state.reset();
     let total = 0;
     for (const s of secs) {
@@ -701,6 +705,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       hang(F.object, hx, lineY + 1.4, 0.002 + g('F.dz')); F.object.position.lerpVectors(_wp, _pos.copy(F.object.position), k);
       push(F, { flutter: ctx.reduce ? 0 : lerp(0.008, 0.004, k), translucency: 0.3, bend: lerp(6.5, 3.6, k) });      // curled in the air, a little less from its peg
     } else F.object.visible = false;
+    if (hand && (hand.object.visible = ctx.hand.on && F.object.visible)) {      // by its upper edge, a little right of the middle; it comes from the right and goes back there
+      const H = ctx.hand, far = 1 - H.k, o = F.object; o.updateMatrixWorld(true); o.localToWorld(_v.set(0.034, A4.h / 2 - 0.004, -0.014)); _v.x += 0.62 * far; _v.y += 0.34 * far;
+      hand.set({ at: _v, turn: 0.4 * g('F.rz') * DEG + 0.3 * far, scale: o.scale.y, open: clamp(H.open), wave: H.wave, time: E.time });
+    }
     for (let i = 1; i < 8; i++) {
       const s = O[i - 1], f = OUT_FORMS[i];
       if (!on) { s.object.visible = false; continue; }
@@ -836,7 +844,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const t = Math.tan(camera.fov * DEG / 2), hy = t * g('W.d'), hx = hy * size.aspect;
       camPointAt(50, 50, g('W.d'), W.object.position); W.object.quaternion.copy(camera.quaternion);
       // panned down by the numerals' climb, and along by as much as the outputs have passed
-      W.set({ tint: T, pan: [g('O.offset') * outputSpacing(size.w) / 100 * 2 * LINE_D * t * size.aspect, (g('N.y') - 50) / 50 * hy], half: [hx, hy], text: [hx * (M ? 0.9 : 0.9375 * Math.min(1, FRAME / size.aspect) ** 1.3), g('W.text')], gap: WALL_GAP,
+      W.set({ tint: T, pan: [g('O.offset') * outputSpacing(size.w) / 100 * 2 * LINE_D * t * size.aspect, (g('N.y') - 50) / 50 * hy], half: [hx, hy], text: [hx * (M ? 0.9 : 0.9375 * Math.min(1, FRAME / size.aspect) ** 1.3), g('W.text')], title: ctx.title && !M ? [-0.62 * hx, -1.98 * hy, 0.30 * hx] : null, gap: WALL_GAP,      // where the wall is still empty as the line comes into view, left of the first sheet
         time: ctx.reduce ? 0 : E.time, sun: clamp(g('W.sun'), 0, 4), relief: g('W.relief'), leaf: g('W.leaf'), grid: g('W.grid'), blind: g('W.blind'), fade: on, burn: g('W.burn'), ground: bg });
     }
 

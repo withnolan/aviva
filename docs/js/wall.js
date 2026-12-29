@@ -1,11 +1,11 @@
 // wall.js: the wall behind the sheet in s04, s05, s06, s06b and s12, painted in the page's ground colour, with the live sheets' own
-// shadows on it. s04: limewashed plaster in the sun, "4.99 g" painted on it, the shadow of an olive swaying over it, and in front of
+// shadows on it. s04: limewashed plaster in the sun, "4.99 g" and, further down, "Selected outputs." painted on it, the shadow of an olive swaying over it, and in front of
 // it the cord and its wooden pegs, from noon to dusk; then, as the ground turns blue, a folded blueprint (s05), an office with the
 // blinds down (s06), and a sheet of coloured studio paper (s12). The plaster, the leaves' shadow, the stem and the peg are rendered
 // (work/render/wall.py).
 //
 //   const wall = createWall(); scene.add(wall.object, wall.line.group); await wall.load(renderer);
-//   wall.set({ tint, pan: [x, y], half: [x, y], text: [halfWidth, opacity], gap, time, sun, relief, leaf, grid, blind, fade, burn, ground });
+//   wall.set({ tint, pan: [x, y], half: [x, y], text: [halfWidth, opacity], title: [x, y, halfWidth] or null, gap, time, sun, relief, leaf, grid, blind, fade, burn, ground });
 //       // pan, half, gap (the sheet to the wall): metres; sun 0 noon, 1 dusk, 2 a plain day, 3 the office, 4 the studio; the rest 0..1
 //
 // Its frame: the point of the wall in front of the camera, x right, y up; pan is how far the camera has moved along it.
@@ -15,7 +15,7 @@ import { picture, surface, shadowedMaterial } from './photo.js';
 
 const flat = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };   // until the picture is here
 const PARS = /* glsl */`
-uniform sampler2D tPlaster, tLeaves, tText; uniform vec2 uPan, uHalf, uLit; uniform vec3 uText, uSun, uShade, uGroundS, uTint, uSet; uniform float uTime;      // uSet: relief, leaves, grid
+uniform sampler2D tPlaster, tLeaves, tText, tTitle; uniform vec4 uTitle; uniform vec2 uPan, uHalf, uLit; uniform vec3 uText, uSun, uShade, uGroundS, uTint, uSet; uniform float uTime;      // uSet: relief, leaves, grid
 /** the olive's shadow: 1 = sun. p: metres from where the branch hangs in; it sways about that point and shivers */
 float olive(vec2 p, float ph) {
   float a = 0.014 * sin(uTime * 0.8 + ph) + 0.008 * sin(uTime * 1.9 + 2.0 * ph), c = cos(a), s = sin(a);
@@ -30,6 +30,7 @@ const BODY = /* glsl */`
   vec3 T = mix(texture2D(tPlaster, w).rgb, texture2D(tPlaster, w + vec2(0.37, 0.61)).rgb, m);
   vec2 q = w / uText.xy * 0.5 + 0.5;                                       // the numerals: white paint, over the plaster's relief
   float ink = q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 ? texture2D(tText, q).a * uText.z : 0.0;
+  if (uTitle.z > 0.0) { q = (w - uTitle.xy) / uTitle.zw * 0.5 + 0.5; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) ink = texture2D(tTitle, q).a; }
   T = uTint * mix(vec3(1.0), T / vec3(0.843, 0.537, 0.416), uSet.x);                            // the plaster's relief under this paint
   if (uSet.z > 0.0) {                                                                       // a blueprint: ruled in white, 10 and 50 mm, and folded
     vec2 px = fwidth(w), g1 = abs(fract(w / 0.01 - 0.5) - 0.5) * 0.01, g2 = abs(fract(w / 0.05 - 0.5) - 0.5) * 0.05;
@@ -52,8 +53,8 @@ const LIGHT = [[1.03, 1.02, 1.0, 0.58, 0.61, 0.80], [1.05, 0.87, 0.72, 0.52, 0.4
 const SUN = [new THREE.Vector3(-0.55, 0.52, 0.65), new THREE.Vector3(0.84, 0.30, 0.45)], _d = new THREE.Vector3();
 
 export function createWall() {
-  const canvas = document.createElement('canvas'), text = new THREE.CanvasTexture(canvas); text.anisotropy = 8;
-  const U = { tPlaster: { value: flat(215, 137, 106) }, tLeaves: { value: flat(255, 255, 255) }, tText: { value: text }, uPV: { value: new THREE.Matrix4() }, uPan: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2(1, 1) },
+  const sign = () => { const c = document.createElement('canvas'), t = new THREE.CanvasTexture(c); t.anisotropy = 8; return [c, t]; }, [canvas, text] = sign(), [canvas2, title] = sign();
+  const U = { tPlaster: { value: flat(215, 137, 106) }, tLeaves: { value: flat(255, 255, 255) }, tText: { value: text }, tTitle: { value: title }, uTitle: { value: new THREE.Vector4() }, uPV: { value: new THREE.Matrix4() }, uPan: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2(1, 1) },
     uText: { value: new THREE.Vector3() }, uSun: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uTint: { value: new THREE.Color() }, uSet: { value: new THREE.Vector3(1, 1, 0) }, uGroundS: { value: new THREE.Color() }, uLit: { value: new THREE.Vector2() }, uTime: { value: 0 } };
   const mat = shadowedMaterial('wall', U, PARS, BODY); mat.depthWrite = false;              // a background: nothing in front of it is ever cut by it
   const object = surface(mat, [[[-2.2, 1.2, 0], [2.2, 1.2, 0]], [[-2.2, -1.2, 0], [2.2, -1.2, 0]]]); object.name = 'wall'; object.visible = false;
@@ -73,14 +74,16 @@ export function createWall() {
   for (let i = 0; i < 17; i++) bars.push(slat(1.3, 0.0235, 0, -0.376 + 0.047 * i));
   const blinds = new THREE.Mesh(mergeGeometries(bars), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); blinds.castShadow = true; blinds.frustumCulled = false; object.add(blinds);
 
-  let aspect = 3;
+  let aspect = 3, aspect2 = 2;
   const api = {
     object, line: { group, cord, clips, frame },
-    /** the numerals; again once the font is in */
+    /** the numerals, and the gallery's title in two lines; again once the font is in */
     draw() {
       const x = canvas.getContext('2d'), fs = 420, font = `300 ${fs}px "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif`, s = '4.99 g'; x.font = font;
       const m = x.measureText(s), up = m.actualBoundingBoxAscent, l = m.actualBoundingBoxLeft; canvas.width = Math.ceil(l + m.actualBoundingBoxRight) + 8; canvas.height = Math.ceil(up + m.actualBoundingBoxDescent) + 8;
       x.font = font; if ('letterSpacing' in x) x.letterSpacing = `${-0.035 * fs}px`; x.fillText(s, l + 4, up + 4); text.dispose(); text.needsUpdate = true; aspect = canvas.width / canvas.height;
+      const y = canvas2.getContext('2d'), f2 = 190, h2 = document.querySelector('.s04__gal h3'), lines = (h2 ? h2.textContent : '').trim().split(' '); canvas2.width = 720; canvas2.height = Math.ceil(f2 * (0.98 * lines.length + 0.12));
+      y.font = `300 ${f2}px "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif`; if ('letterSpacing' in y) y.letterSpacing = `${-0.03 * f2}px`; lines.forEach((l, i) => y.fillText(l, 2, f2 * (0.80 + 0.98 * i))); title.dispose(); title.needsUpdate = true; aspect2 = canvas2.width / canvas2.height;
     },
     async load(renderer) {
       const T = await Promise.all(['wall-plaster', 'wall-leaves', 'wall-peg', 'wall-sprig', 'wall-frame'].map(picture));
@@ -88,9 +91,9 @@ export function createWall() {
       for (const t of T) { renderer.initTexture(t); await new Promise((res) => requestAnimationFrame(res)); }
       U.tPlaster.value = T[0]; U.tLeaves.value = T[1]; wood.map = T[2]; stem.alphaMap = T[3]; gilt.map = T[4];
     },
-    set({ tint, pan, half, text: [hw, op], gap, time, sun, relief, leaf, grid, blind, fade, burn, ground }) {
+    set({ tint, pan, half, text: [hw, op], title: T, gap, time, sun, relief, leaf, grid, blind, fade, burn, ground }) {
       U.uTint.value.copy(tint).convertLinearToSRGB(); U.uSet.value.set(relief, leaf, grid);
-      U.uPan.value.set(...pan); U.uHalf.value.set(...half); U.uText.value.set(hw, hw / aspect, op); U.uTime.value = time; U.uLit.value.set(fade, burn); U.uGroundS.value.copy(ground).convertLinearToSRGB();
+      U.uPan.value.set(...pan); U.uHalf.value.set(...half); U.uText.value.set(hw, hw / aspect, op); if (T) U.uTitle.value.set(T[0], T[1], T[2], T[2] / aspect2); else U.uTitle.value.z = 0; U.uTime.value = time; U.uLit.value.set(fade, burn); U.uGroundS.value.copy(ground).convertLinearToSRGB();
       const i = Math.min(3, Math.floor(sun)), a = LIGHT[i], b = LIGHT[i + 1];
       U.uSun.value.lerpColors(a[0], b[0], sun - i); U.uShade.value.lerpColors(a[1], b[1], sun - i); wood.color.copy(U.uSun.value).multiplyScalar(0.92); gilt.color.copy(wood.color);
       // each stem hangs 0.7 m up the sunbeam from the place on the line where its shadow falls

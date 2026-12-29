@@ -194,7 +194,12 @@
   gap: var(--space-3);
 }
 .s04__gal { top: calc(var(--nav-h) + 1.2%); left: var(--gutter); display: grid; gap: 4px; }
-@media (max-height: 800px) { .s04__gal { top: calc(var(--nav-h) - 14px); display: flex; align-items: baseline; gap: 16px; } }   /* clear of the pegs on the line, which hangs at 18 % */
+/* in 3D its title is painted on the wall, large (wall.js); the line under it goes along with the wall */
+@media (min-width: 601px) and (min-aspect-ratio: 4/5) {
+  html.js:not(.no-webgl) .s04__gal { top: calc(0.675 * var(--vh100)); left: 4vw; width: min(300px, 25vw); translate: calc(var(--gx, 0) * 1vw); }
+  html.js:not(.no-webgl) .s04__gal .h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html.js:not(.no-webgl) .s04__gal .muted { color: var(--text); font-size: var(--fs-body); }
+}
 .outputs { inset: 0; pointer-events: none; }
 .output {
   position: absolute;
