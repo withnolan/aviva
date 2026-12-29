@@ -402,11 +402,11 @@
           mask: radial-gradient(circle calc(var(--d) * 2.5) at calc(var(--mx, -9999) * 1px) calc(var(--my, -9999) * 1px), transparent 99.5%, #000 100%);
 }
 .loupe__label { position: absolute; top: 0; left: 0; transform: translate3d(calc(var(--lx, 0) * 1px - 50%), calc(var(--ly, 0) * 1px - 50% - var(--d) / 2 - 40px), 0); color: var(--text); white-space: nowrap; }
-.s07__drop { top: 34%; left: calc(50% + 7vh); color: var(--color-graphite); }
+.s07__drop { top: 47%; left: calc(50% + 24vh); color: var(--text); }
 .s07__drop::before { content: ""; display: inline-block; width: 34px; height: 1px; margin-right: 12px; vertical-align: middle; background: currentColor; opacity: 0.6; }
 .s07__abs { bottom: calc(var(--hint-h) + 6%); left: var(--gutter); width: min(380px, 27vw); }
 .s07__abs .h3 { margin-bottom: var(--space-3); }
-.s07__hint { bottom: calc(var(--hint-h) + 6%); left: var(--gutter); line-height: 1.7; color: var(--color-graphite); }
+.s07__hint { bottom: calc(var(--hint-h) + 6%); left: var(--gutter); line-height: 1.7; color: var(--text); text-shadow: 0 0 10px var(--ground), 0 0 10px var(--ground); }
 .s07__follow { margin-top: var(--space-4); padding-top: var(--space-3); border-top: var(--line-strong); }
 
 /* ======================= s08 · It comes back. (ink) · T34: the generations stage ======================= */
