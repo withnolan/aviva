@@ -32,7 +32,7 @@ export function paperShadowChunk() {
     shadowCoord.xyz /= shadowCoord.w;
     shadowCoord.z += shadowBias;
     bool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;
-    if ( inFrustum && shadowCoord.z <= 1.0 ) {
+    if ( uShadowK > 0.0 && inFrustum && shadowCoord.z <= 1.0 ) {
       float radius = shadowRadius / shadowMapSize.x;
       float acc = 0.0;
       for ( int i = 0; i < PAPER_SHADOW_TAPS; i ++ ) {

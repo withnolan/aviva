@@ -71,6 +71,8 @@ export function installPaperToneMapping() {
   if (_tmInstalled) return; _tmInstalled = true;
   const c = THREE.ShaderChunk.tonemapping_pars_fragment;
   THREE.ShaderChunk.tonemapping_pars_fragment = c.replace(/vec3 CustomToneMapping\( vec3 color \) \{ return color; \}/, PAPER_TONEMAP_GLSL);
+  // the set of lights never changes (decision #49), so most of them are off at any one place: one that gives no light here is not worked out
+  THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight', 'if ( directLight.color != vec3( 0.0 ) ) RE_Direct( directLight');
 }
 
 /** Cheap device tiering (no benchmark download): 0 low phone, 1 phone / tablet, 2 desktop. */

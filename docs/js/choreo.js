@@ -804,7 +804,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       push(A, {
         opacity: g('A.op'), bend: g('A.bend'), flutter: g('A.flutter'), peel: g('A.peel'), dogEar: g('A.dogEar'), halving: g('A.halving'),
         plane: g('A.plane'), crumple: g('A.crumple'), showThrough: g('A.show'), translucency: g('A.trans'), watermark: g('A.wm'),
-        map: g('A.map'), inkDot: g('A.dot'), macro: g('A.macro'), paint: g('A.paint') > 0.5, paintFace: state.enum('A.paintFace'),
+        map: g('A.map'), inkDot: g('A.dot'), macro: g('A.macro'), shadowRecv: g('A.macro') > 0.99 ? 0 : 1, paint: g('A.paint') > 0.5, paintFace: state.enum('A.paintFace'),
         curl: g('A.curl') > 0.001 ? { corner: state.enum('A.curlCorner'), t: g('A.curl'), r: 0.015, deg: 25, size: 0.06 } : null,
         creases: creases.length ? creases : null, rest: g('A.rest'),
         flex: ctx.rel.fly > 0 ? 1 + 0.6 * Math.sin(E.time * 9) + 0.9 * Math.sin(ctx.rel.fly * 21) : 1,      // the wings give in the air
