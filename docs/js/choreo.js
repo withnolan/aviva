@@ -536,7 +536,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const fn = C[s.key];
       if (fn) fn(state, s.p, s);
     }
-    if (ctx.wall.busy || ctx.conf.busy) ctx.loop = true;           // T32: the wall's fade, the confetti in the air
+    if (ctx.wall.busy || ctx.conf.busy || ctx.tinting) ctx.loop = true;           // T32: the wall's fade and its colour, the confetti in the air
     state.resolve(total);
   }
 
@@ -813,7 +813,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     /* outputs, numerals */
     applyOutputs();
     const W = props.wall, on = clamp(g('W.on')), T = ctx.tint || (ctx.tint = new THREE.Color().copy(bg));
-    if (dt > 0.2 || !W.object.visible) T.copy(bg); else T.lerp(bg, 1 - Math.exp(-9 * dt));
+    if (dt > 0.2 || !W.object.visible) T.copy(bg); else T.lerp(bg, 1 - Math.exp(-9 * dt)); ctx.tinting = Math.abs(T.r - bg.r) + Math.abs(T.g - bg.g) + Math.abs(T.b - bg.b) > 0.004;
     if (W.object.visible = on > 0.003) {
       const t = Math.tan(camera.fov * DEG / 2), hy = t * g('W.d'), hx = hy * size.aspect;
       camPointAt(50, 50, g('W.d'), W.object.position); W.object.quaternion.copy(camera.quaternion);
