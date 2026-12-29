@@ -26,17 +26,17 @@ for k in range(11000):
         t = i / 8 - 0.5; pts.append((x + math.cos(a + bend * t) * L * t, y + math.sin(a + bend * t) * L * t))
     d.line(pts, fill=int(255 * random.uniform(0.2, 1.0)), width=random.choice((1, 2, 2)))
 fib = np.asarray(im.resize((W, H), Image.LANCZOS), dtype=np.float32) / 255
-speed = np.clip(0.34 + 0.42 * noise(16, 1) + 0.34 * noise(44, 2) + 0.2 * noise(150, 3), 0.1, None) + 3.4 * fib
-# the splash: a blot with short spikes, and the droplets' spots, which land a little later
+speed = np.clip(0.55 + 0.62 * noise(8, 1) + 0.34 * noise(26, 2) + 0.16 * noise(150, 3), 0.14, None) + 2.3 * fib
+# the splash: a blot with short spikes, from which the stain grows in one piece; the droplets leave spots that hardly spread
 yy, xx = np.mgrid[0:H, 0:W]; X = (xx + 0.5) * mm - WMM / 2; Y = HMM + Y0 - (yy + 0.5) * mm
 th, r = np.arctan2(Y, X), np.hypot(X, Y)
 R = 3.3 + 0.35 * np.sin(3 * th + 1) + 0.25 * np.sin(7 * th)
 for a, L, w in [(18, 2.6, 7), (52, 1.6, 9), (118, 2.3, 8), (176, 1.5, 9), (207, 2.9, 7), (263, 1.9, 9), (322, 2.4, 8), (83, 1.2, 10), (291, 1.3, 10)]:
     R = R + L * np.exp(-((np.degrees(np.angle(np.exp(1j * (th - math.radians(a)))))) / w) ** 2)
-start = np.where(r < R, 0.0, np.inf)
+start = np.where(r < R, 0.0, np.inf); spots = np.full_like(r, np.inf)
 for a, dist, rad in DROPLETS:
     cx, cy = dist * math.cos(math.radians(a)), dist * math.sin(math.radians(a)); q = np.hypot(X - cx, Y - cy)
-    start = np.where(q < rad * 1.25, np.minimum(start, 0.5 + dist * 0.05), start)
+    spots = np.minimum(spots, 0.5 + dist * 0.05 + np.clip(q - rad * 1.1 - 0.5 * fib, 0, None) * 22)
 # shortest paths
 idx = np.arange(W * H).reshape(H, W); I, J, C = [], [], []
 for dy, dx in ((0, 1), (1, 0), (1, 1), (1, -1), (1, 2), (2, 1), (1, -2), (2, -1)):
@@ -46,7 +46,7 @@ s = np.flatnonzero(np.isfinite(start)); I.append(np.full(s.size, W * H)); J.appe
 g = coo_matrix((np.concatenate(C), (np.concatenate(I), np.concatenate(J))), shape=(W * H + 1,) * 2).tocsr()
 T = dijkstra(g, directed=False, indices=W * H)[:-1].reshape(H, W)
 ring = (r > 40) & (r < 55); T *= r[ring].mean() / T[ring].mean()            # a front that has run 1 mm of T stands about 1 mm out
-dev = T - r; print('dev', np.percentile(dev, [0.5, 5, 50, 95, 99.5]).round(1))
+T = np.minimum(T, spots); dev = T - r; print('dev', np.percentile(dev, [0.5, 5, 50, 95, 99.5]).round(1))
 Image.fromarray(np.uint8(np.clip((dev - LO) / (HI - LO), 0, 1) * 255 + 0.5)).save(sys.argv[1])
 if len(sys.argv) > 2:
     P = Image.new('L', (W * 2, H * 2))

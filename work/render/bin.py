@@ -18,12 +18,6 @@ FRONT = math.atan2(AT[0] - C[0], EYE[1] * -1 - C[1])                            
 def near(a): return math.cos(a - FRONT) > 0
 
 # ---- materials
-def brass(name, rough, col='#d8a24c', grain=None):
-    m = Mat(name); co = m.n('ShaderNodeTexCoord'); mp = m.n('ShaderNodeMapping', Vector=(co, 'Object'), Scale=grain or (9, 9, 9))
-    n = m.n('ShaderNodeTexNoise', Vector=(mp, 0), Scale=1.0 if grain else 6.0, Detail=5.0); c = srgb(col)
-    rr = m.ramp((n, 0), [(0.3, (rough * 0.72,) * 3), (0.75, (rough * 1.35,) * 3)]); tone = m.ramp((n, 0), [(0.25, tuple(x * 0.86 for x in c)), (0.7, c)])
-    b = m.n('ShaderNodeBump', Strength=0.10 if grain else 0.03, Distance=0.0003, Height=(n, 0))
-    return m.surface(m.n('ShaderNodeBsdfPrincipled', Base__Color=(tone, 0), Metallic=1.0, Roughness=(rr, 0), Normal=(b, 0)))
 rod_m, rim_m, foot_m = brass('rod', 0.20), brass('rim', 0.15), brass('foot', 0.24, grain=(3, 3, 420))
 dm = Mat('ink'); ink = dm.surface(dm.n('ShaderNodeBsdfPrincipled', Base__Color=srgb('#141a2c'), Roughness=0.32))
 

@@ -110,12 +110,12 @@ def iso_wall():
         # strip while it is wide enough (A0 to A4), then the strip under the next size (A5 to A7); A8 has no next size
         # (A5 to A7, set flush right in that strip, so the diagonal never runs through a label)
         if i + 1 < len(SIZES) and (w - SIZES[i + 1][1]) * K < 26:
-            lab = L.text(MED, 9.5, n, AX - 5, AY + SIZES[i + 1][2] * K + 12.5, 0.06, 'end')
+            lab = L.text(MED, 13, n, AX - 5, AY + SIZES[i + 1][2] * K + 12.2, 0.04, 'end')
         else:
-            lab = L.text(MED, 9.5, n, x + 5, y + 13.5, 0.06)
+            lab = L.text(MED, 15 if i < 5 else 13, n, x + 6, y + (18 if i < 5 else 15), 0.04)
         labels.append(f'<g id="wall-label-{n.lower()}">{lab}</g>')
     # A0, the reference, carries its size; the others follow from the note in the title block
-    dims_txt = [L.text(MED, 9, '841 × 1189 mm', left + 5, AY + 27, 0.06)]
+    dims_txt = [L.text(MED, 14, '841 × 1189 mm', left + 6, AY + 38, 0.03)]
 
     # the diagonal: every size's opposite corner lies on one line of slope sqrt 2 (ISO rounding moves A8's by < 0.4 px)
     ext = 10
@@ -124,19 +124,19 @@ def iso_wall():
     diag = (f'<path id="wall-diagonal" d="M{num(x8)} {num(y8)}L{num(left + ux * ext)} {num(bottom + uy * ext)}" '
             f'stroke-dasharray="14 3 2 3"/>')
     ratio_y = 343
-    ratio = L.text(MED, 9.5, '1 : √2', AX - (ratio_y - AY) / math.sqrt(2) + 9, ratio_y, 0.06)
+    ratio = L.text(MED, 15, '1 : √2', AX - (ratio_y - AY) / math.sqrt(2) + 9, ratio_y, 0.06)
 
     # the title block, in A0's own bottom-right corner and exactly as wide as A1 (594 mm)
-    tw, r1, r2, r3 = 594 * K, 30, 36, 26
+    tw, r1, r2, r3 = 594 * K, 42, 78, 0
     tx, ty = AX - tw, bottom - (r1 + r2 + r3)
     mark_w = 34
     tb = (f'<path d="M{num(tx)} {num(bottom)}V{num(ty)}H{num(AX)}'
           f'M{num(tx)} {num(ty + r1)}H{num(AX)}M{num(tx)} {num(ty + r1 + r2)}H{num(AX)}M{num(AX - mark_w)} {num(ty)}V{num(ty + r1)}"/>')
     pad = 9
-    title = L.text(MED, 11.5, 'SHEET SIZES A0–A8', tx + pad, ty + 19.5, 0.08)
-    src1 = L.text(REG, 9.5, 'AFTER LICHTENBERG (1786),', tx + pad, ty + r1 + 15, 0.06)
-    src2 = L.text(REG, 9.5, 'DIN 476 (1922) AND ISO 216 (1975)', tx + pad, ty + r1 + 28, 0.06)
-    note = L.text(REG, 10, 'A0 = 1 m². Each size is half the one before.', tx + pad, ty + r1 + r2 + 17)
+    title = L.text(MED, 17, 'SHEET SIZES A0–A8', tx + pad, ty + 27, 0.05)
+    src1 = L.text(REG, 15.5, 'Lichtenberg, 1786', tx + pad, ty + r1 + 22, 0.01)
+    src2 = L.text(REG, 15.5, 'DIN 476, 1922', tx + pad, ty + r1 + 44, 0.01)
+    note = L.text(REG, 15.5, 'ISO 216, 1975', tx + pad, ty + r1 + 66, 0.01)
     s = 20 / 30                                                      # the logomark at 20 px tall
     mx, my = AX - mark_w / 2 - 13 * s, ty + r1 / 2 - 15 * s
     mark = (f'<path transform="translate({num(mx)} {num(my)}) scale({num(s)})" stroke-width="1.5" stroke-linecap="butt" '

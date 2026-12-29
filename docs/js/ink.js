@@ -28,7 +28,7 @@ export function inkShot(p) {
     // the camera: how far it leans from straight down (deg; past 90 it looks up), how high its picture is where it looks (mm), its lens, and where it looks: beside the drop as it falls, then half way up the crown
     tilt: lerp(kf(p, [[2.02, 0], [2.36, 84], [2.56, 88], [2.74, 97], [2.98, 93], [3.26, 74]]), 24, back), view: Math.exp(lerp(lerp(Math.log(kf(p, [[2.02, 70.7], [2.34, 17], [2.44, 18], [2.56, 27], [2.76, 31], [3.0, 35], [3.26, 40]])), Math.log(92), back), Math.log(CLOSE), dive)),
     fov: lerp(kf(p, [[2.02, 22], [2.36, 34], [2.56, 42], [2.74, 54], [3.26, 40]]), 30, back), aim: day(0, 1, 0), high: day(p < 2.56 ? seg(p, 2.02, 2.3, ease.out) * Math.max(Math.min(z, 60) - 1.5, 4.5) : kf(p, [[2.56, 4.5], [2.76, 9.6], [2.98, 8.4], [3.26, 4]]), 0, 0),
-    light: up, mood: seg(p, 2.04, 2.34) * (1 - seg(p, 3.22, 3.7)), flash: hit, walk: up * (1 - back), round: kf(p, [[2.02, 0], [2.34, 34], [2.56, 62], [2.82, 30], [3.04, -14], [3.26, -34]]),      // the window (34) behind the drop, then behind the splash (deg)
+    light: up, mood: seg(p, 2.04, 2.34) * (1 - seg(p, 3.2, 3.5)), flash: hit, walk: up * (1 - back), round: kf(p, [[2.02, 0], [2.34, 34], [2.56, 62], [2.82, 30], [3.04, -14], [3.26, -34]]),      // the window (34) behind the drop, then behind the splash (deg)
     jolt: p > 2.56 ? Math.sin((p - 2.56) * 640) * Math.exp((2.56 - p) * 32) : 0,
     // the drop: falls from above the frame, touches at 2.56 and goes on down into its own splash
     z, fat: 1 + 0.12 * sink, flat: p < 2.56 ? 1 + 0.09 * Math.sin(p * 60) * (1 - seg(p, 2.2, 2.5)) : 1 - 0.1 * sink, drop: p > 2.06 && p < 2.595,
@@ -53,6 +53,11 @@ vec4 fine(sampler2D t, vec2 q, vec2 s) {
   vec2 g0 = w0 + w1, g1 = w2 + w3, h0 = (u - 0.5 + w1 / g0) / s, h1 = (u + 1.5 + w3 / g1) / s;
   return (g0.y * (g0.x * texture2D(t, h0) + g1.x * texture2D(t, vec2(h1.x, h0.y))) + g1.y * (g0.x * texture2D(t, vec2(h0.x, h1.y)) + g1.x * texture2D(t, h1))) / 36.0;
 }
+/** the splash's shadow, smooth in the same way at any blur: seen this close, plain filtering shows the map's own squares */
+vec2 shade(vec2 u, float lod) {
+  float s = 512.0 / exp2(lod); u = u * s - 0.5; vec2 f = fract(u); u -= f; vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f), w1 = 4.0 + 3.0 * f * f * (f - 2.0), w3 = f * f * f, w2 = 6.0 - w0 - w1 - w3, g0 = w0 + w1, g1 = w2 + w3, a = (u - 0.5 + w1 / g0) / s, b = (u + 1.5 + w3 / g1) / s;
+  return (g0.y * (g0.x * textureLod(tShade, a, lod).rg + g1.x * textureLod(tShade, vec2(b.x, a.y), lod).rg) + g1.y * (g0.x * textureLod(tShade, vec2(a.x, b.y), lod).rg + g1.x * textureLod(tShade, b, lod).rg)) / 36.0;
+}
 vec4 pond(vec2 q) { return fine(tPond, q, vec2(${POND.nx.toFixed(1)}, ${POND.ny.toFixed(1)})); }           // x the wave's height, z the cursor's pull
 const float LO = ${MAP.lo.toFixed(1)}, SPAN = ${(MAP.hi - MAP.lo).toFixed(1)};
 vec3 wet(vec3 n, vec3 rd, vec3 behind, float deep, float row) {    // ink with a surface: what shows through it, and the room on it
@@ -73,22 +78,22 @@ void main() {
   const mat2 M2 = mat2(0.30, 0.17, -0.17, 0.30);
   vec4 a = textureLod(tFibre, q / 6.0, px0 + sz), b = textureLod(tFibre, M2 * q / 6.0 + 0.37, px0 + sz - 1.54);
   vec2 grain = textureLod(tTooth, q / 30.0, px0 + log2(float(textureSize(tTooth, 0).x) / 30.0)).rg * 2.0 - 1.0;
-  vec3 n = vec3((a.rg * 2.0 - 1.0) * mix(1.1, 1.5, uLook.w) + (b.rg * 2.0 - 1.0) * 0.9 * uLook.w + grain * mix(1.5, 0.8, uLook.w), 1.0 + 0.7 * mood);
+  vec3 n = vec3((a.rg * 2.0 - 1.0) * mix(1.1, 1.5, uLook.w) + (b.rg * 2.0 - 1.0) * 0.9 * uLook.w + grain * mix(1.5, 0.8, uLook.w), 1.0 + 0.7 * mood + 1.6 * uInk.y);
   float run0 = d0 - 78.0 * pow(uWalk.z, 0.62); n.xy += q / max(d0, 0.1) * run0 * 0.16 * exp(-run0 * run0 / 26.0 - 6.0 * uWalk.z) * step(0.001, uWalk.z) * step(uWalk.z, 0.999); n = normalize(n);
   float cave = 0.80 + 0.40 * mix(0.5, a.b, 0.8), sh = 1.0;
   if (uDrop.y > 0.0) cave *= 1.0 - 0.55 * exp(-max(d0 - uDrop.y * 0.7, 0.0) / 1.6) * smoothstep(9.0, 0.0, uDrop.x - uDrop.y);
   // the splash's shadow: ink stands in the light, and where it is thin the light comes through it blue; a drop gathers it into a point
   vec2 su = (q - uFrame.xy) / uFrame.z; vec3 through = vec3(1.0);
-  if (max(abs(su.x), abs(su.y)) < 0.98 && uWalk.z < 1.0) { vec2 S = textureLod(tShade, su * 0.5 + 0.5, clamp((d0 - uDrop.w) * 0.15 + 0.6, 1.2, 4.2)).rg; through = exp(-SOAK * 4.0 * S.r) + vec3(0.10, 0.24, 1.5) * S.g * 9.0 * mood; }
+  if (max(abs(su.x), abs(su.y)) < 0.98 && uWalk.z < 1.0) { vec2 S = shade(su * 0.5 + 0.5, clamp((d0 - uDrop.w) * 0.15 + 0.6, 1.0, 4.2)); through = exp(-SOAK * 4.0 * S.r) + vec3(0.10, 0.24, 1.5) * S.g * 9.0 * mood; }
   // the window's light on it: a tall patch crossed by its bars, all well out of focus, the drop in the middle of a pane
   vec2 gq = vec2(dot(q, S2.xy), dot(q, K2.xy)) + vec2(17.0, 24.0), gb = abs(fract(gq / vec2(36.0, 58.0) + 0.5) - 0.5) * vec2(36.0, 58.0), ge = smoothstep(vec2(9.0), vec2(-9.0), abs(gq) - vec2(90.0, 92.0));
-  float beam = ge.x * ge.y * smoothstep(0.4, 5.5, gb.x) * smoothstep(0.4, 5.5, gb.y);
+  float beam = mix(1.0, ge.x * ge.y, mood) * mix(0.80, smoothstep(0.4, 5.5, gb.x) * smoothstep(0.4, 5.5, gb.y), exp(-max(t - far, 0.0) / 90.0));      // far off its bars run together
   sh *= mix(1.0, 0.10 + 1.02 * beam, uLook.w) * mix(1.0, exp(-d0 * d0 / 5200.0) * (1.0 + 2.5 * uMood.y), mood); float pool = 1.0;
   vec3 lit = (vec3(1.0, 0.945, 0.86) * mix(1.75, 2.1, mood) * max(dot(n, KEY), 0.0) * sh * through + mix(mix(vec3(0.235, 0.245, 0.262), vec3(0.150, 0.178, 0.235), uLook.w), vec3(0.016, 0.024, 0.058), mood) * cave) * (0.9 + 0.12 * (a.a - 0.5));
   // ---- the ink in it: it thins toward the front, gathers at the rim, and runs ahead along single fibres
   c = lit; float late = smoothstep(0.0, 6.0, uInk.x);
   if (d0 < uInk.x + 27.0 + 17.0 * late) {                             // beyond, no ink can have come yet
-    float px = max(t * uCam.z * 2.0 / 900.0, 0.02), w = 0.10 + px + 5.0 * soft * uLook.w;
+    float px = max(t * uCam.z * 2.0 / 900.0, 0.02), w = 0.10 + px + 5.0 * soft * uLook.w + 0.22 * late;
     float late2 = late * (1.0 - uInk.y); vec4 P = pond(q); float D = fine(tFront, q, vec2(1024.0, 576.0)).r, T = length(q) + LO + SPAN * D;
     float run = min(uInk.x + P.z * late2 - T, uInk.z - length(q)) + ((a.a - 0.5) * 2.6 + (a.b - 0.5) * 1.3 + (b.a - 0.5) * 1.6) * (0.4 + 0.6 * late);
     float m = smoothstep(-w, w, run), cloud = texture2D(tFront, q.yx * 0.011 + 0.3, 2.5).r - 0.5,

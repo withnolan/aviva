@@ -176,7 +176,7 @@ varying vec2 vRest; varying float vShell; varying vec3 vPaperWorld; varying vec3
 uniform vec2 uSheet;
 uniform vec3 uKeyDir;                              // world direction toward the key light (the cut edge shades like the lit face)
 uniform vec3 uPaperColor;                          // linear albedo
-uniform float uGain;                               // per-sheet light gain (drying-line focus etc.)
+uniform float uGain; uniform vec3 uTint;           // per-sheet light gain (drying-line focus etc.), and that light's colour (s08: a figure waiting in the blue of the stage)
 uniform vec4 uUV;                                  // s03 dark mode: x amount 0..1, yzw the brighteners' glow (linear)
 uniform float uShadowK;                            // per-sheet received key shadow, 0..1 (the hero I: its neighbour's shadow off the hairline)
 uniform sampler2D uTooth;  uniform vec4 uToothP;   // x tile (m), y strength, zw bottom-face offset (tiles)

@@ -67,8 +67,8 @@ export const LIGHT_PRESETS = {
   s08: P({ key: { intensity: 0.31, color: '#f2f4ff' }, back: { dir: D(0.05, 0.3, -1), intensity: 1.88, color: '#e9efff' }, fill: { intensity: 0.12 }, env: 0.29, contact: { contact: 0, mid: 0, soft: 0 } }),
   // s09 evening on ink: soft overhead key + low back-light
   s09: P({ key: { dir: D(-0.74, 0.52, 0.42), dist: 1.6, intensity: 1.08, color: '#fff1de', softness: 7 }, fill: { dir: D(0.8, 0.2, 0.5), color: '#9fa8ff', intensity: 0.22 }, env: 0.24 }),
-  // s10 the ring's lamps: warm, from over the visitor's head
-  s10: P({ key: { dir: D(0, 0.80, 0.60), dist: 1.6, intensity: 1.42, angle: 0.95, softness: 8, color: '#ffe6c4' }, fill: { intensity: 0.16 }, env: 0.30 }),
+  // s10 the ring's lamps: warm, from over the visitor's left shoulder
+  s10: P({ key: { dir: D(-0.30, 0.86, 0.42), dist: 0.85, intensity: 1.5, angle: 1.15, softness: 8, color: '#ffe6c4' }, fill: { intensity: 0.10 }, env: 0.15 }),
   // s11 catalogue / s12 the print room: neutral, crisp
   s11: P({ exposure: 0.86 }),
   s12: P({ key: { dir: D(-0.52, 0.62, 0.60), dist: 3, angle: 0.5, color: '#fffdf8', intensity: 1.55, softness: 3 }, fill: { intensity: 0.14 }, env: 0.36, exposure: 0.88 }),
@@ -81,9 +81,9 @@ export const LIGHT_PRESETS = {
     contact: { contact: 0, mid: 0, soft: 0, wall: 0 } }),
 
   // s04's wall in the sun (wall.js): noon, high from the left; dusk, low and golden from the right, light coming through the sheets
-  noon: P({ key: { dir: D(-0.55, 0.52, 0.65), dist: 4.5, angle: 0.5, color: '#fff4e4', intensity: 1.62, softness: 4 }, fill: { dir: D(0.35, -0.35, 0.87), color: '#f2b99e', intensity: 0.13 }, env: 0.3,
+  noon: P({ key: { dir: D(-0.55, 0.52, 0.65), dist: 4.5, angle: 0.5, color: '#fff4e4', intensity: 1.22, softness: 4 }, fill: { dir: D(0.35, -0.35, 0.87), color: '#f2b99e', intensity: 0.13 }, env: 0.17,
     contact: { contact: 0, mid: 0, soft: 0, wall: 0 } }),
-  dusk: P({ key: { dir: D(0.84, 0.30, 0.45), dist: 4.5, angle: 0.5, color: '#ffca96', intensity: 1.95, softness: 6 }, fill: { dir: D(-0.3, -0.2, 0.93), color: '#cdb0cf', intensity: 0.14 }, env: 0.26,
+  dusk: P({ key: { dir: D(0.84, 0.30, 0.45), dist: 4.5, angle: 0.5, color: '#ffca96', intensity: 1.52, softness: 6 }, fill: { dir: D(-0.3, -0.2, 0.93), color: '#cdb0cf', intensity: 0.14 }, env: 0.17,
     contact: { contact: 0, mid: 0, soft: 0, wall: 0 } }),
   card5: P({ key: { dir: D(-0.55, 0.5, 0.67), dist: 3.0, color: '#ffffff', intensity: 0.72, shadow: 0 }, fill: { dir: D(0, -0.2, 1), intensity: 0.16, color: '#ffffff' }, env: 0.42 }), // even, shadowless "office" light, just under white
   card6: P({ key: { dir: D(-0.1, 0.96, 0.28), dist: 1.4, color: '#fff8f0', intensity: 1.58, softness: 2 }, fill: { intensity: 0.12 }, env: 0.37 }),                                  // warm top light, pleats cast fine stripes

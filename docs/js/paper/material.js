@@ -69,7 +69,7 @@ export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
     uCrease: { value: arr4(MAX_CREASES) }, uCreaseN: { value: 0 }, uPlies: { value: new THREE.Vector2() },
     uTear0: { value: v4() }, uTear1: { value: v4() }, uTearFx0: { value: v4(1, 0, 0.0016, 55) }, uTearFx1: { value: v4(1, 0, 0.0016, 55) },
     uPlate: { value: shared.uBlank.value }, uPlateM: { value: new THREE.Matrix4() }, uPlateR: { value: v4(0, 0, 1, 1) }, uPlateK: { value: 0 },
-    uGain: { value: 1 }, uShadowK: { value: 1 }, uContactK: { value: 1 }, uFacet: { value: 0.5 }, uShift: { value: new THREE.Vector3() }, uRest: { value: v4() },
+    uGain: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) }, uShadowK: { value: 1 }, uContactK: { value: 1 }, uFacet: { value: 0.5 }, uShift: { value: new THREE.Vector3() }, uRest: { value: v4() },
   };
 }
 
@@ -343,7 +343,7 @@ function patchFragment(shader) {
     .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n' + FRAG_PHYS)
     .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FRAG_TRANS + FRAG_MACRO_FILL)
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + FRAG_AO)
-    .replace('#include <opaque_fragment>', 'outgoingLight *= uGain;\n' + FRAG_UV + '#include <opaque_fragment>')
+    .replace('#include <opaque_fragment>', 'outgoingLight *= uGain * uTint;\n' + FRAG_UV + '#include <opaque_fragment>')
     .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (uPlateK > 0.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, texture2D(uPlate, (vPlate.xy / vPlate.w * 0.5 + 0.5 - uPlateR.xy) / uPlateR.zw).rgb, uPlateK);');
 }
 

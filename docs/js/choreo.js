@@ -216,9 +216,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.set('cam.pitch', -12 * inn * (1 - out));
       const R = E.regen;
       // The sheet comes down on the desk as its lamp goes on and lies there through the coda (it glows under the blacklight).
-      // 5-5.4 vh the set reframes right of the coda's text column with a slight push-in; 6.6-7 vh the sheet lifts off
+      // 5-5.4 vh the set pulls back, right of the coda's text column; 6.6-7 vh the sheet lifts off
       // and exits upwards while the room goes dark. Bd.* is where the desk has it lying (no entry/exit moves).
-      const bx = M ? 50 : kf(p, [[5, 50], [5.4, 58]]), by = M ? 47 : kf(p, [[5, 59], [5.4, 58]]), bs = M ? 32 : kf(p, [[5, 40], [5.4, 41]]);
+      const bx = M ? 50 : kf(p, [[5, 50], [5.4, 58]]), by = M ? 47 : kf(p, [[5, 59], [5.4, 58]]), bs = M ? 32 : kf(p, [[0.95, 40], [2.3, 64], [5, 64], [5.4, 41]]);      // the pencil is there: in on the sheet, so there is something to write on
       S.set('Bd.x', bx); S.set('Bd.y', by); S.set('Bd.size', bs);
       S.set('A.rest', 1 - inn * (1 - out));      // flat on the desk: its rest bow would sink the long edges into it (ry 180)
       const x = kf(p, [[6.6, bx], [7, 50]]);
@@ -360,7 +360,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         G.size = Math.min(158, 76 * size.aspect); const foot = 50 + 0.36 / (2.1 / (G.size / 100)) * 100;
         G.y = p > 2 ? foot - 100 * (p - 2) : curtain ? foot : lerp(134, foot, ease.out(seg(p, 0.05, 0.65)));
         // the figures act: the seven are lit one by one; a quarter of them leaves; then a closer look at the scales, where a sheet comes down
-        const R = ctx.reduce; Object.assign(G, { up: R ? 7 : 7 * seg(p, 0.6, 1.08, ease.linear), away: seg(p, 1.2, 1.5, ease.linear), load: R ? 1 : seg(p, 1.7, 1.83, ease.linear), near: R ? 0 : smooth(seg(p, 1.55, 1.72, ease.linear)) * (1 - smooth(seg(p, 1.91, 2, ease.linear))) });
+        const R = ctx.reduce; Object.assign(G, { up: R ? 7 : 7 * seg(p, 0.6, 1.08, ease.linear), away: seg(p, 1.17, 1.42, ease.linear), load: R ? 1 : seg(p, 1.7, 1.83, ease.linear), near: R ? 0 : smooth(seg(p, 1.6, 1.75, ease.linear)) * (1 - smooth(seg(p, 1.91, 2, ease.linear))) });
         if (curtain) Object.assign(ctx.cur, { on: true, open: ctx.reduce ? 1 : seg(p, 0.2, 0.86, ease.linear), up: seg(p, 0, ctx.reduce ? 0.45 : 0.16), spot: ctx.reduce ? 0 : seg(p, 0.04, 0.2) * (1 - seg(p, 0.34, 0.62)) });
         Object.assign(ctx.hall, { on: true, fade: seg(p, 0, curtain && !ctx.reduce ? 0.16 : 0.45), wash: seg(p, 0.3, 0.8) * (1 - seg(p, 2.5, 3)) });
         if (G.on && (G.busy || E.pointer.x !== G.px0 || E.pointer.y !== G.py0)) ctx.loop = true;
@@ -427,8 +427,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         return { x, y, size: o.size, rx: rx + 10 * V.bow + (isLoser ? 50 * V.roll : 0), ry: o.ry, rz: rz + (isLoser ? 120 * V.roll : 0), crumple: isLoser ? V.crumple : 0, op: isLoser ? V.fade : 1 };
       };
       const a = pose('A'), b = pose('B');
-      S.many('A.', { on: V.loser === 'A' && V.hidden ? 0 : 1, ...a, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
-      S.many('B.', { on: (V.loser === 'B' && V.hidden) || p < 0.02 ? 0 : 1, ...b });
+      S.many('A.', { on: V.loser === 'A' && V.hidden ? 0 : 1, ...a, bend: 4.2, dot: 1, creaseDog: E.cues.dogEarSeen ? 1 : 0 });
+      S.many('B.', { on: (V.loser === 'B' && V.hidden) || p < 0.02 ? 0 : 1, ...b, bend: 4.2 });
       S.setEnum('A.gen', 'f' + (V.genA || 0)); S.setEnum('B.gen', 'b' + (V.genB || 0));
       S.set('bg.ink', p < 2.96 ? 1 : 0);
       S.set('bg.grad', p < 2.9 ? 1 : 0);
@@ -709,7 +709,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const sc = stage.screenPlace(fx, fy, fs, A4.h, g('F.dz'), _wp);
       F.object.quaternion.copy(_q); F.object.scale.setScalar(lerp(sc, grown, k));
       hang(F.object, hx, lineY + 1.4, 0.002 + g('F.dz')); F.object.position.lerpVectors(_wp, _pos.copy(F.object.position), k);
-      push(F, { flutter: ctx.reduce ? 0 : lerp(0.008, 0.004, k), translucency: 0.3 });
+      push(F, { flutter: ctx.reduce ? 0 : lerp(0.008, 0.004, k), translucency: 0.3, bend: lerp(6.5, 3.6, k) });      // curled in the air, a little less from its peg
     } else F.object.visible = false;
     for (let i = 1; i < 8; i++) {
       const s = O[i - 1], f = OUT_FORMS[i];
@@ -1018,7 +1018,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         const k8 = 1 - Math.exp(-8 * kd);
         let moving = false; gens.show(G);
         gens.gens.forEach((g, i) => { const t = i === hov ? 1 : 0, v = G.lit[i] + (t - G.lit[i]) * k8; if (Math.abs(v - G.lit[i]) > 0.002) moving = true; G.lit[i] = v; g.setLit(v); });
-        G.tilt = tilt; gens.balance.load(G.load).tilt(ctx.reduce ? 0 : tilt); gens.update(dt);
+        G.tilt = tilt; gens.balance.pack(G.load).tilt(ctx.reduce ? 0 : tilt); gens.update(dt);
         G.busy = moving || gens.balance.busy;
         gens.gens.forEach((g, i) => { stage.toScreen(o.localToWorld(_gv.copy(g.label)), _gsc); G.dom[i].x = _gsc.x; G.dom[i].y = _gsc.y; });
         stage.toScreen(gens.balance.object.getWorldPosition(_gw), _gsc); G.bal.x = _gsc.x; G.bal.y = _gsc.y;
