@@ -124,6 +124,7 @@ export function createGrounds(scroll) {
       const pv = secs[k - 1]; ca = keyAt(pv, pv.len); ra = rolesKeyAt(pv, pv.len); cb = s.ground0; rb = s.ground0;
       tc = tr = smoothstep(0, 0.6, p);
     }
+    if (s.key === 's13') ca = 'dusk'; else if (n && n.key === 's13') cb = 'dusk';          // s13 is two white pages; between them a desk at night (library.js)
     if (T) { ca = cb = scroll.byKey(T.b).ground0; tc = 0; ra = scroll.byKey(T.a).ground0; rb = ca; tr = scroll.turnT < 0.74 ? 0 : 1; }      // a page is turning: the next scene is under it, the menu still over it
     const A = read(ca), B = read(cb), RA = read(ra), RB = read(rb);
     out.canvas = tc <= 0 ? A.canvas : tc >= 1 ? B.canvas : mix(A.canvas, B.canvas, tc);
@@ -148,7 +149,7 @@ export function createGrounds(scroll) {
       root.classList.toggle('is-dark', darkText);
       root.classList.toggle('is-ink', (tq >= 0.5 ? rb : ra) === 'ink');
     }
-    const bg = css(out.canvas), back = tc === tr && !T ? bg : css((tr < 1 ? RA : RB).canvas);
+    const bg = css(out.canvas), back = tc === tr && !T && ca === ra && cb === rb ? bg : css((tr < 1 ? RA : RB).canvas);
     if (bg !== out._bg) root.style.backgroundColor = out._bg = bg;
     if (back !== out._back) root.style.setProperty('--canvas', out._back = back);                // backings match what is behind them: a page that slides off keeps its own
     return out;

@@ -937,12 +937,13 @@
 
     <!-- s13 · The paper. -->
     <section class="sec sec--flow" id="s13-paper" data-sec="s13" data-ground="paper" style="--len:2" aria-labelledby="s13-h2">
-      <div class="wrap s13">
-        <header class="s13__head" data-reveal>
-          <p class="eyebrow" data-copy="s13.eyebrow">RESEARCH</p>
-          <h2 class="h2" id="s13-h2" data-copy="s13.h2" data-split>The paper.</h2>
-        </header>
-        <article class="paper" aria-labelledby="s13-title">
+      <article aria-labelledby="s13-title">
+        <!-- two white pages of the site, and between them a gap: through it, a library desk (library.js) -->
+        <div class="paper__page paper__page--first"><div class="wrap paper">
+          <header class="s13__head" data-reveal>
+            <p class="eyebrow" data-copy="s13.eyebrow">RESEARCH</p>
+            <h2 class="h2" id="s13-h2" data-copy="s13.h2" data-split>The paper.</h2>
+          </header>
           <div class="paper__top">
           <div class="paper__head">
           <h3 class="paper__title h3" id="s13-title" data-copy="s13.title" data-reveal>AVIVA A4: A Multimodal Foundation Model at 80 g/m²</h3>
@@ -958,7 +959,7 @@
             <li><a class="btn" href="research/citation.bib" download data-copy="s13.btn.bib"><span class="icon icon--download" aria-hidden="true"></span>BIBTEX</a></li>
           </ul>
           </div>
-          <!-- T36: the .obj viewer (3D, drawn into this slot; drag or arrow keys turn it). Shown only with html.has-printout -->
+          <!-- the .obj, drawn as it is (interactions.js); drag or the arrow keys turn it -->
           <figure class="paper__model">
             <div class="paper__viewer" id="s13-model" role="img" tabindex="0" aria-label="A wireframe of the model: one rectangle, 210 by 297 millimetres." data-copy="s13.model.sr" aria-describedby="s13-model-hint"></div>
             <figcaption class="paper__card">
@@ -967,11 +968,13 @@
             </figcaption>
           </figure>
           </div>
-          <!-- T36: the printout band. The 3D pages lie on the floor behind it (shown only with the 3D scene: html.has-printout) -->
-          <div class="s13__print" id="s13-print" role="img" aria-label="The paper’s eight pages, laid out on the floor." data-copy="s13.pages.sr"></div>
-
-          <!-- the rest is on a sheet of its own (sections.css .paper__rest): it covers the scene, and as it goes up the evening room comes into view -->
-          <div class="paper__rest" data-ground="paper">
+        </div></div>
+        <div class="s13__desk" id="s13-desk">
+          <p class="sr-only" data-copy="s13.pages.sr">The paper’s eight pages on a library desk at night, with somebody’s notes in red pencil: “which one is it?”, “a bit long”, “my shirt”, “fair.” It is stamped: weak accept.</p>
+          <p class="s13__glass micro" aria-hidden="true" data-copy="s13.glass">THE PRINT IS SMALL. THE GLASS IS YOURS.</p>
+        </div>
+        <!-- the rest: as it goes up the evening room comes into view -->
+        <div class="paper__page paper__page--rest"><div class="wrap paper">
           <section class="paper__block" aria-labelledby="s13-rev-l" data-reveal>
             <h4 class="paper__l micro" id="s13-rev-l" data-copy="s13.review.l">Peer review</h4>
             <figure class="paper__review">
@@ -1007,9 +1010,8 @@
 }</code></pre>
           </section>
           <p class="paper__dist small muted" data-copy="s13.dist" data-reveal>Distribution: “for universal free distribution”, as the Diamond Sutra’s colophon put it in 868.</p>
-          </div>
-        </article>
-      </div>
+        </div></div>
+      </article>
     </section>
 
     <!-- s13b · Your session. (T37: the cleanup; the debris and the bin are 3D, the count is real) -->

@@ -25,13 +25,6 @@ const FLOCK = { from: [-14, 84, 1.3], to: [58.6, 41, 5.4], scale: 0.32, avoidR: 
 // push() takes world points). The room it stands in brings its own shot (evening.js), the bin
 // right of centre and the copy on the left; drip: seconds between two items landing
 const CLEAN = { at: new THREE.Vector3(-0.12, 0.1, 0.22), drip: 0.32, extent: 1.5 };      // at, extent: the key's shadow window, over the bin and its long shadow
-// s13 (T36): the printout lies on the studio floor in front of the stage (the cleanup's camera never sees it; the hero
-// waits above the frame). The shot looks down at it at 35 deg (never straight down, #1) and holds its centre on the
-// page band (ui.js measures it: E.layout.s13), so the pages scroll with the page; sy is clamped once the band has left
-// the screen. vd: the .obj viewer's distance from the camera (camera-relative, drawn over everything in its DOM slot),
-// its model at `fill` of the slot; extent: the key's shadow window over the grid
-const PRINT = { at: new THREE.Vector3(0, 0, 1.0), dist: 1.62, pitch: -35, syMin: -36, syMax: 130, extent: 1.15, vd: 0.5, fill: 0.62, size: 0.12 };
-
 // s02: the micrometer stands under the lone sheet's place on the stage (52 vh% tall at the screen's centre), LIFT below its bottom edge
 const LIFT = 0.05;
 export const BENCH_AT = new THREE.Vector3(0, STAGE.anchor.y - A4.h / 2 - LIFT, STAGE.dist - A4.h / (0.52 * 2 * Math.tan(15 * DEG)));
@@ -48,13 +41,13 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 const PAGE_OFF = 5.96;                                      // s11: its page starts to slide off the window at 6 (ui.js gives it a ground of its own by then)
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, curtain = null, eve = null, ink = null, shred = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, curtain = null, eve = null, ink = null, shred = null, hand = null, library = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
   let reviews = null;                              // s09 (T19): built on approach by world.js (setReviews)
   let printer = null, printN = 0;                  // s06 (T27): built on approach by world.js (setPrinter)
-  let printout = null, objv = null;                // s13 (T36): built on approach by world.js (setPrintout)
+
   const ctx = {
     M: false, reduce: false, time: 0, hero: null, loop: false,
     tear: { p1: 0, s1: 0, p2: 0, s2: 0, live: false, fall: 0 }, rel: { plane: 0, fly: 0, fade: 1 }, glide: { on: false, k: 0 },
@@ -76,9 +69,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     wall: { want: 0, k: 0, busy: false }, conf: { on: false, held: false, busy: false },
     // s06b (T30): the relief (on: claimed; live: set on the sheet; cur: the fold pointed at; fold: the one lifted; btn: a number's preview)
     relief: { on: false, live: false, p: 0, cur: 0, fold: 0, btn: 0, busy: false, key: '', qx: -1, qy: -1 },
-    // s13 (T36): the printout; w = its shot's weight (sprung), sy = the band's centre on screen (%), busy = a corner or
-    // the viewer still easing
-    pr: { on: false, live: false, w: 0, sy: 50, busy: false, qx: -1, qy: -1 },
+    // s13: the library desk (library.js): on, and whether the glass is still on its way
+    lib: { on: false, busy: false },
   };
 
 
@@ -134,6 +126,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   ctx.rimOn = 0;
   ctx.eve = { on: false, fade: 0, px: 0, py: 0 };                            // s13b's evening room (evening.js); px, py: the cursor, a little behind
   ctx.hall = { on: false, fade: 0, wash: 0, x: 0, k: 0 };                   // s08 and s09's stage (theatre.js): wash = the whole row lit (s08); x, k = the follow spot, eased
+  ctx.hand = { on: false, k: 0, open: 1, wave: 0 };                          // s04's hand (hand.js), a shadow: how near it is to the sheet, its fingers open or pinched, goodbye
   ctx.cur = { on: false, open: 0, up: 0, spot: 0, off: 0 };                  // the curtain in front of it (curtain.js): drawn aside, out of the ground, the lamp on it; off: past both sides of the window
   const CLOSED = 3.8, behind = () => !!curtain && !!ring && !ctx.M && !ctx.reduce;      // s09: the curtain has closed on the reviewers; it opens on the ring (s10)
   ctx.wood = { on: false, fade: 0, dawn: 0, px: 0, py: 0 };                  // s14's birch wood (wood.js)
@@ -232,17 +225,20 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const pan = seg(p, 2.5, 3.2), off = 7 * seg(p, 3.2, 7.6, ease.linear);
       // the sun goes down along the line; then the plaster turns into s05's blueprint with the ground
       S.many('W.', { on: ctx.reduce ? seg(p, 0, 0.12) : 1, d: LINE_D + WALL_GAP + 0.18 * seg(p, 7.6, 8), sun: off / 7 + seg(p, 7.3, 8), relief: 1 - 0.75 * seg(p, 7.3, 8), leaf: 1 - seg(p, 7.1, 7.7), grid: seg(p, 7.4, 8), text: p < 3.6 ? 1 : 0, burn: (ctx.reduce ? 0.8 : 0.3) * (1 - seg(p, 0.1, 0.7)) });
-      S.set('N.y', 50 - 100 * pan);
-      // the falling sheet (it becomes output 1 when the first peg catches it), always clear of the wall behind it
+      S.set('N.y', 50 - 100 * pan); ctx.title = p > 2.3 && p < 7.2;
+      // the falling sheet, always clear of the wall behind it. "You can hold them in one hand": from 1.3 somebody does (hand.js, a shadow), and
+      // carries it to the line, where it becomes output 1 (3.2)
+      const held = ctx.reduce || M ? 0 : seg(p, 1.28, 1.5) * (1 - seg(p, 2.9, 3.1));
       S.many('F.', {
         on: 1, size: LINE_H,
-        x: kf(p, [[0, M ? 58 : 70], [0.8, M ? 70 : 80], [1.6, M ? 42 : 53], [2.5, 46], [3.2, 50]]),   // on the right: clear of the heading
-        y: ctx.reduce ? kf(p, [[0, 37], [3.2, 37]]) : kf(p, [[0, -30], [0.8, 40], [1.6, 52], [2.5, 70], [3.05, 45], [3.2, 44]]),
-        dz: kf(p, [[0, 0.16], [0.8, 0.18], [1.6, 0.12], [2.3, 0.08], [3.05, 0.06], [3.2, 0]]),      // the line rises behind it, up to its top edge
-        rx: ctx.reduce ? 0 : kf(p, [[0, -25], [0.8, 18], [1.6, -20], [2.5, 12], [3.2, 0]]),
-        ry: ctx.reduce ? 0 : kf(p, [[0, -30], [0.8, 24], [1.6, -26], [2.5, 10], [3.2, 0]]),
-        rz: ctx.reduce ? 0 : kf(p, [[0, 14], [0.8, -12], [1.6, 10], [2.5, -6], [3.2, 0]]),
+        x: kf(p, [[0, M ? 58 : 70], [0.8, M ? 70 : 78], [1.34, M ? 42 : 50], [2.4, 48], [3.2, 50]]),   // on the right: clear of the heading
+        y: ctx.reduce ? kf(p, [[0, 37], [3.2, 37]]) : kf(p, [[0, -30], [0.8, 36], [1.34, 47], [2.4, 46], [3.05, 45], [3.2, 44]]),
+        dz: kf(p, [[0, 0.16], [0.8, 0.18], [1.34, 0.12], [2.3, 0.10], [3.05, 0.06], [3.2, 0]]),      // the line rises behind it, up to its top edge
+        rx: ctx.reduce ? 0 : kf(p, [[0, -25], [0.8, 18], [1.34, -4], [3.2, 0]]),
+        ry: ctx.reduce ? 0 : kf(p, [[0, -30], [0.8, 24], [1.34, -14], [2.2, 8], [3.2, 0]]),
+        rz: ctx.reduce ? 0 : kf(p, [[0, 14], [0.8, -12], [1.34, 5], [1.6, -3], [2.4, 2], [3.2, 0]]) + 1.5 * held * Math.sin(E.time * 1.15),
       });
+      Object.assign(ctx.hand, { on: !ctx.reduce && !M && p > 0.9 && p < 3.7, k: seg(p, 0.92, 1.32, ease.out) * (1 - seg(p, 3.2, 3.66, ease.in)), open: 1 - seg(p, 1.26, 1.36) + seg(p, 3.13, 3.22), wave: seg(p, 3.2, 3.32) });
       if (ctx.reduce) S.set('F.on', p > 2.4 ? 1 : 0);
       S.set('O.catch', ctx.reduce ? 1 : seg(p, 2.95, 3.2));
       S.many('O.', { on: p > 2.35 ? 1 : 0, line: seg(p, 2.4, 2.8), lineY: 18 + 100 * (1 - pan) - 56 * seg(p, 7.6, 8),   // out of the frame by the hand-over
@@ -443,7 +439,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const M = ctx.M, P = ctx.port;
       // the studio: the camera is on the chosen model, draws back to the whole family (2.3-2.95) and lets it go upwards as the table comes
       // up from below (3.35-3.9). The single sheet stands on its plinth (portrait.stand). Then this section's own page covers the window
-      // (sections.css) and the printout of the next one is ready behind it
+      // (sections.css) and the desk of the next one is ready behind it
       if (!M && portrait && p > 3.97) return C.s13(S, 0, ctx.s13);
       const away = seg(p, 2.3, 2.8);
       P.on = !M && !!portrait && p < 3.95; P.want = { base: 0, pro: 1, max: 2 }[E.size.model] ?? 0; P.whole = ease.inOut(seg(p, 2.3, 2.95, ease.linear)); P.up = seg(p, 3.35, 3.9, ease.in);
@@ -457,10 +453,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     s13(S, p, s) {
       S.many('A.', { on: 0, y: -40 });
       // the rest of the article is on a page of its own, which covers the window; when its foot comes into view the evening room is behind
-      // it (a cut, out of sight). Until then the printout, in the print room's neutral key (studio white: a warm key turns the pages cream, #24)
+      // it (a cut, out of sight). Until then the library desk, which is seen through the gap above that page
       const left = s.raw - (s.h - 1);
       if (left > 0) { S.setEnum('cut', 'room'); cleanClaim(S, 1, left > 0.45); S.light('evening', 1); }
-      else { if (printout && !ctx.reduce) printClaim(S); S.light('s12', 1); }
+      else { ctx.lib.on = !!library; S.light('s12', 1); if (ctx.lib.on && (ctx.lib.busy || E.pointer.on)) ctx.loop = true; }
       S.setEnum('A.gen', 's13');
     },
     s13b(S, p) {
@@ -516,17 +512,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     if (pending || C.busy > 0 || C.moved) ctx.loop = true;
   }
 
-  /* s13 (T36): the printout shot. The band's centre on screen comes from the page's own scroll each frame (no lag
-     behind the DOM); frames run while the pointer moves, a corner eases or the viewer turns (busy: set in apply) */
-  function printClaim(S) {
-    S.set('pr.w', 1);
-    const P = ctx.pr, L = E.layout.s13, Pq = E.pointer;
-    P.on = true;
-    P.sy = L ? clamp(((L.y - window.scrollY) / size.h) * 100, PRINT.syMin, PRINT.syMax) : 50;
-    const moved = Pq.on && (Pq.x !== P.qx || Pq.y !== P.qy); P.qx = Pq.x; P.qy = Pq.y;
-    if (moved || P.busy) ctx.loop = true;
-  }
-
   /* s14 (T38): after your plane leaves, the flock crosses the far sky (none in reduced motion: brief 12) */
   function flockClaim() {
     const Fk = ctx.flock;
@@ -537,11 +522,11 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   function claim(secs, frame) {
     ctx.s13 = secs.find((s) => s.key === 's13');
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.glide.on = false; ctx.rel.fly = 0; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.shred.on = false; ctx.gal.on = false; ctx.pr.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
+    ctx.heroLetters = false; ctx.glide.on = false; ctx.rel.fly = 0; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.shred.on = false; ctx.gal.on = false; ctx.lib.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
-    ctx.wall.want = 0; ctx.conf.on = false; ctx.relief.on = false; ctx.wood.on = false; ctx.hall.on = false; ctx.cur.on = false; ctx.cur.off = 0; ctx.eve.on = false;
+    ctx.wall.want = 0; ctx.conf.on = false; ctx.relief.on = false; ctx.wood.on = false; ctx.hall.on = false; ctx.cur.on = false; ctx.cur.off = 0; ctx.hand.on = false; ctx.title = false; ctx.eve.on = false;
     state.reset();
     let total = 0;
     for (const s of secs) {
@@ -551,7 +536,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const fn = C[s.key];
       if (fn) fn(state, s.p, s);
     }
-    if (ctx.pr.live && ctx.pr.busy && !ctx.reduce) ctx.loop = true;   // T36: a corner or the viewer still easing (set in apply)
     if (ctx.wall.busy || ctx.conf.busy) ctx.loop = true;           // T32: the wall's fade, the confetti in the air
     state.resolve(total);
   }
@@ -701,6 +685,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       hang(F.object, hx, lineY + 1.4, 0.002 + g('F.dz')); F.object.position.lerpVectors(_wp, _pos.copy(F.object.position), k);
       push(F, { flutter: ctx.reduce ? 0 : lerp(0.008, 0.004, k), translucency: 0.3, bend: lerp(6.5, 3.6, k) });      // curled in the air, a little less from its peg
     } else F.object.visible = false;
+    if (hand && (hand.object.visible = ctx.hand.on && F.object.visible)) {      // by its upper edge, a little right of the middle; it comes from the right and goes back there
+      const H = ctx.hand, far = 1 - H.k, o = F.object; o.updateMatrixWorld(true); o.localToWorld(_v.set(0.034, A4.h / 2 - 0.004, -0.014)); _v.x += 0.62 * far; _v.y += 0.34 * far;
+      hand.set({ at: _v, turn: 0.4 * g('F.rz') * DEG + 0.3 * far, scale: o.scale.y, open: clamp(H.open), wave: H.wave, time: E.time });
+    }
     for (let i = 1; i < 8; i++) {
       const s = O[i - 1], f = OUT_FORMS[i];
       if (!on) { s.object.visible = false; continue; }
@@ -765,12 +753,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     }
     const sw = clamp(g('shot.w'));                                     // T37: a world-space shot (s13b, the cleanup)
     rig.yaw = 0;
-    const pw = printout ? clamp(g('pr.w')) : 0;                         // T36: the s13 printout shot
-    ctx.pr.w = pw;
-    if (pw > 0.0005) {
-      rig.anchor.lerp(PRINT.at, pw); rig.sx = lerp(rig.sx, 50, pw); rig.sy = lerp(rig.sy, ctx.pr.sy, pw);
-      rig.dist = lerp(rig.dist, PRINT.dist, pw); rig.pitch = lerp(rig.pitch, PRINT.pitch, pw); rig.fov = lerp(rig.fov, 30, pw);
-    }
     if (sw > 0.0005) {
       rig.anchor.lerp(_shot.set(g('shot.x'), g('shot.y'), g('shot.z')), sw);
       rig.sx = lerp(rig.sx, g('shot.sx'), sw); rig.sy = lerp(rig.sy, g('shot.sy'), sw);
@@ -836,7 +818,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const t = Math.tan(camera.fov * DEG / 2), hy = t * g('W.d'), hx = hy * size.aspect;
       camPointAt(50, 50, g('W.d'), W.object.position); W.object.quaternion.copy(camera.quaternion);
       // panned down by the numerals' climb, and along by as much as the outputs have passed
-      W.set({ tint: T, pan: [g('O.offset') * outputSpacing(size.w) / 100 * 2 * LINE_D * t * size.aspect, (g('N.y') - 50) / 50 * hy], half: [hx, hy], text: [hx * (M ? 0.9 : 0.9375 * Math.min(1, FRAME / size.aspect) ** 1.3), g('W.text')], gap: WALL_GAP,
+      W.set({ tint: T, pan: [g('O.offset') * outputSpacing(size.w) / 100 * 2 * LINE_D * t * size.aspect, (g('N.y') - 50) / 50 * hy], half: [hx, hy], text: [hx * (M ? 0.9 : 0.9375 * Math.min(1, FRAME / size.aspect) ** 1.3), g('W.text')], title: ctx.title && !M ? [-0.62 * hx, -1.98 * hy, 0.30 * hx] : null, gap: WALL_GAP,      // where the wall is still empty as the line comes into view, left of the first sheet
         time: ctx.reduce ? 0 : E.time, sun: clamp(g('W.sun'), 0, 4), relief: g('W.relief'), leaf: g('W.leaf'), grid: g('W.grid'), blind: g('W.blind'), fade: on, burn: g('W.burn'), ground: bg });
     }
 
@@ -932,11 +914,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       paper.lights.aim(_v.copy(aOn ? A.object.position : _v.set(0, STAGE.anchor.y, 0)).lerp(_bp, desk && desk.object.visible ? ctx.desk.aim : 0));   // s03: the lamp stands still over the desk
       if (paper.contact) paper.contact.uniforms.uCS.value.z = CONTACT0;
       if (paper.lights.raw) paper.lights.raw.shadowExtent = props.wall.object.visible ? 1.9 : EXTENT0;      // everything on screen throws its shadow on the wall
-    }
-    if (printout && ctx.pr.w > 0.0005) {                                // T36: the key over the printout, its shadow window on the grid
-      const L = paper.lights.raw;
-      paper.lights.aim(_v.copy(L && L.focus ? L.focus : PRINT.at).lerp(PRINT.at, ctx.pr.w));
-      if (L) L.shadowExtent = lerp(L.shadowExtent, PRINT.extent, ctx.pr.w);
     }
     /* s08 (T34): the generations stage, camera-relative (seen from 9 deg above, a little parallax with the cursor), framed
        close: the row and the balance fill about 80 % of the width. Hover lights a generation (or its label does) and
@@ -1064,6 +1041,13 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         for (const [k, e] of [['A', _eA], ['B', _eB]]) { ring.pose(k, e, view()); Ar.lab[k].x = (e.x / 100) * size.w; Ar.lab[k].y = ((e.y - e.size / 2) / 100) * size.h; }
       } else if (Ar.lit) { push(A, { gain: 1 }); push(B, { gain: 1 }); Ar.lit = false; }
     }
+    if (library) {                                                       // s13: the desk; the glass follows the cursor
+      const L = ctx.lib, Pt = E.pointer;
+      if (library.object.visible = L.on && library.ready) {
+        library.set({ aspect: size.aspect, drift: Pt.on && !ctx.reduce ? [Pt.nx, -Pt.ny] : [0, 0], ground: bg });
+        library.step(ctx.reduce ? 0.05 : dt, Pt.on ? [Pt.x / size.w, Pt.y / size.h] : null); L.busy = library.busy && !(ctx.reduce && !Pt.on);
+      }
+    }
     if (gallery) {
       const G = ctx.gal;
       if (G.on && G.fade < 0.999) { G.ground = bg; gallery.object.visible = true; gallery.set(G); } else if (gallery.object.visible) gallery.off();
@@ -1089,43 +1073,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
     // a photograph or the wall fills the frame and has its own shadows: the studio's sweep and its contact shadows rest
-    const set = [gallery, bench, desk, props.wall, wood, hall, eve, ink, ring, shred].some((o) => o && o.object.visible);
+    const set = [gallery, bench, desk, props.wall, wood, hall, eve, ink, ring, shred, library].some((o) => o && o.object.visible);
     if (paper.contact) paper.contact.enabled = !set;
     if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !(set || (reviews && reviews.object.visible));
-
-    /* s13 (T36): the printout. The pages lie on the floor at PRINT.at; the page under the cursor lifts the corner nearest
-       to it (the pointer's ray meets the floor). The .obj viewer is camera-relative, held in its DOM slot (ui.js measures
-       it: E.layout.s13m) and drawn over everything (world.js turns its depth test off) */
-    if (printout) {
-      const P = ctx.pr, o = printout.object, kd = Math.min(dt, 0.1), away = clamp(g('shot.w')) > 0.6;
-      let busy = false;
-      o.position.copy(PRINT.at);
-      o.visible = P.w > 0.01 && P.sy > PRINT.syMin + 0.5 && !away;
-      if (o.visible) {
-        let hx = null, hz = 0;
-        if (E.pointer.on && !ctx.reduce) {
-          _ca.set((E.pointer.x / size.w) * 2 - 1, -(E.pointer.y / size.h) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
-          if (_ca.y < -0.02) { const t = -camera.position.y / _ca.y; hx = camera.position.x + _ca.x * t - PRINT.at.x; hz = camera.position.z + _ca.z * t - PRINT.at.z; }
-        }
-        printout.hover(hx, hz);
-        printout.update(kd);
-        if (printout.busy) busy = true;
-      }
-      const M = E.layout.s13m;
-      if (objv) {
-        const my = M ? ((M.y - window.scrollY) / size.h) * 100 : -999;
-        objv.object.visible = !!M && M.s > 0 && my > -40 && my < 140 && !away;   // camera-relative: whenever its slot is on screen
-        if (objv.object.visible) {
-          camera.updateMatrixWorld();
-          camPoint((M.x / size.w) * 100, my, PRINT.vd, _v); objv.object.position.copy(_v);
-          objv.object.quaternion.copy(camera.quaternion);
-          objv.object.scale.setScalar((((M.s * PRINT.fill) / size.h) * 2 * PRINT.vd * Math.tan(camera.fov * DEG / 2)) / PRINT.size);
-          objv.update(kd);
-          if (!ctx.reduce && objv.busy) busy = true;
-        }
-      }
-      P.busy = busy;
-    }
 
     /* s06b (T30): the crease relief. The lines draw with the scroll (one each 0.14 vh) and pre-crease the sheet, then
        relax; the fold under the pointer (or a number's) previews: 30 deg, springing back. Cleared on leaving s06b */
@@ -1277,8 +1227,6 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   /** world.js hands over the cleanup once its crumple has loaded and its materials are compiled (T37) */
   function setCleanup(c) { cleanup = c; ctx.clean.live = !!c; }
-  /** world.js hands over the printout and the .obj viewer once their pages are loaded and compiled (T36) */
-  function setPrintout(pr, ov) { printout = pr; objv = ov || null; ctx.pr.live = !!pr; }
   /** world.js hands over the crease relief once its shader variant is compiled (T30) */
   function setRelief(r) { relief = r || null; }
   /** world.js hands over the s05 wall and confetti once built and compiled (T32) */
@@ -1288,5 +1236,5 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   /** world.js hands over the printer once its content is set and compiled (T27) */
   function setPrinter(pr, n) { printer = pr; printN = n; ctx.print.live = !!pr; ctx.print.say = (line, note) => pr.say(line, note); }
 
-  return { setRelief, setS05, claim, apply, prime, ctx, setCleanup, setReviews, setPrinter, setPrintout };
+  return { setRelief, setS05, claim, apply, prime, ctx, setCleanup, setReviews, setPrinter };
 }

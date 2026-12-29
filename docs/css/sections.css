@@ -194,7 +194,12 @@
   gap: var(--space-3);
 }
 .s04__gal { top: calc(var(--nav-h) + 1.2%); left: var(--gutter); display: grid; gap: 4px; }
-@media (max-height: 800px) { .s04__gal { top: calc(var(--nav-h) - 14px); display: flex; align-items: baseline; gap: 16px; } }   /* clear of the pegs on the line, which hangs at 18 % */
+/* in 3D its title is painted on the wall, large (wall.js); the line under it goes along with the wall */
+@media (min-width: 601px) and (min-aspect-ratio: 4/5) {
+  html.js:not(.no-webgl) .s04__gal { top: calc(0.675 * var(--vh100)); left: 4vw; width: min(300px, 25vw); translate: calc(var(--gx, 0) * 1vw); }
+  html.js:not(.no-webgl) .s04__gal .h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html.js:not(.no-webgl) .s04__gal .muted { color: var(--text); font-size: var(--fs-body); }
+}
 .outputs { inset: 0; pointer-events: none; }
 .output {
   position: absolute;
@@ -407,7 +412,7 @@
 .s07__drop::before { content: ""; display: inline-block; width: 34px; height: 1px; margin-right: 12px; vertical-align: middle; background: currentColor; opacity: 0.6; }
 .s07__abs { bottom: calc(var(--hint-h) + 6%); left: var(--gutter); width: min(380px, 27vw); }
 .s07__abs .h3 { margin-bottom: var(--space-3); }
-.s07__hint { bottom: calc(var(--hint-h) + 6%); left: var(--gutter); line-height: 1.7; color: var(--text); text-shadow: 0 0 10px var(--ground), 0 0 10px var(--ground); }
+.s07__hint { top: calc(var(--nav-h) + 2%); left: calc(var(--gutter) - 14px); padding: 6px 14px; border-radius: 16px; background: color-mix(in srgb, var(--canvas) 84%, transparent); line-height: 1.7; color: var(--text); }      /* as .hint */
 .s07__follow { margin-top: var(--space-4); padding-top: var(--space-3); border-top: var(--line-strong); }
 
 /* ======================= s08 · It comes back. (ink) · T34: the generations stage ======================= */
@@ -544,7 +549,7 @@
   position: absolute; inset: 0; padding: 0 5%; align-content: center; gap: calc(var(--card-h) * 0.03); transform-origin: 50% 0; animation: card-over 760ms both;
   background: linear-gradient(178deg, #d9d2c3, #c6beac); border-radius: 1px; box-shadow: 0 10px 22px -10px rgba(4, 3, 20, 0.75);
 }
-.is-ring .s10__out .lead { font-size: calc(var(--card-h) * 0.155); line-height: 1.2; }
+.is-ring .s10__out .lead { font-size: max(12.5px, calc(var(--card-h) * 0.155)); line-height: 1.2; }
 .is-ring .s10__out .small { font-size: max(12px, calc(var(--card-h) * 0.108)); line-height: 1.25; }
 @keyframes card-over { 0% { transform: rotateX(96deg); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); } 55% { transform: rotateX(-13deg); } 78% { transform: rotateX(5deg); } 100% { transform: rotateX(0); } }
 .reduce-motion .is-ring .s10__out { animation: none; }
@@ -741,9 +746,8 @@
 .cmp__foot { margin-top: var(--space-2); color: var(--text-muted); }
 
 /* ======================= s13 · The paper. ======================= */
-.s13 { padding-top: calc(var(--nav-h) + 14vh); padding-bottom: 16vh; }
-.s13__head { max-width: 720px; margin: 0 auto var(--space-6); }
-.paper { max-width: 720px; margin-inline: auto; display: grid; gap: var(--space-3); }
+.s13__head { margin-bottom: var(--space-4); }
+.paper { max-width: calc(720px + 2 * var(--gutter)); margin-inline: auto; display: grid; gap: var(--space-3); }
 .paper__title { max-width: 26ch; }
 .paper__affil { margin-top: -4px; }
 .paper__links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-4) 0 var(--space-5); }
@@ -767,19 +771,16 @@
   tab-size: 2;
 }
 .paper__dist { margin-top: var(--space-5); }
-/* a white page as wide as the window and at least as tall, over the canvas; the scene behind it changes while it is covered (choreo.js s13) */
-.paper__rest {
-  display: grid; align-content: start; gap: var(--space-3); min-height: var(--vh100); padding-bottom: 9vh; color: var(--text);
-  background: var(--color-paper); box-shadow: 0 0 0 100vmax var(--color-paper), 0 24px 50px 100vmax rgba(0, 0, 0, 0.35); clip-path: inset(0 -100vmax -70px);
-}
-/* T36: the printout band and the .obj viewer, only with the 3D scene (html.has-printout; main.js). Without it the
-   article reads as before: one column, no empty band, no viewer slot */
+/* the article is on two white pages, as wide as the window; what is behind them changes while they cover it (choreo.js s13) */
+.paper__page { position: relative; background: var(--color-paper); box-shadow: 0 0 50px rgba(0, 0, 0, 0.4); }
+.paper__page--first { padding: calc(var(--nav-h) + 6vh) 0 7vh; }
+.paper__page--rest { min-height: var(--vh100); padding-bottom: 9vh; }
 .paper__top, .paper__head { display: grid; gap: var(--space-3); min-width: 0; }
-.s13__print, .paper__model { display: none; }
-.has-printout .s13 { padding-top: calc(var(--nav-h) + 6vh); padding-bottom: 0; }
-.has-printout .s13__print { display: block; height: 45vh; margin: var(--space-4) 0 0; }   /* empty: the 3D grid fills it (wider than the column) */
-.has-printout .paper__top { grid-template-columns: minmax(0, 1fr) 240px; column-gap: var(--space-5); align-items: start; }
-.has-printout .paper__model { display: grid; gap: var(--space-2); margin: 0; }
+.paper__top { grid-template-columns: minmax(0, 1fr) 240px; column-gap: var(--space-5); align-items: start; }
+/* the gap between them: a window on the desk (library.js), a little taller than the screen */
+.s13__desk { height: calc(1.2 * var(--vh100)); }
+.s13__glass { position: sticky; top: calc(var(--vh100) - 42px); width: max-content; margin-inline: auto; padding: 5px 14px; border-radius: 999px; background: rgba(24, 12, 7, 0.84); color: #F1E6D2; }      /* as .hint */
+.paper__model { display: grid; gap: var(--space-2); margin: 0; }
 .paper__viewer {
   width: 240px; aspect-ratio: 1; border: var(--line); cursor: grab; touch-action: none;
   /* a faint 12 mm-ish viewport grid behind the wireframe, in the rule colour */
@@ -788,6 +789,8 @@
 }
 .paper__viewer.is-drag { cursor: grabbing; }
 .paper__viewer:focus-visible { outline-offset: 4px; }
+.paper__viewer svg { display: block; width: 100%; height: 100%; stroke: var(--text); stroke-width: 0.6; }
+.paper__viewer circle { fill: var(--color-ink); stroke: none; }
 .paper__card { display: grid; gap: 2px; }
 .paper__card .micro { line-height: 1.5; }
 
@@ -815,7 +818,7 @@
 }
 .s14__h2 span { display: block; }
 .s14__l2 { color: var(--text-muted); }
-.s14__sub { margin-top: var(--space-3); color: var(--text-muted); }
+.s14__sub { margin-top: var(--space-3); color: var(--text); }
 .s14__tools {
   top: 75%;
   left: 50%;
@@ -1016,7 +1019,7 @@
   .cmp__t { min-width: 520px; }
   .cmp__t tbody th { position: sticky; left: 0; background: var(--color-paper); }
 
-  .s13 { padding-top: calc(var(--nav-h) + 8vh); }
+  .paper__top { grid-template-columns: minmax(0, 1fr); }
   .paper__links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .paper__links .btn { width: 100%; min-height: 44px; padding: 8px; white-space: normal; text-align: center; line-height: 1.25; }
   .paper__weights .tip { position: static; white-space: normal; }

@@ -283,7 +283,7 @@
   color: var(--text);
 }
 /* s04: the plaster wall in the sun (wall.js) */
-[data-ground="clay"] { --ground: #D7896A; --text: #2A1710; --text-muted: #47281C; --color-focus: #2A1710; --color-rule: rgba(42, 23, 16, 0.25); --color-rule-strong: rgba(42, 23, 16, 0.6); }
+[data-ground="clay"] { --ground: #D7896A; --text: #2A1710; --text-muted: #381E14; --color-focus: #2A1710; --color-rule: rgba(42, 23, 16, 0.25); --color-rule-strong: rgba(42, 23, 16, 0.6); }
 
 /* the same wall later on: s06 office green, s06b cream, s12 studio paper, one colour a model (interactions.js) */
 [data-ground="sage"] { --ground: #A8C0AC; --text: #1E2A22; --text-muted: #3C4C41; --color-focus: #1E2A22; --color-rule: rgba(30, 42, 34, 0.25); --color-rule-strong: rgba(30, 42, 34, 0.6); }

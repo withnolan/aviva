@@ -24,6 +24,8 @@ import { createRing } from './ring.js';
 import { createShred } from './shred.js';
 import { createLoupe } from './loupe.js';
 import { createTurn } from './turn.js';
+import { createHand } from './hand.js';
+import { createLibrary } from './library.js';
 import { createPortrait } from './portrait.js';
 import { E, isAnimating } from './events.js';
 import { copy } from './copy.js';
@@ -92,9 +94,11 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // s02: the point light the cursor slides along the 0.1 mm edge (always in the scene at intensity 0 elsewhere: the light
     // count is part of every material's program, so it never recompiles)
     const rim = new THREE.PointLight('#eef3ff', 0, 0.3, 2); rim.name = 's02.rim'; stage.scene.add(rim);
+    const hand = createHand(); stage.scene.add(hand.object);                                              // s04: whoever holds the sheet: a shadow
     const wall = createWall();                                                                           // s04: and its
     const wood = createWood(), hall = createTheatre(), curtain = createCurtain(), eve = createEvening({ paper: paper.raw, lone: A.raw }); stage.scene.add(wood.object, hall.object, curtain.object, eve.object);   // s14: the birch wood; s08, s09: the stage and its curtain; s13b: the evening room
     const ink = createInk({ fibre: paper.raw ? paper.raw.shared.uMacro : { value: null }, tooth: paper.raw ? paper.raw.shared.uTooth : { value: null } });               // s07: the drop of ink
+    const library = createLibrary(); stage.scene.add(library.object);                                      // s13: the paper on a library desk
     const shred = createShred();                                      // s07b: the shredder and its fall of strips
     const loupe = createLoupe();                                      // s07: what the magnifying glass shows
     stage.scene.add(wall.object, wall.line.group, ink.object, shred.object, loupe.object);
@@ -109,9 +113,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const springs = new Springs(state);
     springs.direct = reduced;
     const props = { wall, line: wall.line, inkBack };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred } });
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred, hand, library } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
-    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, curtain, eve, ink, ring, shred, loupe, portrait, gens, props, paint, state, springs, choreo };
+    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, curtain, eve, ink, ring, shred, loupe, portrait, library, gens, props, paint, state, springs, choreo };
   }
 
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
@@ -120,7 +124,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     // (deleting them in the new context only produces "object does not belong to this context" warnings)
     if (W) stage.scene.clear();
     pinned.length = 0; pinCount = -1;
-    cleanupP = null; reviewsP = null; printerP = null; s05P = null; reliefP = null; reliefRef = null; printoutP = null; printoutRef = null;
+    cleanupP = null; reviewsP = null; printerP = null; s05P = null; reliefP = null; reliefRef = null;
     W = await build(); turning = null;
     await prepare();
   }
@@ -144,34 +148,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
    *  constructor fetches the baked crumple (usually already there from warm()), and its bin's materials are compiled
    *  before its first frame. The choreography gets it once it is ready. */
   let s05P = null, reliefP = null, reliefRef = null;
-  let cleanupP = null, reviewsP = null, printerP = null, printoutP = null, printoutRef = null;
-  /** s13 (T36): the printout (eight sheets carrying the paper's page renders, ~0.6 MB of WebP) and the .obj viewer, built
-   *  from mid-s12. Decision #49: no lights of their own; both variants of the pages' material (flat and with the corner
-   *  curl) are compiled for the scene's constant light set, and the page textures uploaded one per frame, before their
-   *  first frame. The viewer (unlit basic materials) is drawn over everything in its DOM slot: no depth test */
-  function ensurePrintout() {
-    if (printoutP || !FEATURES.printout || reduced || !W || !W.paper.raw || !W.paper.raw.createPrintout) return printoutP;
-    const w = W, raw = w.paper.raw;
-    printoutP = (async () => {
-      const pr = raw.createPrintout();
-      const ov = raw.createObjViewer ? raw.createObjViewer({ size: 0.12 }) : null;
-      pr.object.visible = false; stage.scene.add(pr.object);
-      if (ov) { ov.object.visible = false; stage.scene.add(ov.object); }
-      await Promise.all([pr.ready, ov ? ov.ready : null]);
-      const okV = !!(ov && ov.lines);
-      if (okV) ov.object.traverse((o) => { o.renderOrder = 20; o.frustumCulled = false; if (o.material) { o.material.depthTest = false; o.material.depthWrite = false; } });
-      const p0 = pr.pages[0];
-      try { p0.sheet.set({ curl: { corner: 'br', t: 0.5, r: 0.02, angle: 0.44, size: 0.075 } }); } catch { /* flat only */ }
-      await precompile(pr.object);                      // the curled variant (page 1) and the flat one (pages 2-8)
-      try { p0.sheet.set({ curl: null }); } catch { /* */ }
-      if (okV) await precompile(ov.object);
-      const r = stage.renderer;
-      for (const p of pr.pages) if (p.texture) { try { r.initTexture(p.texture); } catch { /* uploads on first use */ } await tick(); }
-      if (W === w) { w.choreo.setPrintout(pr, okV ? ov : null); printoutRef = { pr, ov: okV ? ov : null }; dirty = Math.max(dirty, 1); }
-      return pr;
-    })().catch((e) => { console.warn('[aviva] printout:', e && e.message); return null; });
-    return printoutP;
-  }
+  let cleanupP = null, reviewsP = null, printerP = null;
   /** s06 (T27): the dot-matrix printer and its fanfold strip (an 802 x 4096 canvas), built when the visitor nears s05.
    *  It prints the changelog as the DOM has it (version, date, title per entry); reduced motion keeps the DOM list. */
   function ensurePrinter() {
@@ -240,7 +217,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   }
   /** the photographed sets and where they are first seen. warm() brings them in scroll order; one that is wanted sooner (a jump from the menu)
    *  comes at once */
-  const SETS = { bench: 's02', desk: 's03', wall: 's04', ink: 's07', loupe: 's07', shred: 's07b', hall: 's08', gens: 's08', ring: 's10', portrait: 's12', eve: 's13b', wood: 's14' }, setOf = (n) => (n === 'wall' ? W.props.wall : W[n]);
+  const SETS = { bench: 's02', desk: 's03', wall: 's04', ink: 's07', loupe: 's07', shred: 's07b', hall: 's08', gens: 's08', ring: 's10', portrait: 's12', library: 's13', eve: 's13b', wood: 's14' }, setOf = (n) => (n === 'wall' ? W.props.wall : W[n]);
   function load(n) {
     const s = W && !lost && setOf(n); if (!s) return null;
     return s.loading || (s.loading = s.load(stage.renderer).then(() => { dirty = Math.max(dirty, 1); }, (e) => console.warn('[aviva] set:', n, e && e.message)));
@@ -314,7 +291,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     await built(ensureS05); await built(ensurePrinter);
     try { await calm(); w.paper.ensureMacro(); } catch { /* optional: s07's fibres */ }
     for (const n of ['ink', 'loupe', 'shred', 'hall', 'gens']) await load(n);
-    await built(ensureReviews); await load('ring'); await load('portrait'); await built(ensurePrintout); await load('eve'); await built(ensureCleanup); await load('wood');
+    await built(ensureReviews); await load('ring'); await load('portrait'); await load('library'); await load('eve'); await built(ensureCleanup); await load('wood');
     await each(stage.scene); try { await r.compileAsync(page.scene, page.camera); } catch { /* compiles on first use */ }
     if (gone()) return false;
     try { lightsOn(); const t = w.paper.prepare(r, w.A.object, stage.camera, stage.scene); lightsRestore(); await t; } catch (e) { console.warn('[aviva] precompile:', e && e.message); }
@@ -414,7 +391,6 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     if (!printerP && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -1.5) ensurePrinter(); }
     if (!reliefP && scroll.byKey) { const s6b = scroll.byKey('s06b'); if (s6b && s6b.raw > -2.5) { ensureRelief(); W.paper.ensureMacro(); } }   // the fibres too: s07 is next, and a menu jump can beat warm()
     if (!s05P && scroll.byKey) { const s05 = scroll.byKey('s05'); if (s05 && s05.raw > -2.5) ensureS05(); }
-    if (!printoutP && scroll.byKey) { const s13 = scroll.byKey('s13'); if (s13 && s13.raw > -2.5) ensurePrintout(); }
     if (scroll.changed) scrolledAt = performance.now();
     if (warmed && scroll.byKey) for (const n in SETS) if (setOf(n) && !setOf(n).loading) { const s = scroll.byKey(SETS[n]); if (s && s.raw > -1.5 && s.raw < s.len + 1) load(n); }
     const T = scroll.turn, start = T !== turning; if (T && start) face(T, scroll);
@@ -534,10 +510,6 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     /** T30: a fold number previews its fold (n 1..7; 0 lets it go); reliefCur: the fold being previewed (0: none) */
     reliefBtn(n) { if (W) { W.choreo.ctx.relief.btn = n | 0; dirty = Math.max(dirty, 2); } },
     reliefCur: () => (W && W.choreo.ctx.relief.live ? W.choreo.ctx.relief.cur : 0),
-    /** T36: whether s13 gets its printout band and viewer slot (main.js sets html.has-printout before the UI measures) */
-    printoutOn: () => !!(FEATURES.printout && !reduced && W && W.paper.raw && W.paper.raw.createPrintout),
-    /** T36: drag (px) or arrow-key steps (+-30) turn the .obj viewer; false until it is built */
-    objDrag(dx, dy) { const v = printoutRef && printoutRef.ov; if (!v) return false; v.drag(dx, dy); dirty = Math.max(dirty, 2); return true; },
     setReduced(on) { reduced = on; if (W) W.springs.direct = on; dirty = 2; },
     resize(w, h) { stage.resize(w, h); dirty = 3; },
     get lost() { return lost; },

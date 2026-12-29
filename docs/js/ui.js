@@ -236,10 +236,6 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     entries06.forEach((el, i) => { const r = el.getBoundingClientRect(); entryY[i] = r.top + sy + r.height / 2; });
     if (dogCue) { const r = dogCue.getBoundingClientRect(); dogY = r.top + sy + r.height / 2; }
     // the Arena's sheets stay below its header (choreo s10): the header's bottom edge, in % of its stage's height
-    // s13 (T36): the printout band's centre and the .obj viewer's slot (document px): the 3D shot holds them on screen
-    const s13p = document.getElementById('s13-print'), s13m = document.getElementById('s13-model');
-    if (s13p && s13p.offsetHeight) { const r = s13p.getBoundingClientRect(); E.layout.s13 = { y: r.top + sy + r.height / 2, h: r.height }; } else E.layout.s13 = null;
-    if (s13m && s13m.offsetWidth) { const r = s13m.getBoundingClientRect(); E.layout.s13m = { x: r.left + r.width / 2, y: r.top + sy + r.height / 2, s: r.width }; } else E.layout.s13m = null;
     if (head10 && head10.offsetHeight) { const H = (head10.offsetParent || document.documentElement).clientHeight || innerHeight; E.layout.s10Top = ((head10.offsetTop + head10.offsetHeight) / H) * 100; }
     resplit();
   }
@@ -333,12 +329,12 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       const k = grounds.keyUnder(Y, (pr * rulerH + ruler.offsetTop) / S.vh);
       if (k !== marker.__g) { marker.__g = k; if (k) marker.setAttribute('data-ground', k); else marker.removeAttribute('data-ground'); }
     }
-    ruler && ruler.classList.toggle('is-quiet', cur.key === 's10' || cur.key === 's11' || cur.key === 's12' || (cur.key === 's13' && cur.raw < 0.02) || (cur.key === 's04' && cur.p > 2.9));      // the cranes, the cards, the line-up and the washing line pass under it
+    ruler && ruler.classList.toggle('is-quiet', ['s10', 's11', 's12', 's13'].includes(cur.key) || (cur.key === 's04' && cur.p > 2.9));      // the cranes, the cards, the line-up, the desk and the washing line pass under it
     // hint: hidden in s13–s15, dimmed while moving fast or during a hand-over
     const late = cur.key === 's13' || cur.key === 's13b' || cur.key === 's14' || cur.key === 's15' || cur.key === 's07b' || cur.key === 's10' || (cur.key === 's11' && (cur.raw < 0 || cur.raw > 5.9)) || cur.key === 's12' || !E.intro.hint || (cur.key === 's01' && cur.p > 0.12) || (cur.key === 's06' && !!E.print.live);   // T27: the printer fills the foot of s06
     const moving = Math.abs(S.velocity) > 7 || (cur.pin && cur.raw > cur.len - 0.92) || (!cur.pin && cur.raw > cur.h - 0.9);
     // page content that scrolls under the nav: the s11 cards lifting away, the s12 table
-    navEl && navEl.classList.toggle('is-backed', (s11.raw > 6 && s11.raw < 7.1) || (s12.raw > s12.len - 1 && s12.raw < s12.len + 0.1));
+    navEl && navEl.classList.toggle('is-backed', (s11.raw > 6 && s11.raw < 7.1) || (s12.raw > s12.len - 1 && s12.raw < s12.len - 0.05));
     navEl && navEl.classList.toggle('is-paged', s12.raw > -0.06 && s12.raw < 2.6);        // the logo is over the dialog's white page
     setHint(late || root.classList.contains('is-loading') ? 'off' : moving ? 'dim' : 'on');
     hero();
@@ -369,6 +365,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
     b.addEventListener('pointerenter', on); b.addEventListener('pointerleave', off); b.addEventListener('focus', on); b.addEventListener('blur', off);
   });
   const near = (s) => s && s.raw > -1.05 && s.raw < s.h + 0.05;
+  const gal04 = $('.s04__gal');
   const s14 = S.byKey('s14'), stage14 = $('#s14-stage');
   const revItems = [...document.querySelectorAll('.reviews .review')];   // T19
   let revShown = -2;
@@ -398,6 +395,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       const p = s04.p, w = vw;
       const off = o ? o.off : 7 * seg(p, 3.2, 7.6, ease.linear);
       const lineY = o ? o.lineY : 18 - 56 * seg(p, 7.6, 8);
+      if (o) setVar(gal04, '--gx', (-off * o.spacing * 0.923).toFixed(2));             // its title is painted on the wall, a little further away than the line (wall.js)
       const spacing = o ? o.spacing : (w <= 600 ? 74 : w <= 1024 ? 40 : 26);
       outputs.forEach((el, i) => {
         const x = (i - off) * spacing;

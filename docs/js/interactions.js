@@ -512,24 +512,46 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     }
   }
 
-  /* ================================================================== s13: the .obj viewer (T36) */
-  // drag turns the model (pointer capture, so the drag survives leaving the slot); focused, the arrow keys turn it
-  const objSlot = $('#s13-model');
-  if (objSlot && world && world.objDrag) {
-    let od = null;
+  /* ================================================================== s13: the .obj, as it is in the file: a wireframe that turns by itself until someone drags it (or uses the arrow keys) */
+  const objSlot = $('#s13-model'), obj = { yaw: -0.55, pitch: 0.42, toYaw: -0.55, toPitch: 0.42, auto: true, V: null, lines: [], dots: [] };
+  const s13 = S.byKey('s13');
+  function drawObj() {
+    const cy = Math.cos(obj.yaw), sy = Math.sin(obj.yaw), cp = Math.cos(obj.pitch), sp = Math.sin(obj.pitch);
+    const P = obj.V.map(([x, y, z]) => { const X = x * cy + z * sy, Z = z * cy - x * sy, Y = y * cp - Z * sp, k = 100 / (3.4 - (y * sp + Z * cp)); return [X * k, -Y * k]; });
+    obj.lines.forEach(([el, a, b]) => { el.setAttribute('x1', P[a][0]); el.setAttribute('y1', P[a][1]); el.setAttribute('x2', P[b][0]); el.setAttribute('y2', P[b][1]); });
+    obj.dots.forEach((el, i) => { el.setAttribute('cx', P[i][0]); el.setAttribute('cy', P[i][1]); });
+  }
+  if (objSlot) {
+    fetch(new URL('../research/aviva-a4.obj', import.meta.url)).then((r) => r.text()).then((text) => {
+      const v = [], seen = new Set(), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), add = (n) => svg.appendChild(document.createElementNS(svg.namespaceURI, n)); svg.setAttribute('viewBox', '-50 -50 100 100'); svg.setAttribute('aria-hidden', 'true');
+      for (const l of text.split('\n')) {
+        const q = l.trim().split(/\s+/); if (q[0] === 'v') v.push(q.slice(1, 4).map(Number));
+        else if (q[0] === 'f') q.slice(1).map((c) => parseInt(c, 10) - 1).forEach((a, i, f) => { const b = f[(i + 1) % f.length], key = Math.min(a, b) + ':' + Math.max(a, b); if (!seen.has(key)) { seen.add(key); obj.lines.push([add('line'), a, b]); } });
+      }
+      const lo = [0, 1, 2].map((i) => Math.min(...v.map((q) => q[i]))), hi = [0, 1, 2].map((i) => Math.max(...v.map((q) => q[i]))), k = 2 / Math.max(...hi.map((h, i) => h - lo[i]));
+      obj.V = v.map((q) => q.map((c, i) => (c - (lo[i] + hi[i]) / 2) * k)); obj.dots = v.map(() => { const c = add('circle'); c.setAttribute('r', 1.5); return c; }); objSlot.replaceChildren(svg); drawObj();
+    }).catch(() => {});
+    let od = null; const turn = (dx, dy) => { obj.auto = false; obj.toYaw += dx * 0.01; obj.toPitch = clamp(obj.toPitch + dy * 0.01, -1.3, 1.3); };
     objSlot.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       od = { x: e.clientX, y: e.clientY }; objSlot.classList.add('is-drag');
       try { objSlot.setPointerCapture(e.pointerId); } catch { /* */ }
       e.preventDefault();
     });
-    objSlot.addEventListener('pointermove', (e) => { if (!od) return; world.objDrag(e.clientX - od.x, e.clientY - od.y); od.x = e.clientX; od.y = e.clientY; });
+    objSlot.addEventListener('pointermove', (e) => { if (!od) return; turn(e.clientX - od.x, e.clientY - od.y); od.x = e.clientX; od.y = e.clientY; });
     const odEnd = () => { od = null; objSlot.classList.remove('is-drag'); };
     objSlot.addEventListener('pointerup', odEnd); objSlot.addEventListener('pointercancel', odEnd); objSlot.addEventListener('lostpointercapture', odEnd);
     objSlot.addEventListener('keydown', (e) => {
       const k = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[e.key];
-      if (k && world.objDrag(k[0], k[1])) e.preventDefault();
+      if (k) { turn(...k); e.preventDefault(); }
     });
+  }
+  /** once a frame, while its page is on screen */
+  function frameObj(dt) {
+    if (!obj.V || !s13 || s13.raw < -1.1 || s13.raw > 1) return;
+    if (obj.auto && !reduce) obj.toYaw += dt * 0.25;
+    const k = 1 - Math.exp(-dt * 8), dy = obj.toYaw - obj.yaw, dp = obj.toPitch - obj.pitch; if (Math.abs(dy) + Math.abs(dp) < 1e-4) return;
+    obj.yaw += dy * k; obj.pitch += dp * k; drawObj();
   }
 
   /* s13b: a click in the room throws a crumpled sheet at what it points to; from the keyboard, at the bin */
@@ -590,6 +612,7 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     if (E.size.preview) E.size.preview();
     // s04 hover: damped lean
     E.hover.x = damp(E.hover.x, E.hover.tx || 0, 5, dt); E.hover.y = damp(E.hover.y, E.hover.ty || 0, 5, dt);
+    frameObj(dt);
     if (!world) return;
     // drawing zones, hints
     const z = zoneNow();

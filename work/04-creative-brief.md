@@ -662,7 +662,8 @@ Mobile: the dialog stacks above the sheet, and the table becomes a horizontally 
 | `s13.model.card` | MODEL CARD · aviva-a4.obj · 4 VERTICES · 2 FACES · 210 × 297 mm | **Part 11:** beside the wireframe viewer (true of the file, 4.7) |
 | `s13.model.hint` | DRAG TO TURN THE MODEL | keyboard: focus the viewer, then the arrow keys turn it |
 | `s13.model.sr` | A wireframe of the model: one rectangle, 210 by 297 millimetres. | the viewer's accessible name (`role="img"`) |
-| `s13.pages.sr` | The paper's eight pages, laid out on the floor. | the printout set |
+| `s13.pages.sr` | The paper's eight pages on a library desk at night, with somebody's notes in red pencil: "which one is it?", "a bit long", "my shirt", "fair." It is stamped: weak accept. | the desk (decision #104) |
+| `s13.glass` | THE PRINT IS SMALL. THE GLASS IS YOURS. | at the foot of the desk; the reading glass follows the cursor |
 | `s13.ack.l` | Acknowledgements | |
 | `s13.ack` | We thank the pencil, without which this work would be complete. | |
 | `s13.review.l` | Peer review | |
