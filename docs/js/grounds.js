@@ -82,13 +82,13 @@ export function createGrounds(scroll) {
     secs = scroll.secs;
     if (measured) return;                     // the role colours only change with the stylesheet, not with layout
     measured = true;
-    readMany(['paper', 'ink', ...new Set(secs.map((s) => s.ground0))]);
+    readMany(['paper', 'ink', 'dusk', ...new Set(secs.map((s) => s.ground0))]);
     for (const s of secs) s.gset = read(s.ground0);
   }
 
-  /** the ground key a section shows at progress p (only s07 changes inside itself) */
-  const keyAt = (s, p) => (s.key === 's07' && p >= 4.4 ? 'ink' : s.ground0);
-  const rolesKeyAt = (s, p) => (s.key === 's07' && p >= 4.35 ? 'ink' : s.ground0);   // text inverts as the ink passes it
+  /** the ground key a section shows at progress p (only s07 changes inside itself: the splash stands in the dark, and then everything is ink) */
+  const keyAt = (s, p) => (s.key !== 's07' ? s.ground0 : p >= 4.4 ? 'ink' : p > 2.2 && p < 3.5 ? 'dusk' : s.ground0);
+  const rolesKeyAt = (s, p) => (s.key === 's07' && p >= 4.35 ? 'ink' : keyAt(s, p));   // text inverts as the ink passes it
 
   const out = { canvas: [1, 1, 1, 1], dark: false, ink: false, key: 'paper', a: 'paper', b: 'paper', t: 0 };
   let lastRoles = '', first = true;
