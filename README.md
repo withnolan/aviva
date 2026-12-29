@@ -14,7 +14,7 @@ The whole project was planned, written, designed and built by a team of AI agent
 
 ## Status
 
-Finished, and made for a desktop browser. How it was made, step by step, is in [`work/PROGRESS.md`](work/PROGRESS.md) and [`work/decisions.md`](work/decisions.md). Outside reviews by a fresh AI juror scored it 6.5, 7 and then 7.5 out of 10, against 8.8, 9 and 9 for ORYZO; the fixes from the third review were made afterwards and have not been scored.
+Finished, and made for a desktop browser. How it was made, step by step, is in [`work/PROGRESS.md`](work/PROGRESS.md) and [`work/decisions.md`](work/decisions.md). Outside reviews by a fresh AI juror scored it 6.5, 7, 7.5 and then 8 out of 10, against 8.8, 9, 9 and 9 for ORYZO (`work/reviews/fresh4-juror.md` is the latest).
 
 ## What's on the page
 
