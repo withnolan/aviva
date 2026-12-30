@@ -41,7 +41,7 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 const PAGE_OFF = 5.96;                                      // s11: its page starts to slide off the window at 6 (ui.js gives it a ground of its own by then)
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, curtain = null, eve = null, ink = null, shred = null, hand = null, library = null, tunnel = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, curtain = null, eve = null, ink = null, shred = null, hand = null, library = null, tunnel = null, vault = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
@@ -59,7 +59,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     // s09 (T19): the review set; cur = the quote the scroll is on, hover = the standee under the pointer, show = in focus
     revs: { on: false, enter: 0, exit: 0, cur: -1, hover: -1, show: -2, busy: 0, moved: false, qx: -1, qy: -1, look: false },
     // s10: the ring; its lamps (a, b: lit, claim; kA, kB: eased), the scoreboard's and the card's windows and the label points (px, apply)
-    arena: { on: false, votes: 0, fade: 0, out: 0, a: false, b: false, kA: 0, kB: 0, kH: 0.5, lit: false, win: { x: 0, y: 0, w: 0, h: 0 }, card: { x: 0, y: 0, w: 0, h: 0 }, lab: { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } }, qx: -1, qy: -1 },
+    arena: { on: false, votes: 0, fade: 0, sit: [0, 0], out: 0, a: false, b: false, kA: 0, kB: 0, kH: 0.5, lit: false, win: { x: 0, y: 0, w: 0, h: 0 }, card: { x: 0, y: 0, w: 0, h: 0 }, lab: { A: { x: 0, y: 0 }, B: { x: 0, y: 0 } }, qx: -1, qy: -1 },
     // s06 (T27/T28): the printer (f = the entry at the print head, from ui.js; say: words for its display)
     // and the torch (k eased 0..1, at = the cursor on the sheet, rest metres)
     print: { on: false, live: false, f: 0, say: null },
@@ -73,6 +73,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     lib: { on: false, busy: false },
     // s06b: the wind tunnel (tunnel.js)
     tun: { on: false, fade: 0, smoke: 1 },
+    // s07b: the strong room (vault.js); torch: the cursor's light, eased
+    vau: { on: false, fade: 0, torch: 0, busy: false },
   };
 
 
@@ -195,7 +197,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const k = seg(p, 0.7, 1.3);
       if (gallery && p < 0.62) roomClaim(S, 2, p);
       else { S.light(gallery ? 'galleryShade' : 'sheet', 1 - k); S.light('bench', k); }
-      b.on = p > 0.6 && p < 3.12; b.fade = seg(p, 0.75, 1) * (1 - seg(p, 2.9, 3.12)); b.key = seg(p, 1.1, 1.6) * (1 - seg(p, 2.7, 3));
+      b.on = p > 0.6 && p < 3.16; b.fade = seg(p, 0.62, 0.86) * (1 - seg(p, 2.96, 3.16)); b.key = seg(p, 0.84, 1.4) * (1 - seg(p, 2.8, 3.1));
       b.open = lerp(3.1, 0.1, ease.inOut(seg(p, 1.75, 2.1, ease.linear)) * (1 - seg(p, 2.38, 2.5)));
       b.stackOn = p >= 1.7 && p < 2.6;
       if (b.on && !R && Math.abs((P.on ? P.nx : 0) - b.px) + Math.abs((P.on ? P.ny : 0) - b.py) + Math.abs((P.on ? 1 : 0) - b.lamp) > 0.004) ctx.loop = true;   // the lamp is still on its way to the cursor
@@ -216,7 +218,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         rx: kf(p, [[0, 0], [0.8, 35]]) + 60 * R.roll, ry: 180, rz: 160 * R.roll, crumple: R.crumple,
         flutter: ctx.reduce ? 0 : 0.006 * (R.drop < 1 ? 1 : 0), paint: 1, curl: ctx.reduce ? 0 : E.think.curl });
       S.setEnum('A.paintFace', -1); S.setEnum('A.curlCorner', 'tr');
-      const D = ctx.desk; D.on = true; D.fade = seg(p, 0.05, 0.5) * (1 - out); D.lamp = seg(p, 0.4, 0.85); D.aim = seg(p, 0.1, 0.7) * (1 - out);
+      const D = ctx.desk; D.on = true; D.fade = seg(p, 0, 0.22) * (1 - out); D.lamp = seg(p, 0.12, 0.62); D.aim = seg(p, 0.1, 0.7) * (1 - out);
       S.light('s03', 1);
       S.setEnum('A.gen', 'h' + (R.gen || 0));
     },
@@ -332,12 +334,17 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     s07b(S, p) {
       // the sheet goes up and comes back down with the headline on it, to wait at the shredder's slot (hold); then it goes in, all the others after it,
       // and the view sinks with them (pan) to where the strips fall; at the end the last ones are gone and the words stand free
-      const live = !!shred && !ctx.M, up = seg(p, 0.26, 0.62, ease.linear), Sh = ctx.shred;
+      const live = !!shred && !ctx.M, up = seg(p, 0.26, 0.62, ease.linear), Sh = ctx.shred, Pq = E.pointer;
       S.many('A.', { on: live && up > 0.99 ? 0 : 1, op: 1, x: 50, y: live ? lerp(50, -48, ease.in(up)) : 32, size: live ? 62 : 30, rx: 5, ry: live ? lerp(1, 13, seg(p, 0, 0.62)) : 0, rz: 1.5, macro: 0, dot: 1, bend: 4, trans: 0.3 });
       p -= 0.3;                                                          // the shredder's own time
       Sh.on = live && p > 0.04 && p < 3.0; Sh.drop = seg(p, 0.12, 0.45, ease.out) * (1 - seg(p, 2.65, 2.98, ease.in)); Sh.words = p > 0.9 ? 1 - seg(p, 2.65, 2.9) : 0; Sh.free = ctx.reduce || p > 2.42;
       Sh.hold = p > 0.3 && p < 2.42 && !ctx.reduce; Sh.flow = Sh.on && !ctx.reduce && p > 0.92 && p < 2.42; Sh.pan = ctx.reduce ? 0 : -0.205 * (1 - seg(p, 0.86, 1.4, ease.inOut));
       if (Sh.on && !ctx.reduce && (Sh.flow || Sh.busy)) ctx.loop = true;
+      // it all happens in a strong room; and the strong room turns out to be a set: we draw back past the theatre's curtain, and it closes
+      if (live && vault) {
+        Object.assign(ctx.vau, { on: true, fade: seg(p, -0.26, 0.16) * (1 - seg(p, 2.965, 3)) }); if (!ctx.reduce && (ctx.vau.busy || Pq.x !== Sh.qx || Pq.y !== Sh.qy)) ctx.loop = true; Sh.qx = Pq.x; Sh.qy = Pq.y;
+        if (curtain && !ctx.reduce && p > 2.3) Object.assign(ctx.cur, { on: true, open: 1 - seg(p, 2.62, 2.97, ease.linear), up: 1, off: 3 * (1 - seg(p, 2.3, 2.7, ease.inOut)), spot: seg(p, 2.8, 2.97) });
+      }
       S.set('cam.fov', 30); S.set('bg.ink', 1); S.set('bg.grad', 1 - seg(p, 2.6, 3.0)); S.setEnum('ground', 'ink');
       S.light('s06b', 0.62); S.light('s08', 0.38); S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
     },
@@ -354,7 +361,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         G.y = p > 2 ? foot - 100 * (p - 2) : curtain ? foot : lerp(134, foot, ease.out(seg(p, 0.05, 0.65)));
         // the figures act: the seven are lit one by one; a quarter of them leaves; then a closer look at the scales, where a sheet comes down
         const R = ctx.reduce; Object.assign(G, { up: R ? 7 : 7 * seg(p, 0.6, 1.08, ease.linear), away: seg(p, 1.17, 1.42, ease.linear), load: R ? 1 : seg(p, 1.7, 1.83, ease.linear), near: R ? 0 : smooth(seg(p, 1.6, 1.75, ease.linear)) * (1 - smooth(seg(p, 1.91, 2, ease.linear))) });
-        if (curtain) Object.assign(ctx.cur, { on: true, open: ctx.reduce ? 1 : seg(p, 0.2, 0.86, ease.linear), up: seg(p, 0, ctx.reduce ? 0.45 : 0.16), spot: ctx.reduce ? 0 : seg(p, 0.04, 0.2) * (1 - seg(p, 0.34, 0.62)) });
+        if (curtain) Object.assign(ctx.cur, { on: true, open: ctx.reduce ? 1 : seg(p, 0.2, 0.86, ease.linear), up: vault && !ctx.reduce ? 1 : seg(p, 0, ctx.reduce ? 0.45 : 0.16), spot: ctx.reduce ? 0 : (vault ? 1 : seg(p, 0.04, 0.2)) * (1 - seg(p, 0.34, 0.62)) });
         Object.assign(ctx.hall, { on: true, fade: seg(p, 0, curtain && !ctx.reduce ? 0.16 : 0.45), wash: (R ? seg(p, 0.3, 0.8) : seg(p, 1.06, 1.24)) * (1 - seg(p, 2.5, 3)) });      // a follow spot goes from one to the next; then the whole stage is lit
         if (G.on && (G.busy || E.pointer.x !== G.px0 || E.pointer.y !== G.py0)) ctx.loop = true;
         G.px0 = E.pointer.x; G.py0 = E.pointer.y;
@@ -410,6 +417,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       if (behind() && p < 0.8) Object.assign(ctx.cur, { on: true, open: seg(p, 0.04, 0.6, ease.linear), up: 1, spot: 1 - seg(p, 0.04, 0.3), off: seg(p, 0.42, 0.8) });      // the curtain that closed on the reviewers opens on the ring, and we go in
       if (Ar.on && !ctx.reduce) ctx.loop = true;                      // the cranes breathe and follow the cursor
       const win = V.winner || 'A', inB = behind() ? seg(p, 0.3, 0.64, ease.out) : seg(p, 0.02, 0.42, ease.out);
+      const sit = (k) => 1 - clamp(4 * (k === win ? exit : out)); Ar.sit[0] = sit('A'); Ar.sit[1] = seg(inB, 0.93, 1) * sit('B');
       const pose = (who) => {
         const isLoser = V.loser === who, isA = who === 'A', o = isA ? _eA : _eB;
         if (!M && ring) {
@@ -525,7 +533,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   function claim(secs, frame) {
     ctx.s13 = secs.find((s) => s.key === 's13');
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.glide.on = false; ctx.rel.fly = 0; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.shred.on = false; ctx.gal.on = false; ctx.lib.on = false; ctx.tun.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
+    ctx.heroLetters = false; ctx.glide.on = false; ctx.rel.fly = 0; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.shred.on = false; ctx.gal.on = false; ctx.lib.on = false; ctx.tun.on = false; ctx.vau.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -850,6 +858,14 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
 
+    /* s07b: the strong room; the cursor is a torch, but where it is a hand in the fall */
+    if (vault) {
+      const Vt = ctx.vau, Sh = ctx.shred, P = E.pointer;
+      if (vault.object.visible = Vt.on && vault.ready && Vt.fade > 0.003) {
+        const to = P.on && !ctx.reduce ? 1 : 0, was = Vt.torch; Vt.torch += (to - was) * (1 - Math.exp(-6 * Math.min(dt, 0.1))); Vt.busy = Math.abs(to - Vt.torch) > 0.004;
+        vault.set({ aspect: size.aspect, rise: 0.3 * Sh.pan / 0.9, body: [(Sh.pan + (1 - Sh.drop) * 0.28) / 0.9 + 0.12, Sh.words && Sh.flow ? 1 : 0], at: P.on ? [P.nx, -P.ny] : [0, 0], torch: Vt.torch, fade: Vt.fade, ground: bg });
+      }
+    }
     /* s07b: the shredder; the cursor is a hand in the fall */
     if (shred) {
       const Sh = ctx.shred, P = E.pointer;
@@ -1024,7 +1040,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         // the lamps: up as each sheet arrives, brighter on the corner being pointed at, and after a win down on the loser's
         const lamp = (on, k, was) => was + ((on ? (won ? (V.loser === k ? 0.2 : 1.3) : V.hot === k ? 1.35 : 1) * (1 - 0.6 * Ar.out) : 0) - was) * (ctx.reduce ? 1 : 1 - Math.exp(-(on ? 9 : 5) * kd));
         Ar.kA = lamp(Ar.a, 'A', Ar.kA); Ar.kB = lamp(Ar.b, 'B', Ar.kB); Ar.kH += ((Ar.a ? (won ? 0.72 : 1) : 0.45) * (1 - 0.5 * Ar.out) - Ar.kH) * (1 - Math.exp(-5 * kd));
-        ring.set({ view: view(), camera, time: ctx.reduce ? 0 : E.time, house: Ar.kH, a: Ar.kA, b: Ar.kB, fade: Ar.fade, ground: bg, calm: ctx.reduce });
+        ring.set({ view: view(), camera, time: ctx.reduce ? 0 : E.time, house: Ar.kH, a: Ar.kA, b: Ar.kB, sit: Ar.sit, fade: Ar.fade, ground: bg, calm: ctx.reduce });
         push(A, { gain: lerp(0.3, 1, Math.min(1, Ar.kA)) }); push(B, { gain: lerp(0.3, 1, Math.min(1, Ar.kB)) }); Ar.lit = true;
         paper.lights.aim(o.localToWorld(_rl.set(0, 0.24, -1.65)));      // between the corners: a fair fight
         if (!ctx.reduce) {
@@ -1086,7 +1102,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
     // a photograph or the wall fills the frame and has its own shadows: the studio's sweep and its contact shadows rest
-    const set = [gallery, bench, desk, props.wall, wood, hall, eve, ink, ring, shred, library, tunnel].some((o) => o && o.object.visible);
+    const set = [gallery, bench, desk, props.wall, wood, hall, eve, ink, ring, shred, library, tunnel, vault].some((o) => o && o.object.visible);
     if (paper.contact) paper.contact.enabled = !set;
     if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !(set || (reviews && reviews.object.visible));
 

@@ -27,6 +27,7 @@ import { createTurn } from './turn.js';
 import { createHand } from './hand.js';
 import { createLibrary } from './library.js';
 import { createTunnel } from './tunnel.js';
+import { createVault } from './vault.js';
 import { createPortrait } from './portrait.js';
 import { E, isAnimating } from './events.js';
 import { copy } from './copy.js';
@@ -101,6 +102,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const ink = createInk({ fibre: paper.raw ? paper.raw.shared.uMacro : { value: null }, tooth: paper.raw ? paper.raw.shared.uTooth : { value: null } });               // s07: the drop of ink
     const library = createLibrary(); stage.scene.add(library.object);                                      // s13: the paper on a library desk
     const tunnel = createTunnel(); stage.scene.add(tunnel.object);                                        // s06b: the wind tunnel
+    const vault = createVault(); stage.scene.add(vault.object);                                           // s07b: the strong room behind the shredder
     const shred = createShred();                                      // s07b: the shredder and its fall of strips
     const loupe = createLoupe();                                      // s07: what the magnifying glass shows
     stage.scene.add(wall.object, wall.line.group, ink.object, shred.object, loupe.object);
@@ -115,9 +117,9 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     const springs = new Springs(state);
     springs.direct = reduced;
     const props = { wall, line: wall.line, inkBack };
-    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred, hand, library, tunnel } });
+    const choreo = createChoreo({ stage, paper, state, springs, props, sheets: { A, B, F, O, hero, bench, rim, desk, portrait, gens, flock, ring, gallery, wood, hall, curtain, eve, ink, shred, hand, library, tunnel, vault } });
     choreo.ctx.ground = new THREE.Color('#ECEBE7');
-    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, curtain, eve, ink, ring, shred, loupe, portrait, library, tunnel, gens, props, paint, state, springs, choreo };
+    return { paper, A, B, F, O, hero, gallery, bench, desk, wood, hall, curtain, eve, ink, ring, shred, loupe, portrait, library, tunnel, vault, gens, props, paint, state, springs, choreo };
   }
 
   const pinned = []; let pinCount = -1;          // lights kept in the scene's light set (see pinLights)
@@ -219,7 +221,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
   }
   /** the photographed sets and where they are first seen. warm() brings them in scroll order; one that is wanted sooner (a jump from the menu)
    *  comes at once */
-  const SETS = { bench: 's02', desk: 's03', wall: 's04', tunnel: 's06b', ink: 's07', loupe: 's07', shred: 's07b', hall: 's08', gens: 's08', ring: 's10', portrait: 's12', library: 's13', eve: 's13b', wood: 's14' }, setOf = (n) => (n === 'wall' ? W.props.wall : W[n]);
+  const SETS = { bench: 's02', desk: 's03', wall: 's04', tunnel: 's06b', ink: 's07', loupe: 's07', shred: 's07b', vault: 's07b', hall: 's08', gens: 's08', ring: 's10', portrait: 's12', library: 's13', eve: 's13b', wood: 's14' }, setOf = (n) => (n === 'wall' ? W.props.wall : W[n]);
   function load(n) {
     const s = W && !lost && setOf(n); if (!s) return null;
     return s.loading || (s.loading = s.load(stage.renderer).then(() => { dirty = Math.max(dirty, 1); }, (e) => console.warn('[aviva] set:', n, e && e.message)));
@@ -292,7 +294,7 @@ export async function createWorld({ canvas, tier = 2, reduce = false, onProgress
     await each(p.wall.object); await each(p.line.group);
     await built(ensureS05); await built(ensurePrinter); await load('tunnel');
     try { await calm(); w.paper.ensureMacro(); } catch { /* optional: s07's fibres */ }
-    for (const n of ['ink', 'loupe', 'shred', 'hall', 'gens']) await load(n);
+    for (const n of ['ink', 'loupe', 'shred', 'vault', 'hall', 'gens']) await load(n);
     await built(ensureReviews); await load('ring'); await load('portrait'); await load('library'); await load('eve'); await built(ensureCleanup); await load('wood');
     await each(stage.scene); try { await r.compileAsync(page.scene, page.camera); } catch { /* compiles on first use */ }
     if (gone()) return false;
