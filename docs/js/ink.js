@@ -54,10 +54,11 @@ vec4 fine(sampler2D t, vec2 q, vec2 s) {
   return (g0.y * (g0.x * texture2D(t, h0) + g1.x * texture2D(t, vec2(h1.x, h0.y))) + g1.y * (g0.x * texture2D(t, vec2(h0.x, h1.y)) + g1.x * texture2D(t, h1))) / 36.0;
 }
 /** the splash's shadow, smooth in the same way at any blur: seen this close, plain filtering shows the map's own squares */
-vec2 shade(vec2 u, float lod) {
+vec2 shade1(vec2 u, float lod) {
   float s = 512.0 / exp2(lod); u = u * s - 0.5; vec2 f = fract(u); u -= f; vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f), w1 = 4.0 + 3.0 * f * f * (f - 2.0), w3 = f * f * f, w2 = 6.0 - w0 - w1 - w3, g0 = w0 + w1, g1 = w2 + w3, a = (u - 0.5 + w1 / g0) / s, b = (u + 1.5 + w3 / g1) / s;
   return (g0.y * (g0.x * textureLod(tShade, a, lod).rg + g1.x * textureLod(tShade, vec2(b.x, a.y), lod).rg) + g1.y * (g0.x * textureLod(tShade, vec2(a.x, b.y), lod).rg + g1.x * textureLod(tShade, b, lod).rg)) / 36.0;
 }
+vec2 shade(vec2 u, float lod) { return mix(shade1(u, floor(lod)), shade1(u, floor(lod) + 1.0), fract(lod)); }      // each mip by its own squares: between two of them the edges grow teeth
 vec4 pond(vec2 q) { return fine(tPond, q, vec2(${POND.nx.toFixed(1)}, ${POND.ny.toFixed(1)})); }           // x the wave's height, z the cursor's pull
 const float LO = ${MAP.lo.toFixed(1)}, SPAN = ${(MAP.hi - MAP.lo).toFixed(1)};
 vec3 wet(vec3 n, vec3 rd, vec3 behind, float deep, float row) {    // ink with a surface: what shows through it, and the room on it

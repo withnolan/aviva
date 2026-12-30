@@ -418,9 +418,10 @@
   position: absolute; left: 0; top: 0; pointer-events: auto; padding: 6px 8px; border: 0; background: none; cursor: default;
   color: var(--text-muted); font: inherit; font-size: var(--fs-micro); letter-spacing: var(--tracking-micro); font-weight: var(--fw-medium); white-space: nowrap;
   transform: translate3d(calc(var(--x, -999) * 1px - 50%), calc(var(--y, -999) * 1px + 8px), 0);
-  transition: color var(--dur-base) var(--ease-out);
+  transition: color var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
 }
 .gen-l.is-lit, .gen-l:hover { color: var(--text); }
+.gen-l.is-wait { opacity: 0; }
 .gen-l:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; color: var(--text); }
 /* one callout at a time, over the row (brief 11.1): the value, its label, one line */
 .s08__call { top: max(23%, calc(var(--nav-h) + 3% + 122px)); left: 50%; width: min(760px, calc(100% - 2 * var(--gutter))); transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; text-align: center; }

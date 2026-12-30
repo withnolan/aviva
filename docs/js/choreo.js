@@ -355,7 +355,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         // the figures act: the seven are lit one by one; a quarter of them leaves; then a closer look at the scales, where a sheet comes down
         const R = ctx.reduce; Object.assign(G, { up: R ? 7 : 7 * seg(p, 0.6, 1.08, ease.linear), away: seg(p, 1.17, 1.42, ease.linear), load: R ? 1 : seg(p, 1.7, 1.83, ease.linear), near: R ? 0 : smooth(seg(p, 1.6, 1.75, ease.linear)) * (1 - smooth(seg(p, 1.91, 2, ease.linear))) });
         if (curtain) Object.assign(ctx.cur, { on: true, open: ctx.reduce ? 1 : seg(p, 0.2, 0.86, ease.linear), up: seg(p, 0, ctx.reduce ? 0.45 : 0.16), spot: ctx.reduce ? 0 : seg(p, 0.04, 0.2) * (1 - seg(p, 0.34, 0.62)) });
-        Object.assign(ctx.hall, { on: true, fade: seg(p, 0, curtain && !ctx.reduce ? 0.16 : 0.45), wash: seg(p, 0.3, 0.8) * (1 - seg(p, 2.5, 3)) });
+        Object.assign(ctx.hall, { on: true, fade: seg(p, 0, curtain && !ctx.reduce ? 0.16 : 0.45), wash: (R ? seg(p, 0.3, 0.8) : seg(p, 1.06, 1.24)) * (1 - seg(p, 2.5, 3)) });      // a follow spot goes from one to the next; then the whole stage is lit
         if (G.on && (G.busy || E.pointer.x !== G.px0 || E.pointer.y !== G.py0)) ctx.loop = true;
         G.px0 = E.pointer.x; G.py0 = E.pointer.y;
         S.set('bg.ink', 1); S.setEnum('ground', 'ink');
@@ -943,10 +943,11 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
           }
         }
         const k8 = 1 - Math.exp(-8 * kd);
-        let moving = false; gens.show(G);
+        let moving = false; gens.show(G, ctx.reduce || !G.was ? 0 : dt);
+        if (hov !== G.hov) { G.hov = hov; if (hov >= 0 && !ctx.reduce && G.up - hov > 0.9) gens.knock(hov); }      // point at one: it falls over, and it comes back
         gens.gens.forEach((g, i) => { const t = i === hov ? 1 : 0, v = G.lit[i] + (t - G.lit[i]) * k8; if (Math.abs(v - G.lit[i]) > 0.002) moving = true; G.lit[i] = v; g.setLit(v); });
         G.tilt = tilt; gens.balance.pack(G.load).tilt(ctx.reduce ? 0 : tilt); gens.update(dt);
-        G.busy = moving || gens.balance.busy;
+        G.busy = moving || gens.balance.busy || gens.busy;
         gens.gens.forEach((g, i) => { stage.toScreen(o.localToWorld(_gv.copy(g.label)), _gsc); G.dom[i].x = _gsc.x; G.dom[i].y = _gsc.y; });
         stage.toScreen(gens.balance.object.getWorldPosition(_gw), _gsc); G.bal.x = _gsc.x; G.bal.y = _gsc.y;
         for (const key of ['sheet', 'jar']) { gens.balance.pans[key].getWorldPosition(_gw); stage.toScreen(_gw, _gsc); G.pans[key].x = _gsc.x; G.pans[key].y = _gsc.y; }
@@ -1067,9 +1068,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     if (hall) {
       const H = ctx.hall, t = Math.tan(camera.fov * DEG / 2);
       if (hall.object.visible = H.on && hall.ready) {
-        const who = reviews && reviews.object.visible ? reviews.standees[Rv.focused] : null, k = 1 - Math.exp(-5 * Math.min(dt, 0.1));
-        if (who) { stage.toScreen(who.object.getWorldPosition(_rv), _sc); const x = (_sc.x / size.w * 2 - 1) * t * size.aspect; H.x = H.k < 0.02 ? x : H.x + (x - H.x) * k; }
-        H.k += ((who ? 1 : 0) - H.k) * k;
+        const who = reviews && reviews.object.visible ? reviews.standees[Rv.focused] : null, k = 1 - Math.exp(-5 * Math.min(dt, 0.1)), G = ctx.gens, gen = !who && G.on && !ctx.reduce && H.wash < 1;
+        if (who) stage.toScreen(who.object.getWorldPosition(_rv), _sc); else if (gen) { const f = clamp(G.up - 0.5, 0, 6), i = Math.min(5, Math.floor(f)); _sc.x = lerp(G.dom[i].x, G.dom[i + 1].x, smooth(f - i)); }
+        if (who || gen) { const x = (_sc.x / size.w * 2 - 1) * t * size.aspect; H.x = H.k < 0.02 ? x : H.x + (x - H.x) * k; }
+        H.k += ((who || gen ? 1 : 0) - H.k) * k;
         if (H.k > 0.02 && H.k < 0.98) ctx.revs.busy = Math.max(ctx.revs.busy, 0.2);
         const w = H.wash; hall.set({ aspect: size.aspect, tan: t, x: H.x * (1 - w), width: lerp(0.085, 0.62, w), spot: Math.max(H.k, 0.55 * w), px: E.pointer.on ? E.pointer.nx : 0, fade: H.fade, ground: bg, lens: ctx.lens });
       }

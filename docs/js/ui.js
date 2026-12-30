@@ -466,6 +466,7 @@ export function createUI({ scroll, grounds, world = null, reduce = false }) {
       genLabels.forEach((b, i) => {
         if (G.on) { setVar(b, '--x', G.dom[i].x.toFixed(1)); setVar(b, '--y', (G.dom[i].y + gone).toFixed(1)); }
         const lit = G.lit[i] > 0.5; if (lit !== b.__lit) { b.__lit = lit; b.classList.toggle('is-lit', lit); }
+        const wait = G.up < i + 0.4; if (wait !== b.__wait) { b.__wait = wait; b.classList.toggle('is-wait', wait); }      // still lying on the boards
       });
     }
     if (near(s11) && claims) {
