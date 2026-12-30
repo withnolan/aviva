@@ -122,6 +122,8 @@ html.is-drawing .stage, html.is-drawing .gl { touch-action: none; }
   content: ""; position: absolute; left: 50%; top: calc(var(--vh100) * 0.43); width: calc(var(--vh100) * 0.302); height: calc(var(--vh100) * 0.342);
   transform: translateX(-50%); background: #F4F1EA; clip-path: polygon(5.7% 0, 94.3% 0, 100% 100%, 0 100%); pointer-events: none;
 }
+.no-webgl .s06b { background: url(../assets/sets/tunnel-fan.webp) 50% 50% / max(30vw, 60vh) no-repeat, url(../assets/sets/tunnel.webp) 50% 50% / cover no-repeat; }
+.no-webgl .s06b__hint { display: none; }
 .no-webgl #s08-afterlife .stage, .no-webgl #s09-reviews { background: url(../assets/sets/theatre-lit.webp) 50% 100% / cover no-repeat fixed; }
 .no-webgl #s10-stage { background: url(../assets/sets/ring.webp) 50% 60% / cover no-repeat; }
 .no-webgl .s10__vote .seg { background: var(--color-ink-deep); }

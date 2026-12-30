@@ -41,7 +41,7 @@ export function outputSpacing(w) { return w <= 600 ? 74 : w <= 1024 ? 40 : 26; }
 const PAGE_OFF = 5.96;                                      // s11: its page starts to slide off the window at 6 (ui.js gives it a ground of its own by then)
 export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   const { camera, rig, size } = stage;
-  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, curtain = null, eve = null, ink = null, shred = null, hand = null, library = null } = sheets;
+  const { A, B, F, O, hero = null, bench = null, rim = null, desk = null, portrait = null, gens = null, flock = null, ring = null, gallery = null, wood = null, hall = null, curtain = null, eve = null, ink = null, shred = null, hand = null, library = null, tunnel = null } = sheets;
   let cleanup = null;                              // s13b (T37): built on approach by world.js (setCleanup)
   let relief = null;                               // s06b (T30): set by world.js (setRelief)
   let confetti = null, wallMesh = null;            // s05 (T32): built on approach by world.js (setS05)
@@ -71,6 +71,8 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     relief: { on: false, live: false, p: 0, cur: 0, fold: 0, btn: 0, busy: false, key: '', qx: -1, qy: -1 },
     // s13: the library desk (library.js): on, and whether the glass is still on its way
     lib: { on: false, busy: false },
+    // s06b: the wind tunnel (tunnel.js)
+    tun: { on: false, fade: 0, smoke: 1 },
   };
 
 
@@ -280,7 +282,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       Pr.f = E.print ? E.print.f : 0;
       // it rises into frame from below once the heading has moved up (its strip would run through it) and sinks away as
       // the section ends (no pop-in); the first entries are already on the strip when it arrives
-      Pr.rise = 1 - seg(p, 0.15, 0.75, ease.inOut) + seg(p, 3.3, 3.95, ease.in);
+      Pr.rise = 1 - seg(p, 0.15, 0.75, ease.inOut) + (!M && tunnel ? seg(p, 3.2, 3.74, ease.in) : seg(p, 3.3, 3.95, ease.in));
       Tq.want = lamp && (E.print ? E.print.f : 0) >= 3.5 && end < 0.5;
       if (Tq.want || Tq.k > 0.002) ctx.loop = true;
       const wm = lamp ? 0 : (c.wm || 0);
@@ -292,8 +294,9 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       S.many('B.', { on: dbl > 0.02 ? 1 : 0, op: 1, x: (M ? 50 : 70) + 15 * dbl + (M ? 0 : 3 * (c.drift || 0)), y: M ? 17 : 45,
         size: M ? 19 : 38, ry: kf(p, [[0, -18], [3.3, 18, ease.linear]]), dz: -0.03, rx: 0, rz: 0, bend: 1.5 });
       S.setEnum('D.mode', (c.dims || 0) > 0.5 && end < 0.5 ? 'a4' : 'none');
-      const eve = 1 - seg(p, 3.1, 3.8); S.many('W.', { on: 1, d: lerp(1.5, LINE_D + 0.035, end), relief: 0.55, sun: 2 + eve, blind: M ? 0 : eve });
-      S.light('blinds', eve * (1 - wm)); S.light('s06b', (1 - eve) * (1 - wm)); if (wm) S.light('s06v2', wm);
+      const eve = 1 - seg(p, 3.1, 3.8), tun = !M && !!tunnel; if (tun && p > 3.6) Object.assign(ctx.tun, { on: true, fade: seg(p, 3.72, 4), smoke: 1 });      // the office goes dark, and in the dark a fan starts to turn
+      S.many('W.', { on: tun ? 1 - seg(p, 3.45, 3.78) : 1, d: lerp(1.5, LINE_D + 0.035, end), relief: 0.55, sun: 2 + eve, blind: M ? 0 : eve });
+      S.light('blinds', eve * (1 - wm)); S.light('tunnel', (1 - eve) * (1 - wm)); if (wm) S.light('s06v2', wm);
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0)); S.setEnum('B.gen', 'b');
     },
     s06b(S, p) {
@@ -303,7 +306,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       const R = ctx.reduce, Rf = ctx.relief, Pq = E.pointer;
       S.many('A.', { on: 1, op: 1, x: 50, y: 50, size: lerp(46, 60, R ? 0 : seg(p, 1.1, 1.5, ease.in)), rx: 0, ry: 0, rz: 0, bend: 0 });
       S.setEnum('A.gen', 'f' + (E.arena.genA || 0));
-      S.light('s06b', 1); S.many('W.', { on: 1, d: LINE_D + 0.035, relief: 0.55 });
+      S.light('tunnel', 1); if (!ctx.M && tunnel) { Object.assign(ctx.tun, { on: true, fade: 1, smoke: 1 - seg(p, 1.25, 1.5) }); S.many('W.', { on: 0 }); if (!R) ctx.loop = true; } else S.many('W.', { on: 1, d: LINE_D + 0.035, relief: 0.55 });
       Rf.on = true; Rf.p = p;
       const moved = Pq.on && (Pq.x !== Rf.qx || Pq.y !== Rf.qy); Rf.qx = Pq.x; Rf.qy = Pq.y;
       if (relief && (moved || Rf.busy)) ctx.loop = true;
@@ -317,7 +320,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       K.on = !!ink && ink.ready && (R ? p > 2.4 && p < 4.6 : K.S.on);
       if (K.on && !R && p > 2.06) ctx.loop = true;
       ctx.s07 = p < 0.6 ? 0 : p < 2.4 ? 1 : p < 3.3 ? 2 : p < 4.6 ? 3 : 4;      // the reduced-motion cross-dissolve steps
-      if (p < 1) S.many('W.', { on: 1, d: LINE_D + 0.035, relief: 0.55 });      // the wall stays behind the sheet until it fills the window
+      if (p < 1 && !ctx.M && tunnel) { Object.assign(ctx.tun, { on: true, fade: 1, smoke: 0 }); if (!R) ctx.loop = true; } else if (p < 1) S.many('W.', { on: 1, d: LINE_D + 0.035, relief: 0.55 });      // the tunnel stays behind the sheet until it fills the window
       if (p < 4.6) S.many('A.', { on: K.on && K.S.alpha > 0.999 ? 0 : 1, op: 1, x: 50 - (E.loupe.x - 0.5) * 8 * seg(p, 1.2, 1.4), y: 50, size: lerp(60, 420, dolly), rx: 0, ry: 0, rz: 0, macro: seg(p, 0.6, 1.2), dot: 0, trans: 0.24 });
       else S.many('A.', { on: back > 0 ? 1 : 0, op: 1, x: 50, y: lerp(128, ctx.M ? 26 : far ? 32 : 50, back), size: ctx.M ? 22 : far ? 30 : 62, rx: lerp(40, 5, back), ry: far ? 0 : lerp(-44, 1, back), rz: lerp(-14, 1.5, back), macro: 0, dot: 1, bend: 4, trans: 0.3 });      // and out of the ink rises a white sheet, in a light low on the left
       S.set('cam.fov', R ? (p < 0.6 || p > 4.6 ? 30 : 22) : kf(p, [[0, 30], [1.2, 22], [2.1, 22], [2.3, 30]]));
@@ -352,7 +355,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         // the figures act: the seven are lit one by one; a quarter of them leaves; then a closer look at the scales, where a sheet comes down
         const R = ctx.reduce; Object.assign(G, { up: R ? 7 : 7 * seg(p, 0.6, 1.08, ease.linear), away: seg(p, 1.17, 1.42, ease.linear), load: R ? 1 : seg(p, 1.7, 1.83, ease.linear), near: R ? 0 : smooth(seg(p, 1.6, 1.75, ease.linear)) * (1 - smooth(seg(p, 1.91, 2, ease.linear))) });
         if (curtain) Object.assign(ctx.cur, { on: true, open: ctx.reduce ? 1 : seg(p, 0.2, 0.86, ease.linear), up: seg(p, 0, ctx.reduce ? 0.45 : 0.16), spot: ctx.reduce ? 0 : seg(p, 0.04, 0.2) * (1 - seg(p, 0.34, 0.62)) });
-        Object.assign(ctx.hall, { on: true, fade: seg(p, 0, curtain && !ctx.reduce ? 0.16 : 0.45), wash: seg(p, 0.3, 0.8) * (1 - seg(p, 2.5, 3)) });
+        Object.assign(ctx.hall, { on: true, fade: seg(p, 0, curtain && !ctx.reduce ? 0.16 : 0.45), wash: (R ? seg(p, 0.3, 0.8) : seg(p, 1.06, 1.24)) * (1 - seg(p, 2.5, 3)) });      // a follow spot goes from one to the next; then the whole stage is lit
         if (G.on && (G.busy || E.pointer.x !== G.px0 || E.pointer.y !== G.py0)) ctx.loop = true;
         G.px0 = E.pointer.x; G.py0 = E.pointer.y;
         S.set('bg.ink', 1); S.setEnum('ground', 'ink');
@@ -522,7 +525,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
   function claim(secs, frame) {
     ctx.s13 = secs.find((s) => s.key === 's13');
     ctx.M = size.w <= 600 || size.aspect <= 0.8;      // the stacked layout: the same test as the CSS media query
-    ctx.heroLetters = false; ctx.glide.on = false; ctx.rel.fly = 0; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.shred.on = false; ctx.gal.on = false; ctx.lib.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
+    ctx.heroLetters = false; ctx.glide.on = false; ctx.rel.fly = 0; ctx.bench.on = false; ctx.rimOn = 0; ctx.desk.on = false; ctx.port.on = false; ctx.gens.on = false; ctx.flock.on = false; ctx.clean.on = false; ctx.ink.on = false; ctx.shred.on = false; ctx.gal.on = false; ctx.lib.on = false; ctx.tun.on = false; ctx.revs.on = false; ctx.arena.on = false; ctx.print.on = false; ctx.torch.want = false;
     ctx.reduce = frame.reduce;
     ctx.time = E.time;
     ctx.loop = false;
@@ -940,10 +943,11 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
           }
         }
         const k8 = 1 - Math.exp(-8 * kd);
-        let moving = false; gens.show(G);
+        let moving = false; gens.show(G, ctx.reduce || !G.was ? 0 : dt);
+        if (hov !== G.hov) { G.hov = hov; if (hov >= 0 && !ctx.reduce && G.up - hov > 0.9) gens.knock(hov); }      // point at one: it falls over, and it comes back
         gens.gens.forEach((g, i) => { const t = i === hov ? 1 : 0, v = G.lit[i] + (t - G.lit[i]) * k8; if (Math.abs(v - G.lit[i]) > 0.002) moving = true; G.lit[i] = v; g.setLit(v); });
         G.tilt = tilt; gens.balance.pack(G.load).tilt(ctx.reduce ? 0 : tilt); gens.update(dt);
-        G.busy = moving || gens.balance.busy;
+        G.busy = moving || gens.balance.busy || gens.busy;
         gens.gens.forEach((g, i) => { stage.toScreen(o.localToWorld(_gv.copy(g.label)), _gsc); G.dom[i].x = _gsc.x; G.dom[i].y = _gsc.y; });
         stage.toScreen(gens.balance.object.getWorldPosition(_gw), _gsc); G.bal.x = _gsc.x; G.bal.y = _gsc.y;
         for (const key of ['sheet', 'jar']) { gens.balance.pans[key].getWorldPosition(_gw); stage.toScreen(_gw, _gsc); G.pans[key].x = _gsc.x; G.pans[key].y = _gsc.y; }
@@ -1048,6 +1052,14 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         library.step(ctx.reduce ? 0.05 : dt, Pt.on ? [Pt.x / size.w, Pt.y / size.h] : null); L.busy = library.busy && !(ctx.reduce && !Pt.on);
       }
     }
+    if (tunnel) {                                                        // s06b: the wind tunnel: as we close in on the sheet, what is behind it grows less
+      const Tn = ctx.tun, Pt = E.pointer;
+      if (tunnel.object.visible = Tn.on && tunnel.ready && Tn.fade > 0.003) {
+        const sz = g('A.size') / 100; camera.updateMatrixWorld();
+        tunnel.set({ aspect: size.aspect, px: Pt.on && !ctx.reduce ? Pt.nx : 0, zoom: 1 + 0.3 * Math.max(0, sz / 0.46 - 1), sheet: [sz * A4.w / A4.h, sz], depth: -camera.worldToLocal(_v.copy(A.object.position)).z, fade: Tn.fade, ground: bg, high: stage.renderer.domElement.height / 2, smoke: Tn.smoke });
+        tunnel.step(dt, Pt.on ? [Pt.nx, -Pt.ny] : null, { lift: relief && ctx.relief.fold ? 1 : 0, calm: ctx.reduce });
+      }
+    }
     if (gallery) {
       const G = ctx.gal;
       if (G.on && G.fade < 0.999) { G.ground = bg; gallery.object.visible = true; gallery.set(G); } else if (gallery.object.visible) gallery.off();
@@ -1056,9 +1068,10 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     if (hall) {
       const H = ctx.hall, t = Math.tan(camera.fov * DEG / 2);
       if (hall.object.visible = H.on && hall.ready) {
-        const who = reviews && reviews.object.visible ? reviews.standees[Rv.focused] : null, k = 1 - Math.exp(-5 * Math.min(dt, 0.1));
-        if (who) { stage.toScreen(who.object.getWorldPosition(_rv), _sc); const x = (_sc.x / size.w * 2 - 1) * t * size.aspect; H.x = H.k < 0.02 ? x : H.x + (x - H.x) * k; }
-        H.k += ((who ? 1 : 0) - H.k) * k;
+        const who = reviews && reviews.object.visible ? reviews.standees[Rv.focused] : null, k = 1 - Math.exp(-5 * Math.min(dt, 0.1)), G = ctx.gens, gen = !who && G.on && !ctx.reduce && H.wash < 1;
+        if (who) stage.toScreen(who.object.getWorldPosition(_rv), _sc); else if (gen) { const f = clamp(G.up - 0.5, 0, 6), i = Math.min(5, Math.floor(f)); _sc.x = lerp(G.dom[i].x, G.dom[i + 1].x, smooth(f - i)); }
+        if (who || gen) { const x = (_sc.x / size.w * 2 - 1) * t * size.aspect; H.x = H.k < 0.02 ? x : H.x + (x - H.x) * k; }
+        H.k += ((who || gen ? 1 : 0) - H.k) * k;
         if (H.k > 0.02 && H.k < 0.98) ctx.revs.busy = Math.max(ctx.revs.busy, 0.2);
         const w = H.wash; hall.set({ aspect: size.aspect, tan: t, x: H.x * (1 - w), width: lerp(0.085, 0.62, w), spot: Math.max(H.k, 0.55 * w), px: E.pointer.on ? E.pointer.nx : 0, fade: H.fade, ground: bg, lens: ctx.lens });
       }
@@ -1073,7 +1086,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       }
     }
     // a photograph or the wall fills the frame and has its own shadows: the studio's sweep and its contact shadows rest
-    const set = [gallery, bench, desk, props.wall, wood, hall, eve, ink, ring, shred, library].some((o) => o && o.object.visible);
+    const set = [gallery, bench, desk, props.wall, wood, hall, eve, ink, ring, shred, library, tunnel].some((o) => o && o.object.visible);
     if (paper.contact) paper.contact.enabled = !set;
     if (paper.raw && paper.raw.backdrop) paper.raw.backdrop.visible = !(set || (reviews && reviews.object.visible));
 

@@ -7,7 +7,8 @@
 //   const gens = system.createGenerations();     // { object, gens, balance, update(dt), dispose() }
 //   scene.add(gens.object);                       // origin: the floor at the row's centre; +z toward the camera
 //   gens.gens[i] = { n, sheet, label, setLit(k) } // label: a Vector3 under the sheet (for the DOM "GEN n"); setLit: 0..1 pool
-//   gens.show({ up, away });                      // up 0..7: lit one after another; away 0..1: the two that do not come back leave upwards
+//   gens.show({ up, away }, dt);                  // up 0..7: one after another they stand up from the boards, lit; away 0..1: the two that do not come back leave upwards
+//   gens.knock(i);                                // it falls over, and comes back
 //   await gens.load(renderer);                    // the pictures of the scales
 //   gens.balance.tilt(k); .pack(k)                // -1: the sheet's pan dips; +1: the jar's; 0: rest (a hair toward the sheet) | 0..1: the folded sheet comes down on to its pan
 //   gens.balance.object, .pans.sheet, .pans.jar   // (move the balance with .object; pans for hit-testing hover)
@@ -95,17 +96,25 @@ export class Generations {
       stands.push(clean(new THREE.BoxGeometry(0.09, 0.013, 0.036).translate(x, 0.0065, z))); shades.push(new THREE.PlaneGeometry(0.34, 0.12).rotateX(-Math.PI / 2).translate(x, 0.0008, z + 0.004));
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.3 }));
       pool.position.set(x, 0.0012, z + 0.05); pool.renderOrder = 4; this.object.add(pool);
-      this.gens.push({ n: g + 1, sheet, label: new THREE.Vector3(x, -0.01, z + 0.04), pool, on: 1, out: 0, setLit(v) { pool.material.opacity = (0.3 + 0.35 * THREE.MathUtils.clamp(v, 0, 1)) * this.on * (1 - this.out); } });
+      this.gens.push({ n: g + 1, sheet, label: new THREE.Vector3(x, -0.01, z + 0.04), pool, on: 1, out: 0, z, lie: 0, vel: 0, setLit(v) { pool.material.opacity = (0.3 + 0.35 * THREE.MathUtils.clamp(v, 0, 1)) * this.on * (1 - this.out); } });
     }
     this.stands = new THREE.Mesh(mergeGeometries(stands), new THREE.MeshPhysicalMaterial({ color: '#dfe9ef', transparent: true, opacity: 0.4, roughness: 0.05, clearcoat: 1 }));
     this.stands.name = 'generations.stands'; this.object.add(this.stands);
     const shade = new THREE.Mesh(mergeGeometries(shades), new THREE.MeshBasicMaterial({ map: radial('rgba(6,4,18,0.9)', 'rgba(6,4,18,0.42)', 'rgba(6,4,18,0)'), transparent: true, depthWrite: false, toneMapped: false })); shade.renderOrder = 3; this.object.add(shade);      // each stands in its own shadow
     this.balance = new Balance(); this.balance.object.position.set(...balanceAt); this.object.add(this.balance.object);
   }
-  show({ up = 7, away = 0 }) {
+  knock(i) { const g = this.gens[i]; if (Math.abs(g.lie) < 0.3 && !g.out) g.vel = 21; }
+  /** still on their way up or down? */
+  get busy() { return this.gens.some((g) => Math.abs(g.vel) > 0.01); }
+  show({ up = 7, away = 0 }, dt = 0) {
     this.gens.forEach((g, i) => {
-      const on = THREE.MathUtils.smoothstep(up - i, 0, 1); if (on !== g.on) { g.on = on; g.sheet.set({ gain: (1.06 - 0.32 * i / 6) * (0.22 + 0.80 * on) }); g.sheet.uniforms.uTint.value.setRGB(0.26 + 0.78 * on, 0.34 + 0.66 * on, 1.25 - 0.31 * on); }      // waiting in the blue of the stage, then in a warm lamp
-      g.out = i === 1 || i === 5 ? away : 0; g.sheet.object.position.y = 0.1485 + 0.013 + 1.3 * g.out * g.out; g.sheet.object.rotation.z = 0.10 * Math.sin(9 * g.out) * (i - 3.5) / 2;
+      const on = i ? THREE.MathUtils.smoothstep(up - i, 0, 1) : 1; if (on !== g.on) { g.on = on; g.sheet.set({ gain: (1.06 - 0.32 * i / 6) * (0.22 + 0.80 * on) }); g.sheet.uniforms.uTint.value.setRGB(0.26 + 0.78 * on, 0.34 + 0.66 * on, 1.25 - 0.31 * on); }      // waiting in the blue of the stage, then in a warm lamp
+      // on its back behind its stand until its turn comes; then a spring stands it up (dt 0: at once)
+      const to = i && up - i < 0.3 ? 1.5 : 0;
+      if (dt) for (let h = Math.min(dt, 0.1); h > 1e-6; h -= 1 / 120) { const s = Math.min(1 / 120, h); g.vel += ((to - g.lie) * 110 - 11 * g.vel) * s; g.lie += g.vel * s; if (g.lie > 1.5) { g.lie = 1.5; g.vel = 0; } } else { g.lie = to; g.vel = 0; }
+      if (Math.abs(g.lie - to) < 1e-3 && Math.abs(g.vel) < 0.01) { g.lie = to; g.vel = 0; }
+      g.sheet.object.rotation.x = -g.lie; g.sheet.object.position.z = g.z - 0.1485 * Math.sin(g.lie);
+      g.out = i === 1 || i === 5 ? away : 0; g.sheet.object.position.y = 0.1485 * Math.cos(g.lie) + 0.013 + 1.3 * g.out * g.out; g.sheet.object.rotation.z = 0.10 * Math.sin(9 * g.out) * (i - 3.5) / 2;
     });
   }
   /** the photographed scales */
