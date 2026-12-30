@@ -324,14 +324,8 @@
 .s06b__num { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; padding: 0; border: 0; border-radius: 50%;
   background: transparent; cursor: pointer; pointer-events: auto; }
 .s06b__num:focus-visible { outline-offset: 1px; border-radius: 50%; }
-.s06b__call { position: absolute; left: calc(100% + 30px); margin: 0; white-space: nowrap; color: var(--text-muted); transform: translateY(-50%); }
-.s06b__call--2 { top: 17.68%; }
-.s06b__call--3 { top: 52%; }
-.s06b__hint { top: 92%; color: var(--text); }
-.s06b__call--1 { left: 50%; top: calc(100% + 30px); transform: translateX(-50%); }
-.s06b__lead { position: absolute; pointer-events: none; }
-.s06b__lead--1 { left: 50%; top: 100%; height: 22px; border-left: var(--line); }
-.s06b__lead--2 { left: 75%; top: 17.68%; width: calc(25% + 22px); border-top: var(--line); }
+.s06b__note { margin-top: var(--space-4); color: var(--text-muted); }
+.s06b__hint { bottom: calc(var(--hint-h) + 3%); left: 50%; transform: translateX(-50%); width: max-content; padding: 5px 14px; border-radius: 999px; background: color-mix(in srgb, var(--canvas) 84%, transparent); color: var(--text); }      /* as .hint */
 
 /* ======================= s06 · Release notes. ======================= */
 .s06 {

@@ -437,11 +437,9 @@ Reduced motion: the tear advances only with drag, hold or scroll. The halves cro
 | `s06b.eyebrow` | ROADMAP | |
 | `s06b.h3` | v6.0, planned: flight. | the entry after the changelog's last line |
 | `s06b.body` | Seven folds. No new features. | |
-| `s06b.hint` | POINT AT A FOLD TO PREVIEW IT | beside the sheet |
+| `s06b.note` | A paper plane has been tested in a wind tunnel at Mach 7. This one is rated for indoors. | small, under the body (R§5: Tokyo, 2008; tested, not flown) |
+| `s06b.hint` | POINT AT A FOLD TO PREVIEW IT. ANYWHERE ELSE, YOU HOLD THE SMOKE. | at the foot of the tunnel (decision #106) |
 | `s06b.fold.n` | FOLD {n} OF 7 | the label of each fold number (buttons 1–7: Tab, then Enter previews) |
-| `s06b.call.1` | CENTRE LINE: 105 mm | leader callout (derived: 210 ÷ 2, R§1.1 high) |
-| `s06b.call.2` | FOLD 1: CORNERS TO THE CENTRE LINE, 45° | leader callout (geometry, derived) |
-| `s06b.call.3` | NO GLUE · NO CUTS · NO TAPE | leader callout (our method) |
 | `s06b.sr` | The sheet is marked with the seven folds of a paper dart, in standard origami notation. | visually hidden |
 | `s06b.fallback` | In 3D, the seven folds of a paper plane would draw themselves onto the sheet here. | no-WebGL page |
 

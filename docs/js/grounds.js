@@ -111,8 +111,8 @@ export function createGrounds(scroll) {
         const sw = Y >= n.top - 0.06 ? 1 : 0; cb = nb; rb = nb; tc = sw; tr = sw;
       } else if (n.key === 's12' || n.key === 's13' || n.key === 's13b') {      // and off again, as do the line-up's page and the paper's last one: what is behind them changes unseen, the menu as their foot passes
         cb = nb; rb = nb; tc = Y >= n.top - 1 ? 1 : 0; tr = Y >= n.top - 0.06 ? 1 : 0;
-      } else if (n.key === 's02') {
-        // the hero holds its white studio under the h1 until its pin releases (s02 fades the charcoal in, below)
+      } else if (n.key === 's02' || n.key === 's07') {
+        // the hero holds its white studio under the h1 until its pin releases (s02 fades the charcoal in, below), and the tunnel stays until the paper has covered it
       } else if (n.key === 's15') {
         // the footer paints its own charcoal: the studio behind it stays as it is
       } else if (nb !== ca) {
@@ -120,9 +120,10 @@ export function createGrounds(scroll) {
         cb = nb; rb = nb; tc = t; tr = t;
       }
     }
-    if (s.key === 's02' && k > 0 && p < 0.6) {          // after the hero's 2 vh hold (s01 is a held pin)
+    const late = { s02: [0, 0.6], s07: [0.4, 0.75] }[s.key];
+    if (late && k > 0 && p < late[1]) {          // after the hero's 2 vh hold (s01 is a held pin)
       const pv = secs[k - 1]; ca = keyAt(pv, pv.len); ra = rolesKeyAt(pv, pv.len); cb = s.ground0; rb = s.ground0;
-      tc = tr = smoothstep(0, 0.6, p);
+      tc = tr = smoothstep(late[0], late[1], p);
     }
     if (s.key === 's13') ca = 'dusk'; else if (n && n.key === 's13') cb = 'dusk';          // s13 is two white pages; between them a desk at night (library.js)
     if (T) { ca = cb = scroll.byKey(T.b).ground0; tc = 0; ra = scroll.byKey(T.a).ground0; rb = ca; tr = scroll.turnT < 0.74 ? 0 : 1; }      // a page is turning: the next scene is under it, the menu still over it
