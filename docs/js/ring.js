@@ -4,7 +4,7 @@
 //
 //   const ring = createRing(system); scene.add(ring.object); await ring.load(renderer);
 //   ring.pose('A', out, view);                            // that sheet on its stool, as the stage's screen pose; view: { tan, aspect }
-//   ring.set({ view, camera, time, house, a, b, fade, ground, calm });
+//   ring.set({ view, camera, time, house, a, b, sit, fade, ground, calm });      // sit: [A, B] on its stool, 0..1
 //   ring.brush(nx, ny, view);                             // the cursor (-1..1, y up): whoever it touches jumps
 //   ring.flash(n);                                        // n cameras go off in the stands
 import * as THREE from 'three';
@@ -25,11 +25,11 @@ const PERCHES = [
   [0, 2, -0.305, 0.086, 0.8], [0, 2, -0.222, 0.080, -0.5], [0, 2, 0.232, 0.084, 0.6], [0, 2, 0.318, 0.088, -0.9], [0, 1, -0.115, 0.086, -0.8], [0, 1, 0.045, 0.080, 0.7], [0, 1, 0.215, 0.086, 0.9], [0, 0, -0.225, 0.084, 0.6],
 ].map(([side, rope, a, size, aside]) => ({ at: side ? [side * RX, ROPES[rope] + 0.0085, a] : [a, ROPES[rope] + 0.0085 - 0.006 * (1 - (a / RX) ** 2), ZB], yaw: (side ? -side * Math.PI / 2 : 0) + aside, size,
   tone: side ? 0.42 + 0.58 * THREE.MathUtils.smoothstep(-a, 0.9, 1.55) : 0.9 }));
-const FLASHES = 6;
+const FLASHES = 6, FOOT = new THREE.Vector3(...CORNER).applyQuaternion(Q).add(T);      // where a sheet stands on its stool, seen from the eye
 
 const FRAG = /* glsl */`
 precision highp float;
-uniform sampler2D tRing, tMix; uniform vec4 uView; uniform vec3 uK, uGroundS, uFlash[${FLASHES}]; varying vec2 t;      // uView: frame tangents, time, fade; uK: house, a, b
+uniform sampler2D tRing, tMix; uniform vec4 uView; uniform vec3 uK, uGroundS, uFlash[${FLASHES}]; uniform vec2 uSit; varying vec2 t;      // uView: frame tangents, time, fade; uK: house, a, b
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float haze(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }
 void main() {
@@ -45,6 +45,7 @@ void main() {
   // the two lamps' beams in the haze
   for (int i = 0; i < 2; i++) {
     float s = i == 0 ? -1.0 : 1.0, w = 0.010 + 0.100 * (0.30 - t.y), x = (t.x - s * (0.256 + 0.02 * t.y)) / w;
+    vec2 q = t - vec2(s * ${(-FOOT.x / FOOT.z).toFixed(4)}, ${(FOOT.y / -FOOT.z).toFixed(4)}); q *= q; c *= 1.0 - (i == 0 ? uSit.x : uSit.y) * (0.55 * exp(-q.x / 0.0016 - q.y / 0.000018) + 0.35 * exp(-q.x / 0.0024 - q.y / 0.00020));      // the shade under the sheet on its stool
     c += vec3(1.0, 0.82, 0.58) * (i == 0 ? uK.y : uK.z) * exp(-x * x * 1.4) * smoothstep(-0.14, 0.40, t.y) * 0.15 * (0.55 + 0.9 * haze(vec2(t.x * 26.0, t.y * 9.0 + time * 0.22)));
   }
   for (int i = 0; i < ${FLASHES}; i++) { vec2 q = t - uFlash[i].xy; float l = length(q); c += vec3(0.86, 0.92, 1.0) * uFlash[i].z * (exp(-l * l / 0.000014) * 2.2 + 0.16 * exp(-l / 0.012) + 0.5 * exp(-abs(q.y) / 0.0009 - abs(q.x) / 0.016)); }
@@ -53,7 +54,7 @@ void main() {
 }`;
 
 export function createRing(sys) {
-  const U = { tRing: { value: null }, tMix: { value: null }, uView: { value: new THREE.Vector4() }, uK: { value: new THREE.Vector3() }, uGroundS: { value: new THREE.Color() }, uFlash: { value: Array.from({ length: FLASHES }, () => new THREE.Vector3()) } };
+  const U = { tRing: { value: null }, tMix: { value: null }, uView: { value: new THREE.Vector4() }, uK: { value: new THREE.Vector3() }, uSit: { value: new THREE.Vector2() }, uGroundS: { value: new THREE.Color() }, uFlash: { value: Array.from({ length: FLASHES }, () => new THREE.Vector3()) } };
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: U, fragmentShader: FRAG,
     vertexShader: 'uniform vec4 uView; varying vec2 t; void main() { t = position.xy * uView.xy; gl_Position = vec4(position.xy, 0.9999, 1.0); }' }));
   plate.name = 'ring.plate'; plate.frustumCulled = false; plate.renderOrder = -10;
@@ -77,7 +78,8 @@ export function createRing(sys) {
       const S = spot[key]; _p.set(0, A4H / 2, 0).applyQuaternion(S.q).add(S.at).applyQuaternion(Q).add(T); _e.setFromQuaternion(_q.copy(Q).multiply(S.q), 'XYZ'); const d = -_p.z;
       out.x = 50 + 50 * _p.x / d / (tan * aspect); out.y = 50 - 50 * _p.y / d / tan; out.size = 50 * A4H / (tan * d); out.d = d; out.rx = -_e.x / DEG; out.ry = _e.y / DEG; out.rz = _e.z / DEG; return out;
     },
-    set({ view, camera, time, house, a, b, fade, ground, calm }) {
+    set({ view, camera, time, house, a, b, sit, fade, ground, calm }) {
+      U.uSit.value.fromArray(sit);
       object.position.copy(T).applyMatrix4(camera.matrixWorld); object.quaternion.copy(camera.quaternion).multiply(Q); object.updateMatrixWorld(true);
       U.uView.value.set(view.tan * view.aspect, view.tan, time, fade); U.uK.value.set(house, a, b); U.uGroundS.value.copy(ground).convertLinearToSRGB(); 
       const here = fade > 0.35; if (here && !seated && !calm) crowd.land(); seated = crowd.object.visible = here;
