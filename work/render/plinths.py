@@ -92,7 +92,7 @@ def one(u, v):
 single = grid(one, 60, 4, 'single', paper('single', (0.90, 0.895, 0.88), trans=0.26))
 
 fl = Mat('floor'); floor = mesh('floor', [V(-4, -H, 4), V(4, -H, 4), V(4, -H, -4), V(-4, -H, -4)], [(0, 1, 2, 3)], fl.surface(fl.n('ShaderNodeBsdfDiffuse', Color=(0.60, 0.55, 0.48)))); floor.is_shadow_catcher = True
-light('SUN', V(-0.50, 0.62, 0.60) * 3, V(0, 0, 0), arg('sun', 4.7), (1.0, 0.95, 0.87), angle=2.4)
+light('SUN', V(-0.50, 0.62, 0.60) * 3, V(0, 0, 0), arg('sun', 4.7), (1.0, 0.95, 0.87), angle=arg('soft', 2.4))
 light('AREA', V(1.7, 0.9, 1.0), V(0.1, 0.05, 0), 5, (0.86, 0.91, 1.0), 1.1); light('AREA', V(-1.5, 0.7, -1.1), V(0, 0.05, 0), 15, (1.0, 0.96, 0.90), 0.5, 1.4); light('AREA', V(1.5, 0.9, -1.3), V(0, 0.05, 0), 15, (0.92, 0.95, 1.0), 0.6, 1.4)
 world((0.76, 0.83, 0.95), arg('sky', 0.24))
 cam = bpy.data.cameras.new('cam'); o = bpy.data.objects.new('cam', cam); s.collection.objects.link(o); s.camera = o; o.location = V(*EYE); o.rotation_euler = (math.radians(90 + PITCH), 0, 0)

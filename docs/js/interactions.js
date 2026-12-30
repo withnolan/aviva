@@ -215,13 +215,13 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
   const T = { holding: false, dragging: false, stage: 1, announced: 0, refused: false, line: null };
   E.tear.refuse = 0;
   // T32: the perforation stretch. The dotted line is an SVG path that bows toward the pointer: a soft bump under it,
-  // strongest ~45 px off the line, none on it or far away; the torn part follows the same curve
+  // strongest ~45 px off the line, none on it or far away; what is torn needs no line
   const perfSvg = FEATURES.confetti && tearLine ? $('.tear__svg', tearLine) : null;
-  const perfDots = perfSvg && $('.tear__dots', perfSvg), perfCut = perfSvg && $('.tear__cut', perfSvg);
+  const perfDots = perfSvg && $('.tear__dots', perfSvg);
   const PS = { b: 0, u: 0, d: '', t: performance.now() };
-  if (perfDots && perfCut && tear) tear.classList.add('has-stretch');
-  function perfStretch(L) {
-    if (!perfDots || !perfCut) return;
+  if (perfDots && tear) tear.classList.add('has-stretch');
+  function perfStretch(L, torn) {
+    if (!perfDots) return;
     const now = performance.now(), dt = Math.min(0.1, (now - PS.t) / 1000), P = E.pointer; PS.t = now;
     let bt = 0, ut = PS.u;
     if (P.on && !reduce) {
@@ -231,9 +231,9 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
     const k = 1 - Math.exp(-dt * 14);
     PS.u = Math.abs(PS.b) < 0.05 ? ut : PS.u + (ut - PS.u) * k;
     PS.b += (bt - PS.b) * k; if (Math.abs(PS.b) < 0.02 && bt === 0) PS.b = 0;
-    const N = 40, w = Math.max(40, L.len * 0.18); let d = '';
-    for (let i = 0; i <= N; i++) { const x = (L.len * i) / N; d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + (22 + PS.b * Math.exp(-(((x - PS.u) / w) ** 2))).toFixed(2); }
-    if (d !== PS.d) { PS.d = d; perfDots.setAttribute('d', d); perfCut.setAttribute('d', d); }
+    const N = 40, w = Math.max(40, L.len * 0.18), x0 = L.len * torn; let d = '';
+    for (let i = 0; i <= N; i++) { const x = x0 + ((L.len - x0) * i) / N; d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + (22 + PS.b * Math.exp(-(((x - PS.u) / w) ** 2))).toFixed(2); }
+    if (d !== PS.d) { PS.d = d; perfDots.setAttribute('d', d); perfDots.setAttribute('stroke-dashoffset', x0.toFixed(1)); }      // the dots stay where they are
   }
   // T32: the wall's active size (world.js injects the drawing): its stroke draws on when the size changes
   const wallHost = FEATURES.confetti ? $('#s05-wall') : null; let wallSize = null;
@@ -641,11 +641,11 @@ export function createInteractions({ scroll, ui, world = null, reduce = false })
         if (T.line) {
           setVar(tearLine, '--x', T.line.x.toFixed(1)); setVar(tearLine, '--y', T.line.y.toFixed(1));
           setVar(tearLine, '--len', T.line.len.toFixed(1)); setVar(tearLine, '--rot', T.line.rot.toFixed(4));
-          setVar(tearLine, '--torn', (stage === 1 ? t.p1 : stage === 2 ? t.p2 : 0).toFixed(3));
+          const torn = stage === 1 ? t.p1 : stage === 2 ? t.p2 : 0; setVar(tearLine, '--torn', torn.toFixed(3)); perfStretch(T.line, torn);
         }
-        if (T.line) perfStretch(T.line);
-        setHidden(instr1, stage !== 1);
-        setHidden(instr2, stage !== 2);
+        const begun = (stage === 1 ? t.p1 : t.p2) > 0.02;                // the paper itself shows the way now
+        setHidden(instr1, stage !== 1 || begun);
+        setHidden(instr2, stage !== 2 || begun);
       }
       setVar(hold, '--hold', (stage === 1 ? t.p1 : stage === 2 ? t.p2 : stage === 3 ? 1 : 0).toFixed(3));
       const inBeat = s05.w > 0.5 && s05.p >= 1.6 && s05.p < 4.4;

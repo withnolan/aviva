@@ -630,7 +630,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
     const on = g('T.on') > 0.5;
     const p1 = g('T.p1'), p2 = g('T.p2'), s1 = g('T.split1'), s2 = g('T.split2'), fall = g('T.fall');
     if (!on) { push(A, { tear: null }); return; }
-    push(A, { tear: { p1: Math.min(1, p1), p2: Math.min(1, p2) } });
+    push(A, { tear: { p1: Math.min(1, p1), p2: Math.min(1, p2), open1: 1 - smooth(s1), open2: 1 - smooth(s2) } });
     const M = ctx.M, W = A4.w, H = A4.h;
     const halfSize = M ? 26 : 33, qSize = M ? 19 : 23;
     const hx = M ? [30, 70] : [36, 64];
@@ -639,7 +639,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
       for (const [key, i] of [['T', 0], ['B', 1]]) {
         const pc = A.piece(key); if (!pc) continue;
         // rest pose (inside the A4) → side-by-side portrait halves
-        const rest = PA; rest.p.set(0, i === 0 ? H / 4 + 0.0015 * p1 : -H / 4 - 0.0015 * p1, 0).applyMatrix4(A.object.matrixWorld);
+        const rest = PA; rest.p.set(0, i ? -H / 4 : H / 4, 0).applyMatrix4(A.object.matrixWorld);
         rest.q.copy(A.object.quaternion);
         piecePose(hx[i], 52 + fallY, halfSize, W, 90 + (i ? -1 : 1) * fallR * 0.3, PB);
         rest.p.lerp(PB.p, smooth(s1)); rest.q.slerp(PB.q, smooth(s1));
@@ -654,7 +654,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
         const pc = A.piece(key); if (!pc) continue;
         const i = parent[key];
         piecePose(hx[i], 52, halfSize, W, 90, PB);                         // the parent half's pose
-        _v.set(offs[key] * (1 + 0.02 * p2), 0, 0).applyQuaternion(PB.q);   // the quarter's centre inside it
+        _v.set(offs[key], 0, 0).applyQuaternion(PB.q);                     // the quarter's centre inside it
         PC.p.copy(PB.p).add(_v); PC.q.copy(PB.q);
         const [gx, gy] = grid[key];
         piecePose(gx, gy + fallY, qSize, H / 2, (key.endsWith('L') ? 1 : -1) * fallR * 0.25, PA);
@@ -744,7 +744,7 @@ export function createChoreo({ stage, paper, state, springs, props, sheets }) {
 
   const bg = new THREE.Color(), _sc = {};
   const MID_CREASE = [{ n: [0, 1], d: 0, strength: 1 }];
-  const DOG_CREASE = { n: [0.7071, 0.7071], d: 0.7071 * (A4.w / 2 + A4.h / 2 - 0.03), strength: 0.8 };
+  const DOG_CREASE = { n: [0.7071, 0.7071], d: 0.7071 * (A4.w / 2 + A4.h / 2 - 0.052), strength: 0.8 };      // folds.dogEar's
   function apply(dt = 1 / 60) {
     const M = ctx.M;
     /* camera */

@@ -224,7 +224,7 @@ function realSheet(s, { F, hero, getPaint }) {
   function setTransparent(on, force) {
     if (!force && on === transparent) return;
     transparent = on;
-    materials((mat) => { mat.transparent = on; mat.depthWrite = !on; mat.needsUpdate = true; });
+    materials((mat) => { mat.transparent = on; mat.depthWrite = !on; mat.alphaToCoverage = !on && mat.userData.variant === 'slab'; mat.needsUpdate = true; });
   }
   function applyOpacity() {
     const op = st.opacity;

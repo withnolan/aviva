@@ -53,7 +53,7 @@ export const LIGHT_PRESETS = {
   s02White: P({ key: { dir: D(-0.95, 0.25, -0.15), dist: 1.4, intensity: 1.35, color: '#fffaf2' }, rim: { dir: D(-1, 0.1, -0.3), intensity: 0.52 }, fill: { intensity: 0.13 }, env: 0.41, backdrop: { gain: 0.96 } }),
   s03White: P({ key: { dir: D(-0.45, 0.7, 0.55), dist: 0.75, color: '#fff2e2', intensity: 1.47, angle: 0.9, softness: 8 }, fill: { intensity: 0.09 }, env: 0.37, backdrop: { pool: 0.09, poolColor: '#fff3e6' } }),
   // s05 the measuring room: neutral ~5600 K, crisp shadows, pure white
-  s05: P({ key: { dir: D(-0.72, 0.52, 0.45), dist: 1.0, color: '#fbfcff', intensity: 1.45, softness: 2.5 }, fill: { color: '#f4f7ff', intensity: 0.18 }, env: 0.46, exposure: 0.86 }),
+  s05: P({ key: { dir: D(-0.72, 0.52, 0.45), dist: 3.2, color: '#fbfcff', intensity: 1.45, softness: 2.5 }, fill: { color: '#f4f7ff', intensity: 0.18 }, env: 0.46, exposure: 0.86 }),
   // s06 archival: soft, slightly cool; back-light only for v2.0 (use s06v2)
   s06: P({ key: { dir: D(-0.58, 0.55, 0.6), dist: 1.1, color: '#fcfcfd', intensity: 1.14, softness: 8 }, fill: { color: '#f6f8ff', intensity: 0.1 }, env: 0.36 }),
   s06v2: P({ key: { dir: D(-0.55, 0.55, 0.62), dist: 1.8, color: '#f4f6ff', intensity: 0.39 }, back: { dir: D(0.1, 0.25, -1), intensity: 1.78, color: '#fff1dc' }, fill: { intensity: 0.09 }, env: 0.25 }),

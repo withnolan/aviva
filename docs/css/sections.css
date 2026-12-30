@@ -287,14 +287,12 @@
 .tear.is-refusing .tear__perf { animation: shiver 420ms linear 2; opacity: 0.3; }
 .tear.is-grey .tear__perf { opacity: 0.25; }
 @keyframes shiver { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-1.5px); } 75% { transform: translateY(1.5px); } }
-/* T32: the perforation stretch. The dotted line is an SVG path that bows toward the pointer (interactions.js); the torn
-   part follows the same curve (pathLength 1: --torn of it) */
+/* T32: the perforation stretch. The dotted line is an SVG path that bows toward the pointer (interactions.js), from
+   the tip of the tear on */
 .tear__svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; display: none; pointer-events: none; }
 .tear.has-stretch .tear__svg { display: block; }
 .tear.has-stretch .tear__perf, .tear.has-stretch .tear__done { display: none; }
-.tear__dots, .tear__cut { fill: none; stroke: var(--text); stroke-width: 1; }
-.tear__dots { stroke-dasharray: 3 4; opacity: 0.85; }
-.tear__cut { stroke-dasharray: var(--torn, 0) 1; }
+.tear__dots { fill: none; stroke: var(--text); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.85; }
 .tear.is-refusing .tear__svg { animation: shiver 420ms linear 2; }
 .tear.is-refusing .tear__dots { opacity: 0.3; }
 .tear.is-grey .tear__dots { opacity: 0.25; }

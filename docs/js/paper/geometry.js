@@ -26,8 +26,8 @@ export function createSheetGeometry(segW = 128, segH = 181, size = { w: 0.21, h:
     for (let j = 0; j <= segH; j++) for (let i = 0; i <= segW; i++) push((i / segW - 0.5) * size.w, (j / segH - 0.5) * size.h, side, 0, 0, 0);
     for (let j = 0; j < segH; j++) for (let i = 0; i < segW; i++) {
       const a = base + j * (segW + 1) + i, b = a + 1, c = a + segW + 1, d = c + 1;
-      // alternate the diagonal (checkerboard) so diagonal creases do not all lean the same way
-      const flip = (i + j) & 1;
+      // in each quarter the diagonals lean as a fold of its own corner does: a crease across a corner runs along them, not in teeth over them
+      const flip = (i < segW / 2) === (j < segH / 2);
       if (side > 0) { if (flip) idx.push(a, b, c, b, d, c); else idx.push(a, b, d, a, d, c); }
       else { if (flip) idx.push(a, c, b, b, c, d); else idx.push(a, d, b, a, c, d); }
     }

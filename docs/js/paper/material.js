@@ -58,7 +58,7 @@ export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
     uFoldCount: { value: 0 }, uFoldQ: { value: arr4(MAX_FOLDS) }, uFoldA: { value: arr4(MAX_FOLDS) }, uFoldM: { value: arr4(MAX_FOLDS) }, uFoldR: { value: arr4(MAX_FOLDS) },
     uBend: { value: v4() }, uPleat: { value: v4(0.015, 0, 0, 0.05) }, uFlutter: { value: v4(0, 9, 0, 0) }, uCockle: { value: v4(0.00045, 16, 3.7, 0) }, uTape: { value: v4() },
     uFormP: { value: v4(0, 0, 0.12, 0.37) },
-    uEdgeP: { value: v4(1.4, 0.18, 0.1, 0.85) },
+    uEdgeP: { value: v4(1.4, 0.18, 0.1) },
     uTransP: { value: v4(0.22, 0.35, 0.3, 0) },
     uWatermarkRect: { value: v4(0, -0.04, 0.095, 0.095) },   // square: the logomark canvas is square (1 : sqrt2 trim box 42 x 59 mm, ~66 x 83 mm with its marks; T28b: was 0.075)
     uTorch: { value: v4(0, 0, 0.07, 0) }, uTorchC: { value: new THREE.Color(1.0, 0.84, 0.62).multiplyScalar(0.62) },
@@ -67,7 +67,7 @@ export function makeSheetUniforms(shared, size = { w: 0.21, h: 0.297 }) {
     uInkDot: { value: v4(0.072, -0.118, 0.0015, 0) },
     uShow: { value: v4(0, 0, 0.006, 1.9) },
     uCrease: { value: arr4(MAX_CREASES) }, uCreaseN: { value: 0 }, uPlies: { value: new THREE.Vector2() },
-    uTear0: { value: v4() }, uTear1: { value: v4() }, uTearFx0: { value: v4(1, 0, 0.0016, 55) }, uTearFx1: { value: v4(1, 0, 0.0016, 55) },
+    uTear0: { value: v4() }, uTear1: { value: v4() },
     uPlate: { value: shared.uBlank.value }, uPlateM: { value: new THREE.Matrix4() }, uPlateR: { value: v4(0, 0, 1, 1) }, uPlateK: { value: 0 },
     uGain: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) }, uShadowK: { value: 1 }, uContactK: { value: 1 }, uFacet: { value: 0.5 }, uShift: { value: new THREE.Vector3() }, uRest: { value: v4() },
   };
@@ -85,7 +85,7 @@ ${PLIES_GLSL}
 #endif
 `;
 
-// runs right after clipping: face, metres-per-pixel, tear discard
+// runs right after clipping: face, metres-per-pixel, the torn edge (its coverage goes out as alpha, to the multisampler)
 const FRAG_CLIP = /* glsl */`
 #if defined(PAPER_CRUMPLE) || defined(PAPER_STATIC)
   float paperFace = gl_FrontFacing ? 1.0 : -1.0;
@@ -93,8 +93,8 @@ const FRAG_CLIP = /* glsl */`
   float paperFace = vShell > 0.5 ? 1.0 : (vShell < -0.5 ? -1.0 : 0.0);
 #endif
 float paperPx = max(length(fwidth(vRest)) * 0.7071, 1e-7);      // metres (rest) per pixel
-float tearBand = 0.0;
-if (uTear0.w != 0.0 || uTear1.w != 0.0) { if (tearKeep(vRest, paperPx, tearBand) < 0.0) discard; }
+float tearLip = 0.0;
+if (uTear0.w != 0.0 || uTear1.w != 0.0) { diffuseColor.a *= tearKeep(vRest, paperPx, paperFace, tearLip); if (diffuseColor.a < 0.02) discard; }
 `;
 
 // albedo: formation mottling, tooth cavity, walls, torn fibres, pencil, ink dot, show-through, the ink front
@@ -124,7 +124,7 @@ else {                                                                      // a
   alb = min(alb * (1.0 + uEdgeP.z * 0.5 * rim), vec3(1.0));
 }
 #endif
-alb = mix(alb, min(alb * 1.06 + 0.04, vec3(0.985)), tearBand * uEdgeP.w);    // torn edge: raw, whiter fibres (delaminated, thinner)
+alb *= 1.0 - tearLip * (0.12 + 0.16 * pp_tn2(vRest * 900.0));                // a torn edge's lip: loose fibres, no surface
 // remembered creases: a faint line where the sheet was folded and unfolded
 for (int i = 0; i < ${MAX_CREASES}; i++) {
   if (i >= uCreaseN) break;
@@ -233,7 +233,7 @@ if (uTransP.x > 0.0 || torchM > 0.0) {
   }
   float block = 1.0 - 0.9 * clamp(max(paperDot, paperGraphite * 0.6), 0.0, 1.0);
   if (uTransP.x > 0.0) {
-    float thick = mix(0.82, 1.18, paperForm.b) * (1.0 - 0.5 * uTransP.w * wm);
+    float thick = mix(0.82, 1.18, paperForm.b) * (1.0 - 0.5 * uTransP.w * wm) * (1.0 - 0.4 * tearLip);
     #ifdef PAPER_STATIC
     if (uPlies.x > 0.0) thick *= mix(1.0, planePlies(vRest, paperPx, uPlies.y), uPlies.x);      // n layers let through 1 / n of the light
     #endif
@@ -357,7 +357,7 @@ export function createPaperMaterial(uniforms, { variant = 'slab', roughness = 0.
     color: 0xffffff, roughness, metalness: 0, ior: 1.45, specularIntensity,
     sheen, sheenColor: new THREE.Color(0.22, 0.215, 0.2), sheenRoughness,
     side: variant === 'slab' ? THREE.FrontSide : THREE.DoubleSide,
-    vertexColors: variant === 'crumple',
+    vertexColors: variant === 'crumple', alphaToCoverage: variant === 'slab',                      // a torn edge is as soft as the multisampler can make it
   });
   if (variant === 'crumple') mat.defines = { PAPER_CRUMPLE: '' };
   if (variant === 'static') mat.defines = { PAPER_STATIC: '' };
@@ -372,14 +372,14 @@ export function createPaperMaterial(uniforms, { variant = 'slab', roughness = 0.
     patchFragment(shader);
     mat.userData.shader = shader;
   };
-  mat.customProgramCacheKey = () => 'aviva-paper-' + variant + (instanced ? '-inst' : '') + (taps !== 16 ? '-t' + taps : '') + '-v8';
+  mat.customProgramCacheKey = () => 'aviva-paper-' + variant + (instanced ? '-inst' : '') + (taps !== 16 ? '-t' + taps : '') + '-v9';
   return mat;
 }
 
 /* ------------------------------------------------------------------------------------------------ shadow depth */
 const DEPTH_FRAG_DISCARD = /* glsl */`
   float pxm_ = max(length(fwidth(vRest)) * 0.7071, 1e-7); float band_ = 0.0;
-  if ((uTear0.w != 0.0 || uTear1.w != 0.0) && tearKeep(vRest, pxm_, band_) < 0.0) discard;
+  if ((uTear0.w != 0.0 || uTear1.w != 0.0) && tearKeep(vRest, pxm_, 1.0, band_) < 0.5) discard;
 `;
 export function createPaperDepthMaterial(uniforms, variant = 'slab') {
   // slope-scaled offset: no self-shadow acne on a sheet lit at a raking angle
@@ -400,7 +400,7 @@ export function createPaperDepthMaterial(uniforms, variant = 'slab') {
       .replace('#include <common>', '#include <common>\nvarying vec2 vRest;\n' + TEAR_PARS)
       .replace('void main() {', 'void main() {\n' + DEPTH_FRAG_DISCARD);
   };
-  m.customProgramCacheKey = () => 'aviva-paper-depth-' + variant + '-v3';
+  m.customProgramCacheKey = () => 'aviva-paper-depth-' + variant + '-v4';
   return m;
 }
 
@@ -429,7 +429,7 @@ uniform float uContactK;   // per sheet: the contact and mid lobes (the hero let
 ${TEAR_PARS}
 void main() {
   float pxm_ = max(length(fwidth(vRest)) * 0.7071, 1e-7); float band_ = 0.0;
-  if ((uTear0.w != 0.0 || uTear1.w != 0.0) && tearKeep(vRest, pxm_, band_) < 0.0) discard;
+  if ((uTear0.w != 0.0 || uTear1.w != 0.0) && tearKeep(vRest, pxm_, 1.0, band_) < 0.5) discard;
   float fade = 1.0 - smoothstep(uCSRange.x * 0.6, uCSRange.x, vH);
   float c = exp(-vH / uCSShear.z);                                         // contact: only within a few mm
   float m = exp(-vH / uCSShear.w) * (1.0 - exp(-vH / uCSRange.w));        // mid: a sheet a few mm .. cm up
@@ -495,7 +495,7 @@ varying vec2 vRest; varying float vSide; uniform vec2 uSheet;
 ${TEAR_PARS}
 void main() {
   float pxm_ = max(length(fwidth(vRest)) * 0.7071, 1e-7); float band_ = 0.0;
-  if ((uTear0.w != 0.0 || uTear1.w != 0.0) && tearKeep(vRest, pxm_, band_) < 0.0) discard;
+  if ((uTear0.w != 0.0 || uTear1.w != 0.0) && tearKeep(vRest, pxm_, 1.0, band_) < 0.5) discard;
   float side = vSide;
   #ifdef PAPER_CRUMPLE
   side = gl_FrontFacing ? 1.0 : -1.0;

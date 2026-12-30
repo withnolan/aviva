@@ -150,10 +150,10 @@ export function sixfold(t = 6, { n = 6, r = 0.00007, size = A4 } = {}) {
 }
 
 const CORNERS = { tr: [1, 1], tl: [-1, 1], br: [1, -1], bl: [-1, -1] };
-/** The dog-ear (s09): a 45 deg crease cutting `size` off both edges at the corner, up to 165 deg, r 0.6 mm. t 0..1 */
-export function dogEar(t = 1, { corner = 'tr', size = 0.03, angle = THREE.MathUtils.degToRad(165), r = 0.0006, toward = 1, sheet = A4 } = {}) {
-  const [sx, sy] = CORNERS[corner], cx = sx * sheet.w / 2, cy = sy * sheet.h / 2;
-  return [fold2D({ p: [cx - sx * size / 2, cy - sy * size / 2], dir: [sx, -sy], side: [sx, sy], toward, angle, radius: r, t: ease(t) })];
+/** The dog-ear (s09): a 45 deg crease cutting `size` off both edges at the corner. cell: the mesh's; the crease lies on its diagonals. t 0..1 */
+export function dogEar(t = 1, { corner = 'tr', size = 0.052, angle = THREE.MathUtils.degToRad(140), r = 0.0014, toward = 1, sheet = A4, cell = [size, size] } = {}) {
+  const [sx, sy] = CORNERS[corner], n = Math.round(size / cell[0]), a = sx * n * cell[0], b = sy * n * cell[1];
+  return [fold2D({ p: [sx * sheet.w / 2 - a / 2, sy * sheet.h / 2 - b / 2], dir: [a, -b], side: [sx, sy], toward, angle, radius: r, t: ease(t) })];
 }
 
 /** A lifting corner (the s03 "thinking" curl, card 3): a cone curl across a corner. t 0..1 */

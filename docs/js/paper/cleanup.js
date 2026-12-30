@@ -95,7 +95,7 @@ export class Cleanup {
     let vis;
     if (kind === 'quarter') {
       if (!this._spare.length) {
-        const s = this.sys.createSheet({ name: 'debrisTorn', segments: [64, 91] }); s.set({ tear: { p1: 1, p2: [1, 1], gap: 0.0015 } });
+        const s = this.sys.createSheet({ name: 'debrisTorn', segments: [64, 91] }); s.set({ tear: { p1: 1, p2: 1 } });
         s.update(null); this.object.add(s.object); this._spare = [...s.pieces]; for (const p of this._spare) p.object.visible = false;
       }
       const piece = this._spare.pop(); piece.object.visible = true; vis = { piece };

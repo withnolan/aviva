@@ -124,41 +124,24 @@ varying vec2 vRest; varying float vShell; varying vec3 vPaperWorld;
 
 /* ------------------------------------------------------------------------------------------------ tear (shared by all fragment variants) */
 export const TEAR_PARS = /* glsl */`
-uniform vec4 uTear0; uniform vec4 uTear1;          // xy: unit normal (rest), z: offset (m), w: side kept (+1/-1), 0 = no line
-uniform vec4 uTearFx0; uniform vec4 uTearFx1;      // x: tear front along the line (m, from the line's start), y: gap (m), z: jag amplitude (m), w: jag frequency (1/m)
+uniform vec4 uTear0; uniform vec4 uTear1;          // xy: unit normal (rest), z: the tear's tip along the line (m), w: side kept (+1/-1), 0 = no line
 float pp_th2(vec2 p){ p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float pp_tn2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(pp_th2(i), pp_th2(i + vec2(1,0)), f.x), mix(pp_th2(i + vec2(0,1)), pp_th2(i + vec2(1,1)), f.x), f.y); }
-// signed distance (m) to the jagged tear line; > 0 on the side the normal points to. along = coordinate along the line.
-float tearDist(vec2 r, vec4 L, vec4 F, out float along) {
-  vec2 n = L.xy, t = vec2(-n.y, n.x);
-  along = dot(r, t);
-  float j = F.z * ((pp_tn2(vec2(along * F.w, 1.7)) - 0.5) * 2.0 + 0.45 * (pp_tn2(vec2(along * F.w * 3.7, 5.3)) - 0.5) * 2.0
-                 + 0.18 * (pp_tn2(r * F.w * 11.0) - 0.5) * 2.0);
-  return dot(r, n) - L.z + j;
-}
-// returns > 0 when the fragment is kept; band = 0..1 closeness to a torn edge (raw, brighter fibres)
-float tearKeep(vec2 r, float pxm, out float band) {
-  band = 0.0; float keep = 1.0;
+// How much of a pixel (px: its size on the sheet, m) a torn piece covers, 0..1. Paper tears through its layers one after the other: along the
+// edge one face stops short and the bare core sticks out from under it, a soft lip of loose fibres (lip 0..1), while on the other piece the
+// same stretch has it on the back. Nothing here is finer than the pixels can show: that is what makes a torn edge look sawn.
+float tearKeep(vec2 r, float px, float face, out float lip) {
+  lip = 0.0; float cov = 1.0, soft = 0.7 * px + 0.00012;
   for (int k = 0; k < 2; k++) {
-    vec4 L = k == 0 ? uTear0 : uTear1; vec4 F = k == 0 ? uTearFx0 : uTearFx1;
-    if (L.w == 0.0) continue;
-    float along; float d = tearDist(r, L, F, along) * L.w;
-    // the torn stretch is along < front; ahead of the front both pieces meet exactly (complementary)
-    float torn = 1.0 - smoothstep(F.x - 0.004, F.x, along);
-    float gap = F.y * torn * smoothstep(F.x, F.x - 0.05, along);
-    float fz = (pp_tn2(r * 2600.0) - 0.5) * 0.0005 * torn + (pp_tn2(r * 900.0) - 0.5) * 0.0004 * torn;   // ragged at 0.4 and 1.1 mm
-    float s = d - 0.5 * gap + fz;
-    // the fibre fringe: single fibres pulled out of the torn edge, ~0.7 mm long and a hair wide, sticking out across it.
-    // Only drawn where a pixel is small enough to resolve them (macro and close-ups); at hero size the edge is just ragged.
-    float fibreVis = torn * (1.0 - smoothstep(0.00004, 0.00012, pxm));
-    if (fibreVis > 0.0 && s < 0.0 && s > -0.0008) {
-      float fib = pp_tn2(vec2(along * 6500.0, s * 1300.0 + 3.1)) * 0.75 + pp_tn2(vec2(along * 15000.0, 7.7)) * 0.25;
-      if (fib > mix(1.2, 0.74, fibreVis) + 0.25 * (-s / 0.0008)) s = 0.00001;
-    }
-    keep = min(keep, s);
-    band = max(band, torn * (1.0 - smoothstep(0.0, max(0.0013, 1.5 * pxm), max(s, 0.0))));
+    vec4 L = k == 0 ? uTear0 : uTear1; if (L.w == 0.0) continue;
+    float a = dot(r, vec2(L.y, -L.x)), torn = 1.0 - smoothstep(L.z - 0.003, L.z, a), q = a + 0.7 * L.x;      // q: no two lines wander alike
+    float w = 0.0022 * (pp_tn2(vec2(q * 31.0, 1.7)) - 0.5) + 0.001 * (pp_tn2(vec2(q * 104.0, 5.3)) - 0.5) + 0.0006 * (pp_tn2(vec2(q * 380.0, 9.1)) - 0.5) * (1.0 - smoothstep(0.3, 0.8, px * 380.0));
+    float fz = 0.0007 * (pp_tn2(r * 1300.0) - 0.5) * (1.0 - smoothstep(0.3, 0.8, px * 1300.0)) + 0.0004 * (pp_tn2(r * 3700.0) - 0.5) * (1.0 - smoothstep(0.3, 0.8, px * 3700.0));
+    float d = (dot(r, L.xy) + w) * L.w + fz * torn + (1.0 - torn) * 2.0 * px;      // ahead of the tip the two pieces overlap by a hair: no line where nothing is torn yet
+    float g = pp_tn2(vec2(q * 85.0, 3.3)), W = 0.0005 + 0.0028 * smoothstep(0.25, 0.8, L.w * face > 0.0 ? g : 1.0 - g), l = torn * (1.0 - smoothstep(W - soft, W + soft, d));
+    cov = min(cov, smoothstep(-soft, soft, d) * (1.0 - 0.3 * l * (1.0 - clamp(d / W, 0.0, 1.0)))); lip = max(lip, l);
   }
-  return keep;
+  return cov;
 }
 `;
 
@@ -174,7 +157,7 @@ uniform float uShadowK;                            // per-sheet received key sha
 uniform sampler2D uTooth;  uniform vec4 uToothP;   // x tile (m), y strength, zw bottom-face offset (tiles)
 uniform sampler2D uMacro;  uniform vec4 uMacroP;   // x tile (m), y strength, z amount 0..1, w texels per tile
 uniform sampler2D uFormation; uniform vec4 uFormP; // xy offset (sheet uv), z mottle amount, w back-face offset
-uniform vec4 uEdgeP;                               // x bevel width (px), y bevel strength, z wall brightness, w tear band brightness
+uniform vec4 uEdgeP;                               // x bevel width (px), y bevel strength, z wall brightness
 uniform vec4 uTransP;                              // x amount, y forward glow, z environment share, w watermark amount
 uniform vec3 uTransTint;
 uniform sampler2D uWatermark; uniform vec4 uWatermarkRect;   // xy centre (m, rest), zw size (m)

@@ -22,7 +22,7 @@
 //   relief { k, draw, preview, angles, previewDeg } | null: the s06b crease relief (folds.creaseRelief; drive it with
 //   paper.createCreaseRelief(sheet)): the dart's 7 creases as folds of a few degrees + their crease lines, and previews
 //   creases [{ n:[nx,ny], d, strength (+ valley groove, - mountain ridge) }] (<= 8 with the relief's, remembered folds)   gain   shadowRecv (0..1, received key shadow)   contactK (0..1, its contact + mid shadow lobes)   visible
-//   tear { p1: 0..1, p2: 0..1 | [top, bottom], gap (m), jag (m) }   -> pieces: sheet.piece('T'|'B'|'TL'|'TR'|'BL'|'BR')
+//   tear { p1: 0..1, p2: 0..1, open1: 0..1, open2: 0..1 }   -> pieces: sheet.piece('T'|'B'|'TL'|'TR'|'BL'|'BR'); open: how far the torn part curls out of the sheet
 import * as THREE from 'three';
 import { createSheetGeometry, releaseSheetGeometry } from './geometry.js';
 import { makeSheetUniforms, createPaperMaterial, createPaperDepthMaterial, createCasterMaterial, createPickMaterial, MAX_CREASES } from './material.js';
@@ -63,7 +63,7 @@ export class Sheet {
     this.state = DEFAULT_STATE();
     this.pieces = [];
     this._pieceMode = 0;     // 0 whole, 1 halves (T/B), 2 quarters
-    this._torn = createSheetGeometry(Math.min(24, seg[0]), Math.min(34, seg[1]), this.size);      // torn pieces: each is the whole sheet, cut by its shader, and hardly bent
+    this._torn = createSheetGeometry(Math.min(48, seg[0]), Math.min(68, seg[1]), this.size);      // torn pieces: each is the whole sheet, cut by its shader
     this._makePieces(0);
     this._folds = [];
     this._dirtyFolds = true;
@@ -92,7 +92,8 @@ export class Sheet {
     for (const p of this.pieces) { this.object.remove(p.object); p.mesh.material.dispose(); p.mesh.customDepthMaterial.dispose(); if (p.caster) p.caster.material.dispose(); if (p.pick) p.pick.material.dispose(); }
     this.pieces = []; this._pieceMode = mode;
     const W = this.size.w, H = this.size.h;
-    const own = () => ({ ...this.uniforms, uTear0: { value: new THREE.Vector4() }, uTear1: { value: new THREE.Vector4() }, uTearFx0: { value: new THREE.Vector4(1, 0, 0.0016, 55) }, uTearFx1: { value: new THREE.Vector4(1, 0, 0.0016, 55) } });
+    const v4 = () => ({ value: new THREE.Vector4() }), v4s = () => ({ value: Array.from({ length: MAX_FOLDS }, () => new THREE.Vector4()) });
+    const own = () => ({ ...this.uniforms, uTear0: v4(), uTear1: v4(), uFoldCount: { value: 0 }, uFoldQ: v4s(), uFoldA: v4s(), uFoldM: v4s(), uFoldR: v4s() });
     if (mode === 0) this.pieces.push(this._newPiece('A', this.uniforms, [0, 0]));
     if (mode === 1) { this.pieces.push(this._newPiece('T', own(), [0, H / 4])); this.pieces.push(this._newPiece('B', own(), [0, -H / 4])); }
     if (mode === 2) for (const [k, c] of [['TL', [-W / 4, H / 4]], ['TR', [W / 4, H / 4]], ['BL', [-W / 4, -H / 4]], ['BR', [W / 4, -H / 4]]]) this.pieces.push(this._newPiece(k, own(), c));
@@ -148,31 +149,20 @@ export class Sheet {
   }
 
   _applyTear(T) {
-    const want = !T ? 0 : ((typeof T.p2 === 'number' ? T.p2 > 0 : Array.isArray(T.p2) && (T.p2[0] > 0 || T.p2[1] > 0)) ? 2 : (T.p1 > 0 ? 1 : 0));
+    const want = !T ? 0 : T.p2 > 0 ? 2 : T.p1 > 0 ? 1 : 0, W = this.size.w, H = this.size.h;
     if (want !== this._pieceMode) this._makePieces(want);
     if (!want) return;
-    const W = this.size.w, H = this.size.h, gap = T.gap ?? 0.0012, jag = T.jag ?? 0.0016, jf = T.jagFreq ?? 55;
-    const p1 = THREE.MathUtils.clamp(T.p1 ?? 1, 0, 1);
-    const p2 = Array.isArray(T.p2) ? T.p2 : [T.p2 ?? 0, T.p2 ?? 0];
-    // line 1: y = 0, the tear runs left -> right (along = x from -W/2); line 2: x = 0, bottom -> top of each half (along = -y ... see below)
-    const front1 = -W / 2 + p1 * (W + 0.02) - 0.004;
     for (const p of this.pieces) {
-      const U = p.uniforms;
-      const top = p.key[0] === 'T';
-      U.uTear0.value.set(0, 1, 0, top ? 1 : -1);
-      U.uTearFx0.value.set(front1, gap * (p1 >= 1 ? 1 : 0.6), jag, jf);
-      if (this._pieceMode === 2) {
-        const right = p.key[1] === 'R';
-        // line 2 is x = 0. Its 'along' coordinate is dot(r, (-n.y, n.x)) = dot(r, (0, 1)) = y: within each half the tear runs
-        // from the outer edge toward the old midline (top half: from y = +H/2 down... we run it from the half's far edge)
-        const prog = top ? p2[0] : p2[1];
-        // along = y; the top half spans y in [0, H/2], the bottom half [-H/2, 0]: the tear starts at the half's outer edge
-        const start = top ? H / 2 : -H / 2, end = 0, front = start + (end - start) * THREE.MathUtils.clamp(prog, 0, 1) * 1.04;
-        // tearKeep tears where along < front; for the top half we want along > front torn, so flip the line normal
-        if (top) { U.uTear1.value.set(-1, 0, 0, right ? -1 : 1); U.uTearFx1.value.set(-front, gap, jag, jf); }
-        else { U.uTear1.value.set(1, 0, 0, right ? 1 : -1); U.uTearFx1.value.set(front, gap, jag, jf); }
-      } else U.uTear1.value.set(0, 0, 0, 0);
+      // line 1 runs along y = 0 from the left edge; line 2 along x = 0, in each half from the sheet's outer edge to the middle
+      const up = p.key[0] === 'T' ? 1 : -1, out = p.key[1] === 'R' ? 1 : -1, x = W * (T.p1 - 0.5), y = up * H / 2 * (1 - T.p2);
+      p.uniforms.uTear0.value.set(0, 1, T.p1 >= 1 ? 1 : x, up); p.flaps = this._flap([x, 0], [-1, 0], [0, up], up, T.open1);
+      if (want > 1) { p.uniforms.uTear1.value.set(up, 0, T.p2 >= 1 ? 1 : -up * y, up * out); p.flaps.push(...this._flap([0, y], [0, up], [out, 0], out, T.open2)); }
     }
+  }
+  /** what is torn already curls out of the sheet, one side towards you, the other away, about a line that leaves the tip at a slant */
+  _flap(tip, back, inn, toward, open = 0) {
+    const c = Math.cos(0.5), s = Math.sin(0.5);
+    return open > 0 ? [F.fold2D({ p: tip, dir: [back[0] * c + inn[0] * s, back[1] * c + inn[1] * s], side: [back[0] * s - inn[0] * c, back[1] * s - inn[1] * c], toward, angle: 0.9 * open, radius: 0.075, minRadius: false })] : [];
   }
 
   // crumple: 0 < t < CRUMPLE_SWAP the slab folds itself (folds.crumpleFolds); from CRUMPLE_SWAP the baked crush
@@ -232,7 +222,7 @@ export class Sheet {
     if (S.sixfold > 0) out.push(...F.sixfold(S.sixfold, { size }).folds);
     if (S.folds) out.push(...S.folds);
     if (S.relief) out.push(...F.creaseRelief(S.relief, { size }));   // s06b: composes on a flat sheet
-    if (S.dogEar > 0) out.push(...F.dogEar(S.dogEar, { corner: S.dogEarCorner, sheet: size }));
+    if (S.dogEar > 0) out.push(...F.dogEar(S.dogEar, { corner: S.dogEarCorner, sheet: size, cell: [size.w / this.segments[0], size.h / this.segments[1]] }));
     const free = Math.min(1, Math.max(0, S.rest ?? 1));        // taped (rest 0): the curl moves to the edge's middle (update)
     if (S.curl && free > 0) {
       const c = S.curl;
@@ -247,14 +237,17 @@ export class Sheet {
     this._dirtyFolds = false;
   }
   _uploadFolds() {
-    const U = this.uniforms, f = this._folds, minR = this.halfThick * 1.45;
-    U.uFoldCount.value = f.length;
-    for (let i = 0; i < MAX_FOLDS; i++) {
-      const x = f[i];
-      if (!x) { U.uFoldA.value[i].w = 0; continue; }
-      U.uFoldQ.value[i].copy(x.q); if (x.minRadius !== false) U.uFoldQ.value[i].w = Math.max(x.q.w, minR);
-      U.uFoldA.value[i].copy(x.a); U.uFoldA.value[i].w = x.a.w * (x.t ?? 1);
-      U.uFoldM.value[i].copy(x.m); U.uFoldR.value[i].copy(x.r);
+    const minR = this.halfThick * 1.45;
+    for (const { uniforms: U, flaps } of this.pieces) {
+      const f = flaps ? [...this._folds, ...flaps].slice(0, MAX_FOLDS) : this._folds;
+      U.uFoldCount.value = f.length;
+      for (let i = 0; i < MAX_FOLDS; i++) {
+        const x = f[i];
+        if (!x) { U.uFoldA.value[i].w = 0; continue; }
+        U.uFoldQ.value[i].copy(x.q); if (x.minRadius !== false) U.uFoldQ.value[i].w = Math.max(x.q.w, minR);
+        U.uFoldA.value[i].copy(x.a); U.uFoldA.value[i].w = x.a.w * (x.t ?? 1);
+        U.uFoldM.value[i].copy(x.m); U.uFoldR.value[i].copy(x.r);
+      }
     }
   }
 
